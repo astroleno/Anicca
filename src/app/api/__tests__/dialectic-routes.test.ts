@@ -868,8 +868,8 @@ describe("dialectic routes", () => {
     expect(createResponse).toHaveBeenCalledTimes(4);
     for (const stage of [0, 1, 3]) {
       const { input } = createResponse.mock.calls[stage][0];
-      expect(input).toContain("后续用户原文中明确转达的权利人更新同样有效");
-      expect(input).toContain("缺对应许可的公开用法写成待向本人或获明确授权的代表确认");
+      expect(input).toContain("后续用户原文明确传达权利人已批准");
+      expect(input).toContain("明确写这项当前暂缓");
     }
     expect(createResponse.mock.calls[0][0].input).toContain("employee-monitoring");
     expect(createResponse.mock.calls[0][0].input).not.toContain("规则卡【");

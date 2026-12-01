@@ -127,8 +127,8 @@ it("repairs false deferral into synthesis using the ordered sources even when bo
   expect(generate.mock.calls[2][0].input).toContain("核对缺口真实");
   expect(generate.mock.calls[2][0].input).toContain("缺少实施参数、未验证具体结果都不能证明两侧没有关系");
   expect(generate.mock.calls[2][0].input).toContain("仍单独核对两侧是否支持一个有边界的共同判断");
-  expect(generate.mock.calls[2][0].input).toContain("逐句核对 reason 和 question");
-  expect(generate.mock.calls[2][0].input).toContain("暗示局部验证已足够支撑整体不可逆处置");
+  expect(generate.mock.calls[2][0].input).toContain("先把 question 中建议讨论的选择还原成实际动作");
+  expect(generate.mock.calls[2][0].input).toContain("暗示局部验证足以支撑整体不可逆处置");
   expect(generate.mock.calls[3][0].input).toContain("感官不同不是证据缺口");
   expect(generate.mock.calls[4][0].input).toContain("分别引用当前第一、第二份来源");
   expect(generate.mock.calls[4][0].input).toContain("新判断无需在任一来源中逐字出现");
@@ -214,8 +214,8 @@ it.each([false, true])("keeps a changed form and audience within actual permissi
   expect(await response.json()).toMatchObject({ synthesis: { text: repaired.text } });
   expect(generate).toHaveBeenCalledTimes(publicPermission ? 3 : 5);
   for (const index of [0, 1, 2]) {
-    expect(generate.mock.calls[index][0].input).toContain("许可覆盖哪些对象、用途、内容形式、渠道和受众");
-    expect(generate.mock.calls[index][0].input).toContain("匿名或改写都不授权网页摘引、转述或其他对外使用");
+    expect(generate.mock.calls[index][0].input).toContain("哪些对象、用途、形式、渠道和受众");
+    expect(generate.mock.calls[index][0].input).toContain("匿名改写、文字引述和转述都须另有覆盖对应形式和受众的许可");
   }
   expect(generate.mock.calls[2][0].input).toContain("有足够依据的范围内行动也不应被驳回");
   if (!publicPermission) expect(generate.mock.calls[3][0].input).toContain(issue);
@@ -319,7 +319,7 @@ it.each(["comparison", "partial verification", "unknown retention", "verified sc
     .mockResolvedValueOnce(synthesisAudit(valid(evidence)))
     .mockResolvedValueOnce(emit({ audit: { route: "choose_antithesis", checks: ["I1", "I2", "I3", "F1", "F2", "F3"].map(id => ({
       id: `verified-recovery:${id}`, status: "covered", evidence: "测试已核查"
-    })), unsupportedClaims: [], missingClauses: [], verdict: "pass" } }))
+    })), unsupportedClaims: [], missingClauses: [], verdict: "repair" } }))
     .mockResolvedValueOnce(emit({ synthesis: final }));
   if (issue) generate.mockResolvedValueOnce(synthesisAudit(invalid(issue))).mockResolvedValueOnce(emit({ synthesis: grounded }));
   generate.mockResolvedValueOnce(synthesisAudit(valid(issue ? evidence : { ...evidence, consequence: "只删除该项目已核验的旧记录" })));

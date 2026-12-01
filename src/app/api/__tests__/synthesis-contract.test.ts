@@ -36,10 +36,13 @@ function review(sourceA: string, sourceB: string, useA: string, useB: string, co
 beforeEach(() => { generate.mockReset(); vi.spyOn(console, "info").mockImplementation(() => {}); });
 afterEach(() => vi.restoreAllMocks());
 
-it("repairs short critic and final outputs once each and independently reviews the complete text at both stages", async () => {
+it.each([false, true])("keeps the reviewed critic after a clean audit and rechecks repairs (needs rewrite: %s)", async needsRewrite => {
   const applicability = [{ id: "survival-cash", object: "现金流期限内的试用与销售", action: "选择试用或付费访谈", evidence: "团队只剩六周现金流且还没有稳定转化" }];
   const cards = retrieveDialecticPolicyCards([rootInput]).filter(card => card.id === "survival-cash");
-  const highRiskAudit = { route: "third_mechanism", checks: getDialecticRuleChecks(cards).map(({ id }) => ({ id, status: "covered", evidence: "原稿留下约束和核验条件" })), unsupportedClaims: [], missingClauses: [], verdict: "pass" };
+  const highRiskAudit = { route: "third_mechanism", checks: getDialecticRuleChecks(cards).map(({ id }) => ({ id, status: "covered", evidence: "原稿留下约束和核验条件" })),
+    unsupportedClaims: needsRewrite ? ["草稿将尚未核实的预算当作已知条件"] : [], missingClauses: [],
+    // A malformed optimistic verdict must not hide a reported issue.
+    verdict: "pass" };
   const proseAudit = review("新增试用者接近未来的购买者", "尽快看到预算与购买承诺", "试用若确实接近未来购买者", "用来带着具体行为去核预算与承诺", "不能作为继续争取更多免费用户的依据");
   const spatial = { synthesis: { horizon: .71 } };
   generate.mockResolvedValueOnce(emit({ synthesis, applicablePolicyCards: applicability }))
@@ -53,7 +56,7 @@ it("repairs short critic and final outputs once each and independently reviews t
   const { synthesis: result } = await response.json();
   expect(result.text).toBe(shortText + addition);
   expect(result.perspective.axes.find((axis: { id: string }) => axis.id === "horizon")?.value).toBe(.71);
-  expect(generate).toHaveBeenCalledTimes(8);
+  expect(generate).toHaveBeenCalledTimes(needsRewrite ? 8 : 5);
   const prompts: string[] = generate.mock.calls.map(([option]) => option.input);
   expect(prompts[2]).toContain('只返回 {"addition":"追加段落"}');
   expect(prompts[2]).toContain("至少 42 个字符");
@@ -62,13 +65,15 @@ it("repairs short critic and final outputs once each and independently reviews t
   expect(prompts[2]).not.toContain("完整根对象结构示例");
   expect(prompts[3]).toContain(shortText + addition);
   expect(prompts[4]).toContain("独立语义审计器");
-  expect(prompts[6]).toContain(`独立审计结果：${JSON.stringify(highRiskAudit)}`);
-  expect(prompts[7]).toContain(shortText + addition);
+  if (needsRewrite) {
+    expect(prompts[6]).toContain(`独立审计结果：${JSON.stringify(highRiskAudit)}`);
+    expect(prompts[7]).toContain(shortText + addition);
+  }
   const trace = checks();
-  expect(trace.calls.filter((call: { repairKind?: string }) => call.repairKind === "contract").map((call: { stage: string }) => call.stage)).toEqual(["critic", "final"]);
+  expect(trace.calls.filter((call: { repairKind?: string }) => call.repairKind === "contract").map((call: { stage: string }) => call.stage)).toEqual(needsRewrite ? ["critic", "final"] : ["critic"]);
   expect(trace.checks.filter((check: { contractIssues?: string[] }) => check.contractIssues)).toEqual([
     { stage: "critic", repair: false, valid: false, contractIssues: ["synthesis_text_underlength"] },
-    { stage: "final", repair: false, valid: false, contractIssues: ["synthesis_text_underlength"] }
+    ...(needsRewrite ? [{ stage: "final", repair: false, valid: false, contractIssues: ["synthesis_text_underlength"] }] : [])
   ]);
   expect(JSON.stringify(trace)).not.toContain(addition);
 });

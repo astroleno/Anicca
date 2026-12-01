@@ -310,25 +310,31 @@ export async function POST(req: NextRequest) {
         return invalidModelOutput(requestId, "high-risk semantic audit failed");
       }
 
-      const final = await generateSynthesisStage(
-        trace,
-        "final",
-        client,
-        buildSynthesisFinalPrompt(context, synthesis, audit),
-        { ...context, audit }
-      );
-      if (!final.synthesis && !final.deferred) {
-        trace.finish("invalid_output");
-        return invalidModelOutput(requestId, "synthesis final rewrite failed contract after one repair");
+      // An unchanged, already-reviewed draft needs no rewrite after a clean
+      // policy audit. A repair still goes through the full final prose review.
+      const cleanAudit = audit.verdict === "pass" && audit.unsupportedClaims.length === 0 &&
+        audit.missingClauses.length === 0 && audit.checks.every(check => check.status === "covered" && check.evidence.trim());
+      if (!context.meaning || !cleanAudit) {
+        const final = await generateSynthesisStage(
+          trace,
+          "final",
+          client,
+          buildSynthesisFinalPrompt(context, synthesis, audit),
+          { ...context, audit }
+        );
+        if (!final.synthesis && !final.deferred) {
+          trace.finish("invalid_output");
+          return invalidModelOutput(requestId, "synthesis final rewrite failed contract after one repair");
+        }
+        const checkedFinal = await reviewStage("final", final, { audit, original: synthesis });
+        if (!checkedFinal) {
+          trace.finish("invalid_output");
+          return invalidModelOutput(requestId, context.meaning ? "final synthesis prose could not be verified" : "final hypothesis grounding could not be verified");
+        }
+        if ("deferred" in checkedFinal) return deferredResponse(checkedFinal.deferred);
+        synthesis = checkedFinal.synthesis;
+        selectedOutput = checkedFinal.outputText;
       }
-      const checkedFinal = await reviewStage("final", final, { audit, original: synthesis });
-      if (!checkedFinal) {
-        trace.finish("invalid_output");
-        return invalidModelOutput(requestId, context.meaning ? "final synthesis prose could not be verified" : "final hypothesis grounding could not be verified");
-      }
-      if ("deferred" in checkedFinal) return deferredResponse(checkedFinal.deferred);
-      synthesis = checkedFinal.synthesis;
-      selectedOutput = checkedFinal.outputText;
     }
 
     req.signal.throwIfAborted();
