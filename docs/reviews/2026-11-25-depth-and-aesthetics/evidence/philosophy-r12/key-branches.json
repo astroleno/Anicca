@@ -1,0 +1,29 @@
+{
+  "packetSha256": "ca95238a3f0e3347f09a5b98f39712ebae401e71ae9753c9b216572302b46b54",
+  "mapping": {
+    "ph12-01": {
+      "A": "before",
+      "B": "after"
+    },
+    "ph12-02": {
+      "A": "before",
+      "B": "after"
+    },
+    "ph12-03": {
+      "A": "after",
+      "B": "before"
+    },
+    "ph12-04": {
+      "A": "before",
+      "B": "after"
+    },
+    "ph12-05": {
+      "A": "before",
+      "B": "after"
+    },
+    "ph12-06": {
+      "A": "after",
+      "B": "before"
+    }
+  }
+}

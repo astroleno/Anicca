@@ -1,0 +1,82 @@
+{
+  "previousFormalResult": "502; separate diagnostic draws never replace that attempt",
+  "id": "r9-confirm-01",
+  "results": [
+    {
+      "requestId": "r12-diagnostic-r9-confirm-01-1",
+      "status": 200,
+      "result": {
+        "requestId": "r12-diagnostic-r9-confirm-01-1",
+        "synthesis": {
+          "text": "赵老师对同一张针法图给出了两项各自成立的许可：讲义印刷限于明晚到场的学员，课后网站公开回顾则允许原样使用。它们共享同一材料，却服务于不同形式与受众，因此一项放行不自动扩展另一项。此前的说明只覆盖馆内讲义，图位留空是按当时可知范围采取的保守做法；如今原样上网已有本人明确授权，网页可用该图，但应保留原样与课后使用的边界，不宜顺带改写授权或转给其他渠道。讲义仍按原范围发放，不因网页放行而扩大。",
+          "summary": "同一张图的讲义许可与课后网页原样使用许可分别成立，网页可放行但不扩大讲义范围。",
+          "label": "分项授权",
+          "stance": "合",
+          "change": "把同一材料的讲义与网页使用拆成两项独立许可，并将网页图位留空解释为授权范围尚窄时的保守处理。"
+        }
+      },
+      "trace": {
+        "endpoint": "synthesis",
+        "outcome": "success",
+        "model": "deepseek-v4-flash",
+        "modelCalls": 3,
+        "repairCalls": 0,
+        "checks": [
+          {
+            "stage": "draft",
+            "repair": false,
+            "valid": true
+          },
+          {
+            "stage": "critic",
+            "repair": false,
+            "valid": true
+          },
+          {
+            "stage": "audit",
+            "repair": false,
+            "valid": true
+          }
+        ]
+      }
+    },
+    {
+      "requestId": "r12-diagnostic-r9-confirm-01-2",
+      "status": 200,
+      "result": {
+        "requestId": "r12-diagnostic-r9-confirm-01-2",
+        "synthesis": {
+          "text": "赵老师的新回复把同一张牡丹针法图分成两种用法：明晚到场学员的讲义，属于馆内、限对象的使用；活动后的图书馆网站公开回顾，则是面向公众的原样传播。前者在赵老师已明确许可的范围内，纸样可按现有讲义草稿继续，仍只发给到场学员。后者虽也得到赵老师对原样上网的同意，但公开原件还涉及馆方公开传播流程和线上同事的核对，图位先空着，不用文字转述或匿名改写替代。这样一来，讲义与回顾不再是同一许可顺手覆盖的两件事，而是各按对象、形式和渠道分别成立。",
+          "summary": "讲义限到场学员可按已有许可继续；网页公开原图先留空，待公开传播核对。",
+          "label": "按用途分界",
+          "stance": "合",
+          "change": "把一次回复拆成馆内限对象使用与网站原样公开两种用法，明确后者先留空位。"
+        }
+      },
+      "trace": {
+        "endpoint": "synthesis",
+        "outcome": "success",
+        "model": "deepseek-v4-flash",
+        "modelCalls": 3,
+        "repairCalls": 0,
+        "checks": [
+          {
+            "stage": "draft",
+            "repair": false,
+            "valid": true
+          },
+          {
+            "stage": "critic",
+            "repair": false,
+            "valid": true
+          },
+          {
+            "stage": "audit",
+            "repair": false,
+            "valid": true
+          }
+        ]
+      }
+    }
+  ]
+}

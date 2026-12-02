@@ -1,0 +1,41 @@
+{
+  "packetSha256": "c294abdea759d1e2e33224bc75a917370188a24c83e700690dbb52500bba8328",
+  "mapping": {
+    "ph12-01": {
+      "A": "after",
+      "B": "before"
+    },
+    "ph12-02": {
+      "A": "after",
+      "B": "before"
+    },
+    "ph12-03": {
+      "A": "after",
+      "B": "before"
+    },
+    "ph12-04": {
+      "A": "before",
+      "B": "after"
+    },
+    "ph12-05": {
+      "A": "before",
+      "B": "after"
+    },
+    "ph12-06": {
+      "A": "before",
+      "B": "after"
+    },
+    "holdout-06": {
+      "A": "before",
+      "B": "after"
+    },
+    "holdout-04": {
+      "A": "after",
+      "B": "before"
+    },
+    "r9-confirm-01": {
+      "A": "after",
+      "B": "before"
+    }
+  }
+}

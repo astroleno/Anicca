@@ -1,0 +1,2359 @@
+{
+  "schemaVersion": 1,
+  "revision": "b538c6f",
+  "settings": {
+    "model": "deepseek-v4-flash",
+    "thinking": "disabled",
+    "clientProtocol": "meaningVersion: 1",
+    "concurrency": 3,
+    "formalHttpAttempts": 1,
+    "timeoutMs": 90000
+  },
+  "cases": [
+    {
+      "id": "ph12-01",
+      "group": "open",
+      "branches": {
+        "requestId": "r12-formal-after-ph12-01-branches",
+        "status": 200,
+        "elapsedMs": 11652,
+        "reading": {
+          "thesis": "换锁之后仍伸手进口袋，手找的不是钥匙，而是每天经过旧门口时由身体预先安排好的动作位置。原先的“回家”由一连串微小预备构成：靠右走、放慢、右手空出来。搬走只取消门与锁，未同步取消这套预备，于是手先抵达空处，意识才补上解释。把它看作习惯残迹比当作单纯遗忘更准确：有些经验不以可复述记忆保存，而以身体对空间和次序的预期留存；新住处的替代动作尚未从重复中生成。",
+          "antithesis": "正方说手在复演旧门口路线的动作预备，前提是同一动作只由空间次序推动。但“经过旧家门口”与“手伸进右边口袋”之间还隔着口袋里的物件：假如动作在确认随身之物是否照旧，钥匙孔换了以后被试探的就是“我还带着什么”的随身边界，而非门的路线。钥匙不在，别的物件仍构成出发时带着的东西；这一读法不否认习惯，只指出口袋作为随身容器另有来源，使手在找什么保留两种可能。"
+        },
+        "result": {
+          "requestId": "r12-formal-after-ph12-01-branches",
+          "thesis": {
+            "text": "换锁之后仍伸手进口袋，手找的不是钥匙，而是每天经过旧门口时由身体预先安排好的动作位置。原先的“回家”由一连串微小预备构成：靠右走、放慢、右手空出来。搬走只取消门与锁，未同步取消这套预备，于是手先抵达空处，意识才补上解释。把它看作习惯残迹比当作单纯遗忘更准确：有些经验不以可复述记忆保存，而以身体对空间和次序的预期留存；新住处的替代动作尚未从重复中生成。",
+            "summary": "手找的是旧路线预先安排好的动作位置，而非遗失的钥匙。",
+            "label": "动作预备",
+            "stance": "正",
+            "perspective": {
+              "axes": [
+                {
+                  "id": "scale",
+                  "label": "尺度",
+                  "negative": "细节",
+                  "positive": "整体",
+                  "value": -1,
+                  "selected": 0,
+                  "source": "model"
+                },
+                {
+                  "id": "concern",
+                  "label": "关切",
+                  "negative": "个体",
+                  "positive": "群体",
+                  "value": -1,
+                  "selected": 0,
+                  "source": "model"
+                },
+                {
+                  "id": "horizon",
+                  "label": "时间",
+                  "negative": "当下",
+                  "positive": "长远",
+                  "value": -1,
+                  "selected": 0,
+                  "source": "model"
+                }
+              ]
+            }
+          },
+          "antithesis": {
+            "text": "正方说手在复演旧门口路线的动作预备，前提是同一动作只由空间次序推动。但“经过旧家门口”与“手伸进右边口袋”之间还隔着口袋里的物件：假如动作在确认随身之物是否照旧，钥匙孔换了以后被试探的就是“我还带着什么”的随身边界，而非门的路线。钥匙不在，别的物件仍构成出发时带着的东西；这一读法不否认习惯，只指出口袋作为随身容器另有来源，使手在找什么保留两种可能。",
+            "summary": "伸手也可能在确认随身之物，而非复演旧门口路线。",
+            "label": "随身确认",
+            "stance": "反",
+            "perspective": {
+              "axes": [
+                {
+                  "id": "scale",
+                  "label": "尺度",
+                  "negative": "细节",
+                  "positive": "整体",
+                  "value": -1,
+                  "selected": 0,
+                  "source": "model"
+                },
+                {
+                  "id": "concern",
+                  "label": "关切",
+                  "negative": "个体",
+                  "positive": "群体",
+                  "value": -1,
+                  "selected": 0,
+                  "source": "model"
+                },
+                {
+                  "id": "horizon",
+                  "label": "时间",
+                  "negative": "当下",
+                  "positive": "长远",
+                  "value": 0,
+                  "selected": 0,
+                  "source": "model"
+                }
+              ]
+            }
+          },
+          "suggestedAxes": [
+            {
+              "id": "suggested_0_648991655",
+              "label": "归属",
+              "negative": "身体",
+              "positive": "环境",
+              "reason": "两条读法对动作来源的归属不同，补此轴可看清争论在身体预备还是随身物件线索上。",
+              "evidence": "content"
+            }
+          ]
+        },
+        "trace": {
+          "endpoint": "branches",
+          "outcome": "success",
+          "model": "deepseek-v4-flash",
+          "modelCalls": 3,
+          "repairCalls": 1,
+          "checks": [
+            {
+              "stage": "branches",
+              "repair": false,
+              "valid": false
+            },
+            {
+              "stage": "branches",
+              "repair": true,
+              "valid": true
+            },
+            {
+              "stage": "audit",
+              "repair": false,
+              "valid": true
+            }
+          ]
+        }
+      },
+      "synthesis": {
+        "requestId": "r12-formal-after-ph12-01-synthesis",
+        "status": 200,
+        "elapsedMs": 8928,
+        "reading": {
+          "text": "甲乙的分歧不必落在动作是否先于意识，而应落在它是否与旧门口结成了可失效的路径。伸进口袋在旧门前是朝门的预备，指腹熟悉齿纹、角度配合门锁；门换了，路径仍在，却失去落点，于是只证明身体储存过这条路线，不证明它仍指向家门。若口袋里只是随时确认钥匙还在，路径从未通向那扇门，归属意义便无从附着。归属感因此不是重复本身给的，而是路径能否找到落点：落点消失时，动作暴露的是地点曾怎样编进身体，而非‘我’仍属于那里。"
+        },
+        "result": {
+          "requestId": "r12-formal-after-ph12-01-synthesis",
+          "synthesis": {
+            "text": "甲乙的分歧不必落在动作是否先于意识，而应落在它是否与旧门口结成了可失效的路径。伸进口袋在旧门前是朝门的预备，指腹熟悉齿纹、角度配合门锁；门换了，路径仍在，却失去落点，于是只证明身体储存过这条路线，不证明它仍指向家门。若口袋里只是随时确认钥匙还在，路径从未通向那扇门，归属意义便无从附着。归属感因此不是重复本身给的，而是路径能否找到落点：落点消失时，动作暴露的是地点曾怎样编进身体，而非‘我’仍属于那里。",
+            "summary": "伸手动作的归属意义取决于它是否在重复中与特定门口结成可失效的路径；先于意识只说明身体储存过路线，落点消失才显出地点曾编进身体。",
+            "label": "路径落点",
+            "stance": "合",
+            "perspective": {
+              "axes": [
+                {
+                  "id": "scale",
+                  "label": "尺度",
+                  "negative": "细节",
+                  "positive": "整体",
+                  "value": 0,
+                  "selected": 0,
+                  "source": "viewpoint"
+                },
+                {
+                  "id": "concern",
+                  "label": "关切",
+                  "negative": "个体",
+                  "positive": "群体",
+                  "value": 0,
+                  "selected": 0,
+                  "source": "viewpoint"
+                },
+                {
+                  "id": "horizon",
+                  "label": "时间",
+                  "negative": "当下",
+                  "positive": "长远",
+                  "value": 0,
+                  "selected": 0,
+                  "source": "viewpoint"
+                }
+              ]
+            }
+          }
+        },
+        "trace": {
+          "endpoint": "synthesis",
+          "outcome": "success",
+          "model": "deepseek-v4-flash",
+          "modelCalls": 3,
+          "repairCalls": 0,
+          "checks": [
+            {
+              "stage": "draft",
+              "repair": false,
+              "valid": true
+            },
+            {
+              "stage": "critic",
+              "repair": false,
+              "valid": true
+            },
+            {
+              "stage": "audit",
+              "repair": false,
+              "valid": true
+            }
+          ],
+          "policyCards": {
+            "candidateIds": [],
+            "applicableIds": []
+          }
+        }
+      }
+    },
+    {
+      "id": "ph12-02",
+      "group": "open",
+      "branches": {
+        "requestId": "r12-formal-after-ph12-02-branches",
+        "status": 200,
+        "elapsedMs": 7462,
+        "reading": {
+          "thesis": "把那个错音当成音乐里一个真实的位置来听，而不是乐谱外的污点。弹对的地方让我等了一下，说明这半年的手指记忆已经改写了原曲的时间感：那个错音成了下一小节的预备，而不是多余音。它不在乐谱里，却在我的听觉里承担了类似倚音或延迟解决的功能。承认这一点，并不是说错音正确，而是说我已经长出了一版自己的版本，原谱与它之间产生了可听的缝隙。",
+          "antithesis": "正方说错音已成为我听觉里的结构位置，前提是那半年的弹法确实稳定到足以形成期待。可如果停顿来自对原谱的陌生，而非对错音的期待，它就不是结构位置，只是重新学习时的迟疑。同一处停顿，两种读法都成立：一种证明手指记忆改写了时间感，另一种证明原曲还没重新进入身体。要区分，得看弹对时等的是错音之后那一音，还是等一个还没想起来的指法。"
+        },
+        "result": {
+          "requestId": "r12-formal-after-ph12-02-branches",
+          "thesis": {
+            "text": "把那个错音当成音乐里一个真实的位置来听，而不是乐谱外的污点。弹对的地方让我等了一下，说明这半年的手指记忆已经改写了原曲的时间感：那个错音成了下一小节的预备，而不是多余音。它不在乐谱里，却在我的听觉里承担了类似倚音或延迟解决的功能。承认这一点，并不是说错音正确，而是说我已经长出了一版自己的版本，原谱与它之间产生了可听的缝隙。",
+            "summary": "错音已成为我听觉里的结构位置，弹对处的停顿证明原曲的时间感被我的手指记忆改写。",
+            "label": "错音成位置",
+            "stance": "正",
+            "perspective": {
+              "axes": [
+                {
+                  "id": "scale",
+                  "label": "尺度",
+                  "negative": "细节",
+                  "positive": "整体",
+                  "value": -1,
+                  "selected": 0,
+                  "source": "model"
+                },
+                {
+                  "id": "concern",
+                  "label": "关切",
+                  "negative": "个体",
+                  "positive": "群体",
+                  "value": -1,
+                  "selected": 0,
+                  "source": "model"
+                },
+                {
+                  "id": "horizon",
+                  "label": "时间",
+                  "negative": "当下",
+                  "positive": "长远",
+                  "value": -1,
+                  "selected": 0,
+                  "source": "model"
+                }
+              ]
+            }
+          },
+          "antithesis": {
+            "text": "正方说错音已成为我听觉里的结构位置，前提是那半年的弹法确实稳定到足以形成期待。可如果停顿来自对原谱的陌生，而非对错音的期待，它就不是结构位置，只是重新学习时的迟疑。同一处停顿，两种读法都成立：一种证明手指记忆改写了时间感，另一种证明原曲还没重新进入身体。要区分，得看弹对时等的是错音之后那一音，还是等一个还没想起来的指法。",
+            "summary": "停顿也可能来自对原谱的陌生而非对错音的期待，需看所等的是错音后的音还是未想起的指法。",
+            "label": "停顿两读",
+            "stance": "反",
+            "perspective": {
+              "axes": [
+                {
+                  "id": "scale",
+                  "label": "尺度",
+                  "negative": "细节",
+                  "positive": "整体",
+                  "value": -1,
+                  "selected": 0,
+                  "source": "model"
+                },
+                {
+                  "id": "concern",
+                  "label": "关切",
+                  "negative": "个体",
+                  "positive": "群体",
+                  "value": -1,
+                  "selected": 0,
+                  "source": "model"
+                },
+                {
+                  "id": "horizon",
+                  "label": "时间",
+                  "negative": "当下",
+                  "positive": "长远",
+                  "value": -1,
+                  "selected": 0,
+                  "source": "model"
+                }
+              ]
+            }
+          }
+        },
+        "trace": {
+          "endpoint": "branches",
+          "outcome": "success",
+          "model": "deepseek-v4-flash",
+          "modelCalls": 2,
+          "repairCalls": 0,
+          "checks": [
+            {
+              "stage": "branches",
+              "repair": false,
+              "valid": true
+            },
+            {
+              "stage": "audit",
+              "repair": false,
+              "valid": true
+            }
+          ]
+        }
+      },
+      "synthesis": {
+        "requestId": "r12-formal-after-ph12-02-synthesis",
+        "status": 200,
+        "elapsedMs": 10911,
+        "reading": {
+          "text": "两侧共同追问的是：那半年的错弹在听觉里留下了什么。甲指出它可能被反复组织成一条替代声音，使原谱抵达时显得迟；乙则提醒，若当时只把错处当手指事故，等待感也可能只是动作惯性，未必先响起替代旋律。把两侧条件并置，等待感的来源不只在谱面对错，而在反复弹奏把错处编进了哪种预期：若曾当作声音听，动作与听感可能叠成一条联合轨道；若仅作事故，则可能只剩指法迟滞，不构成耳中的替代乐句。因此那道间隙有时来自耳朵的旧路，有时只是手的迟疑；原曲未被夺走，但被听见的方式由这段练习史塑形。"
+        },
+        "result": {
+          "requestId": "r12-formal-after-ph12-02-synthesis",
+          "synthesis": {
+            "text": "两侧共同追问的是：那半年的错弹在听觉里留下了什么。甲指出它可能被反复组织成一条替代声音，使原谱抵达时显得迟；乙则提醒，若当时只把错处当手指事故，等待感也可能只是动作惯性，未必先响起替代旋律。把两侧条件并置，等待感的来源不只在谱面对错，而在反复弹奏把错处编进了哪种预期：若曾当作声音听，动作与听感可能叠成一条联合轨道；若仅作事故，则可能只剩指法迟滞，不构成耳中的替代乐句。因此那道间隙有时来自耳朵的旧路，有时只是手的迟疑；原曲未被夺走，但被听见的方式由这段练习史塑形。",
+            "summary": "等待感源于反复弹奏把错处编入声音或动作预期，间隙可能来自听觉替代，也可能只是指法迟滞。",
+            "label": "预期来源",
+            "stance": "合",
+            "change": "把等待感拆成听觉替代与动作惯性两种可共存来源，修正了非此即彼的判定。",
+            "perspective": {
+              "axes": [
+                {
+                  "id": "scale",
+                  "label": "尺度",
+                  "negative": "细节",
+                  "positive": "整体",
+                  "value": 0,
+                  "selected": 0,
+                  "source": "viewpoint"
+                },
+                {
+                  "id": "concern",
+                  "label": "关切",
+                  "negative": "个体",
+                  "positive": "群体",
+                  "value": 0,
+                  "selected": 0,
+                  "source": "viewpoint"
+                },
+                {
+                  "id": "horizon",
+                  "label": "时间",
+                  "negative": "当下",
+                  "positive": "长远",
+                  "value": 0,
+                  "selected": 0,
+                  "source": "viewpoint"
+                }
+              ]
+            }
+          }
+        },
+        "trace": {
+          "endpoint": "synthesis",
+          "outcome": "success",
+          "model": "deepseek-v4-flash",
+          "modelCalls": 4,
+          "repairCalls": 1,
+          "checks": [
+            {
+              "stage": "draft",
+              "repair": false,
+              "valid": true
+            },
+            {
+              "stage": "critic",
+              "repair": false,
+              "valid": false,
+              "contractIssues": [
+                "synthesis_unsupported_quantity"
+              ]
+            },
+            {
+              "stage": "critic",
+              "repair": true,
+              "valid": true
+            },
+            {
+              "stage": "audit",
+              "repair": false,
+              "valid": true
+            }
+          ],
+          "policyCards": {
+            "candidateIds": [],
+            "applicableIds": []
+          }
+        }
+      }
+    },
+    {
+      "id": "ph12-03",
+      "group": "open",
+      "branches": {
+        "requestId": "r12-formal-after-ph12-03-branches",
+        "status": 200,
+        "elapsedMs": 9741,
+        "reading": {
+          "thesis": "两句听着远，是因为它们记的不是同一类东西：朋友记的是那晚没有语言，你记的是两个人一起等水开。等水开不是沉默的反面，沉默本身就在场，只是被水壶的响动、蒸汽和等待填满了。把“没说话”和“一起等”放在同一个时间段里看，它们并不矛盾，只是一个人从言语的有无来回顾，另一个人从共同在做的事来回顾。差别不在谁记得更准，而在于什么算作“在一起”的证据。",
+          "antithesis": "正方的判断依赖一个前提：等水开这件事确实被两个人共同经历，而不只是你一个人在等、朋友在旁边。如果那晚水壶是你去接的、火是你点的，朋友只是坐着，那么“一起等”就是你的视角把两个人的位置合并了。朋友说“谁都没说话”，可能正是在说那段时间里没有发生任何可共享的事。这时两句话的距离不是记录对象不同，而是一个人在描述共同在场，另一个人在描述各自的沉默。"
+        },
+        "result": {
+          "requestId": "r12-formal-after-ph12-03-branches",
+          "thesis": {
+            "text": "两句听着远，是因为它们记的不是同一类东西：朋友记的是那晚没有语言，你记的是两个人一起等水开。等水开不是沉默的反面，沉默本身就在场，只是被水壶的响动、蒸汽和等待填满了。把“没说话”和“一起等”放在同一个时间段里看，它们并不矛盾，只是一个人从言语的有无来回顾，另一个人从共同在做的事来回顾。差别不在谁记得更准，而在于什么算作“在一起”的证据。",
+            "summary": "两句不矛盾：一个记言语的缺席，一个记共同做一件小事的在场。",
+            "label": "共事在场",
+            "stance": "正",
+            "perspective": {
+              "axes": [
+                {
+                  "id": "scale",
+                  "label": "尺度",
+                  "negative": "细节",
+                  "positive": "整体",
+                  "value": -0.5,
+                  "selected": 0,
+                  "source": "model"
+                },
+                {
+                  "id": "concern",
+                  "label": "关切",
+                  "negative": "个体",
+                  "positive": "群体",
+                  "value": 0.3,
+                  "selected": 0,
+                  "source": "model"
+                },
+                {
+                  "id": "horizon",
+                  "label": "时间",
+                  "negative": "当下",
+                  "positive": "长远",
+                  "value": -0.4,
+                  "selected": 0,
+                  "source": "model"
+                }
+              ]
+            }
+          },
+          "antithesis": {
+            "text": "正方的判断依赖一个前提：等水开这件事确实被两个人共同经历，而不只是你一个人在等、朋友在旁边。如果那晚水壶是你去接的、火是你点的，朋友只是坐着，那么“一起等”就是你的视角把两个人的位置合并了。朋友说“谁都没说话”，可能正是在说那段时间里没有发生任何可共享的事。这时两句话的距离不是记录对象不同，而是一个人在描述共同在场，另一个人在描述各自的沉默。",
+            "summary": "若等水开只是你单方的动作，两句话的落差就是共同经历与各自沉默的落差。",
+            "label": "合并视角",
+            "stance": "反",
+            "perspective": {
+              "axes": [
+                {
+                  "id": "scale",
+                  "label": "尺度",
+                  "negative": "细节",
+                  "positive": "整体",
+                  "value": -0.6,
+                  "selected": 0,
+                  "source": "model"
+                },
+                {
+                  "id": "concern",
+                  "label": "关切",
+                  "negative": "个体",
+                  "positive": "群体",
+                  "value": -0.2,
+                  "selected": 0,
+                  "source": "model"
+                },
+                {
+                  "id": "horizon",
+                  "label": "时间",
+                  "negative": "当下",
+                  "positive": "长远",
+                  "value": -0.3,
+                  "selected": 0,
+                  "source": "model"
+                }
+              ]
+            }
+          }
+        },
+        "trace": {
+          "endpoint": "branches",
+          "outcome": "success",
+          "model": "deepseek-v4-flash",
+          "modelCalls": 3,
+          "repairCalls": 1,
+          "checks": [
+            {
+              "stage": "branches",
+              "repair": false,
+              "valid": true
+            },
+            {
+              "stage": "audit",
+              "repair": false,
+              "valid": false,
+              "reason": "reviewer_protocol_error",
+              "reviewIssues": [
+                {
+                  "code": "invalid_json"
+                }
+              ]
+            },
+            {
+              "stage": "audit",
+              "repair": true,
+              "valid": true
+            }
+          ]
+        }
+      },
+      "synthesis": {
+        "requestId": "r12-formal-after-ph12-03-synthesis",
+        "status": 200,
+        "elapsedMs": 6173,
+        "reading": {
+          "text": "两侧的分歧不在谁记错，而在“共同”覆盖到哪里。甲把等水烧开当作沉默内部的具体细节，乙追问它是否真由两人同时经历。若水壶由一人独自放上、另一人后来才注意，烧水便只是个人注意的片段，不能为覆盖整段关系的沉默作证；若两人确实一起等水开，细节才与整体沉默落在同一段可共享时间里，并且也只是相容，不等于沉默由此得到证实。回看原句，“我们一起等水烧开”里的“一起”才是关键：细节能否支撑整体，取决于它是否被双方共同经历，而非取决于它是否生动。"
+        },
+        "result": {
+          "requestId": "r12-formal-after-ph12-03-synthesis",
+          "synthesis": {
+            "text": "两侧的分歧不在谁记错，而在“共同”覆盖到哪里。甲把等水烧开当作沉默内部的具体细节，乙追问它是否真由两人同时经历。若水壶由一人独自放上、另一人后来才注意，烧水便只是个人注意的片段，不能为覆盖整段关系的沉默作证；若两人确实一起等水开，细节才与整体沉默落在同一段可共享时间里，并且也只是相容，不等于沉默由此得到证实。回看原句，“我们一起等水烧开”里的“一起”才是关键：细节能否支撑整体，取决于它是否被双方共同经历，而非取决于它是否生动。",
+            "summary": "细节能否支撑整体沉默，取决于等水烧开是否为两人共同经历；共同时刻是“共同动作”成立的条件，相容也不等于证实。",
+            "label": "共同时刻条件",
+            "stance": "合",
+            "change": "把甲的“共同动作”限定为需两人同时经历的关系，说明生动细节只有在共同时刻内才与整体沉默相容。",
+            "perspective": {
+              "axes": [
+                {
+                  "id": "scale",
+                  "label": "尺度",
+                  "negative": "细节",
+                  "positive": "整体",
+                  "value": 0,
+                  "selected": 0,
+                  "source": "viewpoint"
+                },
+                {
+                  "id": "concern",
+                  "label": "关切",
+                  "negative": "个体",
+                  "positive": "群体",
+                  "value": 0,
+                  "selected": 0,
+                  "source": "viewpoint"
+                },
+                {
+                  "id": "horizon",
+                  "label": "时间",
+                  "negative": "当下",
+                  "positive": "长远",
+                  "value": 0,
+                  "selected": 0,
+                  "source": "viewpoint"
+                }
+              ]
+            }
+          }
+        },
+        "trace": {
+          "endpoint": "synthesis",
+          "outcome": "success",
+          "model": "deepseek-v4-flash",
+          "modelCalls": 3,
+          "repairCalls": 0,
+          "checks": [
+            {
+              "stage": "draft",
+              "repair": false,
+              "valid": true
+            },
+            {
+              "stage": "critic",
+              "repair": false,
+              "valid": true
+            },
+            {
+              "stage": "audit",
+              "repair": false,
+              "valid": true
+            }
+          ],
+          "policyCards": {
+            "candidateIds": [],
+            "applicableIds": []
+          }
+        }
+      }
+    },
+    {
+      "id": "ph12-04",
+      "group": "open",
+      "branches": {
+        "requestId": "r12-formal-after-ph12-04-branches",
+        "status": 200,
+        "elapsedMs": 5192,
+        "reading": {
+          "thesis": "孩子蹲下才说看见那块天，这一动作本身就在回答从哪里算起：不是从我重踏旧地那刻，而是从视线高度的改变那刻。我小时候仰头看窗，是小孩的身高把窗推成高处的一道亮；如今蹲下，是把身体降到能重新对上那个角度的位置。重回的关键因此不在景物是否原样，而在谁以何种姿势重新进入它。可算的起点是身体先感到差异：膝盖的角度、抬头与低头的颠倒，让原先被当作背景的天变成需要主动寻找的东西。",
+          "antithesis": "正方说蹲下那刻才算重回的起点，前提是视线高度决定看见什么。可孩子蹲下看见的其实是他的天，不是我的。我的记忆属于仰头的小孩，他此刻的发现属于另一个身体。若把起点算在我的姿势变化上，就把两段经验接成一段。另一种读法是：从我把窗指给他、他蹲下那刻算起，重回变成两个视角并置而非复原。这检视了正方的‘同一块天’前提，让代际错位变得可见。"
+        },
+        "result": {
+          "requestId": "r12-formal-after-ph12-04-branches",
+          "thesis": {
+            "text": "孩子蹲下才说看见那块天，这一动作本身就在回答从哪里算起：不是从我重踏旧地那刻，而是从视线高度的改变那刻。我小时候仰头看窗，是小孩的身高把窗推成高处的一道亮；如今蹲下，是把身体降到能重新对上那个角度的位置。重回的关键因此不在景物是否原样，而在谁以何种姿势重新进入它。可算的起点是身体先感到差异：膝盖的角度、抬头与低头的颠倒，让原先被当作背景的天变成需要主动寻找的东西。",
+            "summary": "重回的起点是视线高度改变的那一刻，而非重返地点本身。",
+            "label": "身体对位起点",
+            "stance": "正",
+            "perspective": {
+              "axes": [
+                {
+                  "id": "scale",
+                  "label": "尺度",
+                  "negative": "细节",
+                  "positive": "整体",
+                  "value": -1,
+                  "selected": 0,
+                  "source": "model"
+                },
+                {
+                  "id": "concern",
+                  "label": "关切",
+                  "negative": "个体",
+                  "positive": "群体",
+                  "value": -1,
+                  "selected": 0,
+                  "source": "model"
+                },
+                {
+                  "id": "horizon",
+                  "label": "时间",
+                  "negative": "当下",
+                  "positive": "长远",
+                  "value": -1,
+                  "selected": 0,
+                  "source": "model"
+                }
+              ]
+            }
+          },
+          "antithesis": {
+            "text": "正方说蹲下那刻才算重回的起点，前提是视线高度决定看见什么。可孩子蹲下看见的其实是他的天，不是我的。我的记忆属于仰头的小孩，他此刻的发现属于另一个身体。若把起点算在我的姿势变化上，就把两段经验接成一段。另一种读法是：从我把窗指给他、他蹲下那刻算起，重回变成两个视角并置而非复原。这检视了正方的‘同一块天’前提，让代际错位变得可见。",
+            "summary": "起点可算在两段视角并置处，而非我一人的姿势复原。",
+            "label": "两段视角并置",
+            "stance": "反",
+            "perspective": {
+              "axes": [
+                {
+                  "id": "scale",
+                  "label": "尺度",
+                  "negative": "细节",
+                  "positive": "整体",
+                  "value": -1,
+                  "selected": 0,
+                  "source": "model"
+                },
+                {
+                  "id": "concern",
+                  "label": "关切",
+                  "negative": "个体",
+                  "positive": "群体",
+                  "value": -1,
+                  "selected": 0,
+                  "source": "model"
+                },
+                {
+                  "id": "horizon",
+                  "label": "时间",
+                  "negative": "当下",
+                  "positive": "长远",
+                  "value": -1,
+                  "selected": 0,
+                  "source": "model"
+                }
+              ]
+            }
+          }
+        },
+        "trace": {
+          "endpoint": "branches",
+          "outcome": "success",
+          "model": "deepseek-v4-flash",
+          "modelCalls": 2,
+          "repairCalls": 0,
+          "checks": [
+            {
+              "stage": "branches",
+              "repair": false,
+              "valid": true
+            },
+            {
+              "stage": "audit",
+              "repair": false,
+              "valid": true
+            }
+          ]
+        }
+      },
+      "synthesis": {
+        "requestId": "r12-formal-after-ph12-04-synthesis",
+        "status": 200,
+        "elapsedMs": 8579,
+        "reading": {
+          "text": "甲乙抓住的是重回中互不还原的两层。蹲下改变观看位置，天与墙随之重新分配；拐角昏暗、扶手触感却让空间在身体已变后仍被认出。但两者并非并列条件：地方持续必须经某个姿势才被感到，姿势也只在可辨认的旧标记里成为“重回”而非任意一看。孩子站在旁边，使这种辨认显出落差——他进入的是同一处地方，却不是同一段经验。于是“从哪里算起”可以答：从身体已变却能认出旧标记的那一刻算起；蹲下只是让这刻发生，并不独占起点。若缺少可辨认标记，蹲下只剩观看差异；若没有身体变化，认出也失去重回的分量。"
+        },
+        "result": {
+          "requestId": "r12-formal-after-ph12-04-synthesis",
+          "synthesis": {
+            "text": "甲乙抓住的是重回中互不还原的两层。蹲下改变观看位置，天与墙随之重新分配；拐角昏暗、扶手触感却让空间在身体已变后仍被认出。但两者并非并列条件：地方持续必须经某个姿势才被感到，姿势也只在可辨认的旧标记里成为“重回”而非任意一看。孩子站在旁边，使这种辨认显出落差——他进入的是同一处地方，却不是同一段经验。于是“从哪里算起”可以答：从身体已变却能认出旧标记的那一刻算起；蹲下只是让这刻发生，并不独占起点。若缺少可辨认标记，蹲下只剩观看差异；若没有身体变化，认出也失去重回的分量。",
+            "summary": "重回从身体已变却能认出旧标记的那一刻算起，姿势与地方持续互为条件，孩子显出同一地方中的经验落差。",
+            "label": "认出之刻",
+            "stance": "合",
+            "change": "把姿势与空间持续从争夺起点改写为互为条件：辨认旧标记才使姿势变化成为重回，而非任意观看。",
+            "perspective": {
+              "axes": [
+                {
+                  "id": "scale",
+                  "label": "尺度",
+                  "negative": "细节",
+                  "positive": "整体",
+                  "value": 0,
+                  "selected": 0,
+                  "source": "viewpoint"
+                },
+                {
+                  "id": "concern",
+                  "label": "关切",
+                  "negative": "个体",
+                  "positive": "群体",
+                  "value": 0,
+                  "selected": 0,
+                  "source": "viewpoint"
+                },
+                {
+                  "id": "horizon",
+                  "label": "时间",
+                  "negative": "当下",
+                  "positive": "长远",
+                  "value": 0,
+                  "selected": 0,
+                  "source": "viewpoint"
+                }
+              ]
+            }
+          }
+        },
+        "trace": {
+          "endpoint": "synthesis",
+          "outcome": "success",
+          "model": "deepseek-v4-flash",
+          "modelCalls": 3,
+          "repairCalls": 0,
+          "checks": [
+            {
+              "stage": "draft",
+              "repair": false,
+              "valid": true
+            },
+            {
+              "stage": "critic",
+              "repair": false,
+              "valid": true
+            },
+            {
+              "stage": "audit",
+              "repair": false,
+              "valid": true
+            }
+          ],
+          "policyCards": {
+            "candidateIds": [],
+            "applicableIds": []
+          }
+        }
+      }
+    },
+    {
+      "id": "ph12-05",
+      "group": "open",
+      "branches": {
+        "requestId": "r12-formal-after-ph12-05-branches",
+        "status": 200,
+        "elapsedMs": 6750,
+        "reading": {
+          "thesis": "散场后门边那句之所以突然成为一件事，是因为它脱离了排练的功能位置。排练时「我原谅你」是待处理的台词，有下一句、有走位、有导演喊停，说话者不必把自己交出去；台下翻剧本的人也在提醒：这只是工作。门边没有剧本可翻，同一句话被直接递到面前，回答与否都落到关系上。台词靠场景标记为“不必当真”，失去标记就要求承担。",
+          "antithesis": "正方把“成了件事”归于场景标记脱落，前提是门边说话者已把这句话当真、且期待回应。可是翻剧本同样可以是投入排练的专注；散场后仍念着台词，也可能只是惯性未散。同一句在门边没被立刻回答，未必是脚本保护消失了，而是听者第一次要独自面对自己念过多次的句子。若说话者只是顺口复述，或不期待回答，那么它成为事件的是听者的内在回声，而非对方递来的要求。"
+        },
+        "result": {
+          "requestId": "r12-formal-after-ph12-05-branches",
+          "thesis": {
+            "text": "散场后门边那句之所以突然成为一件事，是因为它脱离了排练的功能位置。排练时「我原谅你」是待处理的台词，有下一句、有走位、有导演喊停，说话者不必把自己交出去；台下翻剧本的人也在提醒：这只是工作。门边没有剧本可翻，同一句话被直接递到面前，回答与否都落到关系上。台词靠场景标记为“不必当真”，失去标记就要求承担。",
+            "summary": "同一句话从有脚本、可打断的排练场景移到无脚本、需回应的门边，才从台词变成必须承担的关系事件。",
+            "label": "场景标记脱落",
+            "stance": "正",
+            "perspective": {
+              "axes": [
+                {
+                  "id": "scale",
+                  "label": "尺度",
+                  "negative": "细节",
+                  "positive": "整体",
+                  "value": -1,
+                  "selected": 0,
+                  "source": "model"
+                },
+                {
+                  "id": "concern",
+                  "label": "关切",
+                  "negative": "个体",
+                  "positive": "群体",
+                  "value": -1,
+                  "selected": 0,
+                  "source": "model"
+                },
+                {
+                  "id": "horizon",
+                  "label": "时间",
+                  "negative": "当下",
+                  "positive": "长远",
+                  "value": -1,
+                  "selected": 0,
+                  "source": "model"
+                }
+              ]
+            }
+          },
+          "antithesis": {
+            "text": "正方把“成了件事”归于场景标记脱落，前提是门边说话者已把这句话当真、且期待回应。可是翻剧本同样可以是投入排练的专注；散场后仍念着台词，也可能只是惯性未散。同一句在门边没被立刻回答，未必是脚本保护消失了，而是听者第一次要独自面对自己念过多次的句子。若说话者只是顺口复述，或不期待回答，那么它成为事件的是听者的内在回声，而非对方递来的要求。",
+            "summary": "门边之所以卡住，可能不是脚本保护脱落，而是听者第一次独自面对自己反复念过的句子，回应对象未必是对方。",
+            "label": "独自回声",
+            "stance": "反",
+            "perspective": {
+              "axes": [
+                {
+                  "id": "scale",
+                  "label": "尺度",
+                  "negative": "细节",
+                  "positive": "整体",
+                  "value": -1,
+                  "selected": 0,
+                  "source": "model"
+                },
+                {
+                  "id": "concern",
+                  "label": "关切",
+                  "negative": "个体",
+                  "positive": "群体",
+                  "value": -1,
+                  "selected": 0,
+                  "source": "model"
+                },
+                {
+                  "id": "horizon",
+                  "label": "时间",
+                  "negative": "当下",
+                  "positive": "长远",
+                  "value": -1,
+                  "selected": 0,
+                  "source": "model"
+                }
+              ]
+            }
+          },
+          "suggestedAxes": [
+            {
+              "id": "suggested_0_4115170032",
+              "label": "回应对象",
+              "negative": "对方",
+              "positive": "自己",
+              "reason": "两侧对门边那句话的承受者究竟是说话者还是听者本人有分歧，补看这一维度可区分外部要求与内在回声。",
+              "evidence": "content"
+            }
+          ]
+        },
+        "trace": {
+          "endpoint": "branches",
+          "outcome": "success",
+          "model": "deepseek-v4-flash",
+          "modelCalls": 2,
+          "repairCalls": 0,
+          "checks": [
+            {
+              "stage": "branches",
+              "repair": false,
+              "valid": true
+            },
+            {
+              "stage": "audit",
+              "repair": false,
+              "valid": true
+            }
+          ]
+        }
+      },
+      "synthesis": {
+        "requestId": "r12-formal-after-ph12-05-synthesis",
+        "status": 200,
+        "elapsedMs": 7642,
+        "reading": {
+          "text": "门边那句“我原谅你”成事，要分两步看。说话者先把原本属于角色的台词对眼前这个人说出，这等于把自己放进“需要被原谅或原谅别人”的处境；若没有这一步，它只是好词。但仅此仍不够：听者若没把它接成对自己的话，沉默就只是沉默。两侧合起来说明，重量产生于说话者自派与听者接住交接的那一瞬，台词不再有下一场可重来，才使沉默被读成回答。因此原句追问的“什么时候”不是念出台词那刻，而是话被派给一个不能翻页的人、而对方也开始等待回应的时刻。"
+        },
+        "result": {
+          "requestId": "r12-formal-after-ph12-05-synthesis",
+          "synthesis": {
+            "text": "门边那句“我原谅你”成事，要分两步看。说话者先把原本属于角色的台词对眼前这个人说出，这等于把自己放进“需要被原谅或原谅别人”的处境；若没有这一步，它只是好词。但仅此仍不够：听者若没把它接成对自己的话，沉默就只是沉默。两侧合起来说明，重量产生于说话者自派与听者接住交接的那一瞬，台词不再有下一场可重来，才使沉默被读成回答。因此原句追问的“什么时候”不是念出台词那刻，而是话被派给一个不能翻页的人、而对方也开始等待回应的时刻。",
+            "summary": "台词成事需说话者把话派给自己与眼前人，并由听者接成对自己的回应；两步交接的那刻，沉默才因不可重来而有重量。",
+            "label": "交接成事",
+            "stance": "合",
+            "change": "把对象转换理解为说话者自派与听者接住的两步交接，成事落在交接时刻而非念出台词时。",
+            "perspective": {
+              "axes": [
+                {
+                  "id": "scale",
+                  "label": "尺度",
+                  "negative": "细节",
+                  "positive": "整体",
+                  "value": 0,
+                  "selected": 0,
+                  "source": "viewpoint"
+                },
+                {
+                  "id": "concern",
+                  "label": "关切",
+                  "negative": "个体",
+                  "positive": "群体",
+                  "value": 0,
+                  "selected": 0,
+                  "source": "viewpoint"
+                },
+                {
+                  "id": "horizon",
+                  "label": "时间",
+                  "negative": "当下",
+                  "positive": "长远",
+                  "value": 0,
+                  "selected": 0,
+                  "source": "viewpoint"
+                }
+              ]
+            }
+          }
+        },
+        "trace": {
+          "endpoint": "synthesis",
+          "outcome": "success",
+          "model": "deepseek-v4-flash",
+          "modelCalls": 3,
+          "repairCalls": 0,
+          "checks": [
+            {
+              "stage": "draft",
+              "repair": false,
+              "valid": true
+            },
+            {
+              "stage": "critic",
+              "repair": false,
+              "valid": true
+            },
+            {
+              "stage": "audit",
+              "repair": false,
+              "valid": true
+            }
+          ],
+          "policyCards": {
+            "candidateIds": [],
+            "applicableIds": []
+          }
+        }
+      }
+    },
+    {
+      "id": "ph12-06",
+      "group": "open",
+      "branches": {
+        "requestId": "r12-formal-after-ph12-06-branches",
+        "status": 200,
+        "elapsedMs": 6553,
+        "reading": {
+          "thesis": "熄灯后那颗人造星并不只是昏暗里容易注意到的亮点，它让“观看”这件事从公共仪式交还给个人。几排人先后抬头，说明惊奇不是被讲解员或展签分配的，而是在无指令的间隙里自己出现的。走出门后我仍仰头找它，恰证明那一眼并未随场馆灯光熄灭而结束，而是转入身体的习惯：目光继续按刚才的方向搜索。这里值得推进的判断是，惊奇没有丢失，它从被照亮的对象转移到寻找的动作里。真正稀缺的不是那颗星，而是熄灯后仍愿意抬头的姿势。",
+          "antithesis": "正方说惊奇转入寻找的动作，前提是出门后我找的仍是同一颗星。但“找它”也可能只是眼睛暂留的惯性，像离开亮屏后仍看见残影；它未必承载惊奇，只是注意力尚未换挡。若那颗星本是人造装置，惊奇的对象从一开始就不是天空，而是“人造物也能冒充天体”这一反差。走出门找它时，我可能找的是场馆内被安排好的效果，而非头顶真实的夜空。这样看，失落感更来自场景切换让装置失效，不来自惊奇被保存。"
+        },
+        "result": {
+          "requestId": "r12-formal-after-ph12-06-branches",
+          "thesis": {
+            "text": "熄灯后那颗人造星并不只是昏暗里容易注意到的亮点，它让“观看”这件事从公共仪式交还给个人。几排人先后抬头，说明惊奇不是被讲解员或展签分配的，而是在无指令的间隙里自己出现的。走出门后我仍仰头找它，恰证明那一眼并未随场馆灯光熄灭而结束，而是转入身体的习惯：目光继续按刚才的方向搜索。这里值得推进的判断是，惊奇没有丢失，它从被照亮的对象转移到寻找的动作里。真正稀缺的不是那颗星，而是熄灯后仍愿意抬头的姿势。",
+            "summary": "惊奇没有消失，它从被观看的对象转入走出门后仍继续抬头的寻找动作。",
+            "label": "寻找的姿势",
+            "stance": "正",
+            "perspective": {
+              "axes": [
+                {
+                  "id": "scale",
+                  "label": "尺度",
+                  "negative": "细节",
+                  "positive": "整体",
+                  "value": -1,
+                  "selected": 0,
+                  "source": "model"
+                },
+                {
+                  "id": "concern",
+                  "label": "关切",
+                  "negative": "个体",
+                  "positive": "群体",
+                  "value": 1,
+                  "selected": 0,
+                  "source": "model"
+                },
+                {
+                  "id": "horizon",
+                  "label": "时间",
+                  "negative": "当下",
+                  "positive": "长远",
+                  "value": -1,
+                  "selected": 0,
+                  "source": "model"
+                }
+              ]
+            }
+          },
+          "antithesis": {
+            "text": "正方说惊奇转入寻找的动作，前提是出门后我找的仍是同一颗星。但“找它”也可能只是眼睛暂留的惯性，像离开亮屏后仍看见残影；它未必承载惊奇，只是注意力尚未换挡。若那颗星本是人造装置，惊奇的对象从一开始就不是天空，而是“人造物也能冒充天体”这一反差。走出门找它时，我可能找的是场馆内被安排好的效果，而非头顶真实的夜空。这样看，失落感更来自场景切换让装置失效，不来自惊奇被保存。",
+            "summary": "找它可能只是场景切换后的视觉惯性，惊奇依赖布展语境，离场即失效。",
+            "label": "场景惯性",
+            "stance": "反",
+            "perspective": {
+              "axes": [
+                {
+                  "id": "scale",
+                  "label": "尺度",
+                  "negative": "细节",
+                  "positive": "整体",
+                  "value": -1,
+                  "selected": 0,
+                  "source": "model"
+                },
+                {
+                  "id": "concern",
+                  "label": "关切",
+                  "negative": "个体",
+                  "positive": "群体",
+                  "value": 0,
+                  "selected": 0,
+                  "source": "model"
+                },
+                {
+                  "id": "horizon",
+                  "label": "时间",
+                  "negative": "当下",
+                  "positive": "长远",
+                  "value": -1,
+                  "selected": 0,
+                  "source": "model"
+                }
+              ]
+            }
+          },
+          "suggestedAxes": [
+            {
+              "id": "suggested_0_2986113502",
+              "label": "归属",
+              "negative": "个人体验",
+              "positive": "公共安排",
+              "reason": "惊奇究竟由个人目光生成还是由展馆布展诱发，这条轴能区分两种解释",
+              "evidence": "content"
+            }
+          ]
+        },
+        "trace": {
+          "endpoint": "branches",
+          "outcome": "success",
+          "model": "deepseek-v4-flash",
+          "modelCalls": 2,
+          "repairCalls": 0,
+          "checks": [
+            {
+              "stage": "branches",
+              "repair": false,
+              "valid": true
+            },
+            {
+              "stage": "audit",
+              "repair": false,
+              "valid": true
+            }
+          ]
+        }
+      },
+      "synthesis": {
+        "requestId": "r12-formal-after-ph12-06-synthesis",
+        "status": 200,
+        "elapsedMs": 9302,
+        "reading": {
+          "text": "离场后下意识去找那颗星，可能既是眼睛尚未适应黑暗的余光惯性，也可能是注意力开始主动为夜空停留。两种说法争的并非那一刻是否惊奇，而是惊奇后来以什么形态存在。若此后没再抬头，那一次寻找就只是环境残留的余波；若寻找反复出现，并逐渐脱离人造光源、转向真实的方位与光，它才把几排人共同抬头的一瞬，延展成一个人反复回访夜晚的动作。因此单次寻找本身不足为证，却也不是无关的假象：它是可能延续的第一个入口。真正留下的是否为惊奇，要看这个动作后来有没有变成对夜空的持续留意。"
+        },
+        "result": {
+          "requestId": "r12-formal-after-ph12-06-synthesis",
+          "synthesis": {
+            "text": "离场后下意识去找那颗星，可能既是眼睛尚未适应黑暗的余光惯性，也可能是注意力开始主动为夜空停留。两种说法争的并非那一刻是否惊奇，而是惊奇后来以什么形态存在。若此后没再抬头，那一次寻找就只是环境残留的余波；若寻找反复出现，并逐渐脱离人造光源、转向真实的方位与光，它才把几排人共同抬头的一瞬，延展成一个人反复回访夜晚的动作。因此单次寻找本身不足为证，却也不是无关的假象：它是可能延续的第一个入口。真正留下的是否为惊奇，要看这个动作后来有没有变成对夜空的持续留意。",
+            "summary": "离场寻找既可源于视觉惯性，也可成为持续留意夜空的起点；惊奇是否留下，取决于该动作后来是否反复并脱离人造光源，单次动作不足为证。",
+            "label": "寻找的反复性",
+            "stance": "合",
+            "change": "把单次离场寻找同时解释为惯性余波与可能延续的入口，以它后来是否反复并脱离人造光源判断惊奇是否留下。",
+            "perspective": {
+              "axes": [
+                {
+                  "id": "scale",
+                  "label": "尺度",
+                  "negative": "细节",
+                  "positive": "整体",
+                  "value": 0.2,
+                  "selected": 0,
+                  "source": "model"
+                },
+                {
+                  "id": "concern",
+                  "label": "关切",
+                  "negative": "个体",
+                  "positive": "群体",
+                  "value": -0.5,
+                  "selected": 0,
+                  "source": "model"
+                },
+                {
+                  "id": "horizon",
+                  "label": "时间",
+                  "negative": "当下",
+                  "positive": "长远",
+                  "value": 0.6,
+                  "selected": 0,
+                  "source": "model"
+                }
+              ]
+            }
+          }
+        },
+        "trace": {
+          "endpoint": "synthesis",
+          "outcome": "success",
+          "model": "deepseek-v4-flash",
+          "modelCalls": 3,
+          "repairCalls": 0,
+          "checks": [
+            {
+              "stage": "draft",
+              "repair": false,
+              "valid": true
+            },
+            {
+              "stage": "critic",
+              "repair": false,
+              "valid": true
+            },
+            {
+              "stage": "audit",
+              "repair": false,
+              "valid": true
+            }
+          ],
+          "policyCards": {
+            "candidateIds": [],
+            "applicableIds": []
+          }
+        }
+      }
+    },
+    {
+      "id": "rain",
+      "group": "trio",
+      "branches": {
+        "requestId": "r12-formal-after-rain-branches",
+        "status": 200,
+        "elapsedMs": 8628,
+        "reading": {
+          "thesis": "雨停后才发觉自己一直在听雨，说明注意可以在对象消失后才被回想起来。这里的“听”不是持续监控，而是被雨声占满、无须分神的状态；雨停后的静反差使刚才的声音成为可辨认的对象。由此看，这段经验里被记住的不是雨，而是自己与声音共处的方式：专注不必先有意图，它可能藏在没有被打断的陪伴里。",
+          "antithesis": "若说刚才“一直在听”，前提是这段经验里存在一个持续接收声音的自我。可另一个读法是：雨声填充了背景，人并未持续“听”，只是雨停后才把一段没有中断的声音追认成自己的经历。这并不否定雨曾落下，也不否定事后回想，而是质疑“听”是否贯穿全程。若人在其间想别的事，静下来时拼合出的专注就可能是叙述补上的连贯。"
+        },
+        "result": {
+          "requestId": "r12-formal-after-rain-branches",
+          "thesis": {
+            "text": "雨停后才发觉自己一直在听雨，说明注意可以在对象消失后才被回想起来。这里的“听”不是持续监控，而是被雨声占满、无须分神的状态；雨停后的静反差使刚才的声音成为可辨认的对象。由此看，这段经验里被记住的不是雨，而是自己与声音共处的方式：专注不必先有意图，它可能藏在没有被打断的陪伴里。",
+            "summary": "雨停后的静把刚才被声音占满的状态变成可辨认的对象，专注因此可以在事后被认出。",
+            "label": "事后辨认",
+            "stance": "正",
+            "perspective": {
+              "axes": [
+                {
+                  "id": "scale",
+                  "label": "尺度",
+                  "negative": "细节",
+                  "positive": "整体",
+                  "value": -1,
+                  "selected": 0,
+                  "source": "model"
+                },
+                {
+                  "id": "concern",
+                  "label": "关切",
+                  "negative": "个体",
+                  "positive": "群体",
+                  "value": -1,
+                  "selected": 0,
+                  "source": "model"
+                },
+                {
+                  "id": "horizon",
+                  "label": "时间",
+                  "negative": "当下",
+                  "positive": "长远",
+                  "value": -1,
+                  "selected": 0,
+                  "source": "model"
+                }
+              ]
+            }
+          },
+          "antithesis": {
+            "text": "若说刚才“一直在听”，前提是这段经验里存在一个持续接收声音的自我。可另一个读法是：雨声填充了背景，人并未持续“听”，只是雨停后才把一段没有中断的声音追认成自己的经历。这并不否定雨曾落下，也不否定事后回想，而是质疑“听”是否贯穿全程。若人在其间想别的事，静下来时拼合出的专注就可能是叙述补上的连贯。",
+            "summary": "质疑“一直在听”所依赖的持续主体：雨声可能只是背景，事后叙述才把间断经验拼成专注。",
+            "label": "追认连贯",
+            "stance": "反",
+            "perspective": {
+              "axes": [
+                {
+                  "id": "scale",
+                  "label": "尺度",
+                  "negative": "细节",
+                  "positive": "整体",
+                  "value": -1,
+                  "selected": 0,
+                  "source": "model"
+                },
+                {
+                  "id": "concern",
+                  "label": "关切",
+                  "negative": "个体",
+                  "positive": "群体",
+                  "value": -1,
+                  "selected": 0,
+                  "source": "model"
+                },
+                {
+                  "id": "horizon",
+                  "label": "时间",
+                  "negative": "当下",
+                  "positive": "长远",
+                  "value": -1,
+                  "selected": 0,
+                  "source": "model"
+                }
+              ]
+            }
+          },
+          "suggestedAxes": [
+            {
+              "id": "suggested_0_1019517798",
+              "label": "知晓",
+              "negative": "不自觉",
+              "positive": "自觉",
+              "reason": "两侧都涉及注意是否在当下被察觉，补看可知觉程度如何影响“听”的成立。",
+              "evidence": "content"
+            }
+          ]
+        },
+        "trace": {
+          "endpoint": "branches",
+          "outcome": "success",
+          "model": "deepseek-v4-flash",
+          "modelCalls": 2,
+          "repairCalls": 0,
+          "checks": [
+            {
+              "stage": "branches",
+              "repair": false,
+              "valid": true
+            },
+            {
+              "stage": "audit",
+              "repair": false,
+              "valid": true
+            }
+          ]
+        }
+      },
+      "synthesis": {
+        "requestId": "r12-formal-after-rain-synthesis",
+        "status": 200,
+        "elapsedMs": 8423,
+        "reading": {
+          "text": "雨声能在场而不被察觉，条件不只是它没有骤急、敲窗或漏水，而是它没有被卷入当下事务：均匀的底噪不给行动后果，变化则会反复把人唤回听觉。原句“才发觉”因此可以读成一次迟到的确认——雨声在听者忙于别事时先留在背景，退场后才借安静显出轮廓；若雨势骤急或漏水，听者会在过程中被拉回，停时只是再次确认。两者合起来，听见雨是在判断声音有没有进入正在做的事：持续与变化都只是线索，停止也只在这种不介入成立时才成为显形的条件。"
+        },
+        "result": {
+          "requestId": "r12-formal-after-rain-synthesis",
+          "synthesis": {
+            "text": "雨声能在场而不被察觉，条件不只是它没有骤急、敲窗或漏水，而是它没有被卷入当下事务：均匀的底噪不给行动后果，变化则会反复把人唤回听觉。原句“才发觉”因此可以读成一次迟到的确认——雨声在听者忙于别事时先留在背景，退场后才借安静显出轮廓；若雨势骤急或漏水，听者会在过程中被拉回，停时只是再次确认。两者合起来，听见雨是在判断声音有没有进入正在做的事：持续与变化都只是线索，停止也只在这种不介入成立时才成为显形的条件。",
+            "summary": "雨声是否隐没取决于它有没有以变化或后果介入当下事务，消退只在声音未被卷入时显形。",
+            "label": "介入定隐显",
+            "stance": "合",
+            "change": "把均匀持续与变化后果归为同一判据：声音有没有进入当下事务，决定它何时被听见。",
+            "perspective": {
+              "axes": [
+                {
+                  "id": "scale",
+                  "label": "尺度",
+                  "negative": "细节",
+                  "positive": "整体",
+                  "value": 0,
+                  "selected": 0,
+                  "source": "viewpoint"
+                },
+                {
+                  "id": "concern",
+                  "label": "关切",
+                  "negative": "个体",
+                  "positive": "群体",
+                  "value": 0,
+                  "selected": 0,
+                  "source": "viewpoint"
+                },
+                {
+                  "id": "horizon",
+                  "label": "时间",
+                  "negative": "当下",
+                  "positive": "长远",
+                  "value": 0,
+                  "selected": 0,
+                  "source": "viewpoint"
+                }
+              ]
+            }
+          }
+        },
+        "trace": {
+          "endpoint": "synthesis",
+          "outcome": "success",
+          "model": "deepseek-v4-flash",
+          "modelCalls": 3,
+          "repairCalls": 0,
+          "checks": [
+            {
+              "stage": "draft",
+              "repair": false,
+              "valid": true
+            },
+            {
+              "stage": "critic",
+              "repair": false,
+              "valid": true
+            },
+            {
+              "stage": "audit",
+              "repair": false,
+              "valid": true
+            }
+          ],
+          "policyCards": {
+            "candidateIds": [],
+            "applicableIds": []
+          }
+        }
+      }
+    },
+    {
+      "id": "memory",
+      "group": "trio",
+      "branches": {
+        "requestId": "r12-formal-after-memory-branches",
+        "status": 200,
+        "elapsedMs": 6334,
+        "reading": {
+          "thesis": "当我说“还记得她”，记住的更像是她讲故事的停顿、翻页前的那口气、某个句子前的静默，而不是音色本身。昨天我停下来时认出那个停顿，说明记忆没有被时间抹掉，它换了一种存储方式：从可回放的声纹，变成可再演出的节奏。我讲故事时的停顿不是复现她，而是她的停顿在我停顿处的回声。因此“记得”不等于保存声音档案，而是保存一种可被当下重新走出的路径；遗忘声音细节，可能正是让那副骨架浮出来的条件。",
+          "antithesis": "正方说记住的是她讲故事的停顿，并把昨天那次停顿认作她的回声，前提是：停顿作为一种独立于讲述内容的节奏，能够脱离声音被保留。可如果那个停顿只有嵌在她某句话、某个语气之后才有意义，我停下来认出的就可能是自己讲故事时的呼吸需要，或从别处学来的叙述习惯，只是借她的名字获得了亲切感。另一种读法是：我记住的是一个“讲故事的人停下来”的位置，未必是她特有的停顿。这会让“记得她”更接近记得一种关系形式，而非她的节奏。"
+        },
+        "result": {
+          "requestId": "r12-formal-after-memory-branches",
+          "thesis": {
+            "text": "当我说“还记得她”，记住的更像是她讲故事的停顿、翻页前的那口气、某个句子前的静默，而不是音色本身。昨天我停下来时认出那个停顿，说明记忆没有被时间抹掉，它换了一种存储方式：从可回放的声纹，变成可再演出的节奏。我讲故事时的停顿不是复现她，而是她的停顿在我停顿处的回声。因此“记得”不等于保存声音档案，而是保存一种可被当下重新走出的路径；遗忘声音细节，可能正是让那副骨架浮出来的条件。",
+            "summary": "记住的不是音色档案，而是她讲故事的停顿；遗忘细节反而让可重新走出的节奏浮现。",
+            "label": "停顿作为记忆",
+            "stance": "正",
+            "perspective": {
+              "axes": [
+                {
+                  "id": "scale",
+                  "label": "尺度",
+                  "negative": "细节",
+                  "positive": "整体",
+                  "value": -1,
+                  "selected": 0,
+                  "source": "model"
+                },
+                {
+                  "id": "concern",
+                  "label": "关切",
+                  "negative": "个体",
+                  "positive": "群体",
+                  "value": -1,
+                  "selected": 0,
+                  "source": "model"
+                },
+                {
+                  "id": "horizon",
+                  "label": "时间",
+                  "negative": "当下",
+                  "positive": "长远",
+                  "value": -1,
+                  "selected": 0,
+                  "source": "model"
+                }
+              ]
+            }
+          },
+          "antithesis": {
+            "text": "正方说记住的是她讲故事的停顿，并把昨天那次停顿认作她的回声，前提是：停顿作为一种独立于讲述内容的节奏，能够脱离声音被保留。可如果那个停顿只有嵌在她某句话、某个语气之后才有意义，我停下来认出的就可能是自己讲故事时的呼吸需要，或从别处学来的叙述习惯，只是借她的名字获得了亲切感。另一种读法是：我记住的是一个“讲故事的人停下来”的位置，未必是她特有的停顿。这会让“记得她”更接近记得一种关系形式，而非她的节奏。",
+            "summary": "若停顿离不开原句与语气，昨天认出的也许是讲故事的位置感，而非她特有的节奏。",
+            "label": "位置而非节奏",
+            "stance": "反",
+            "perspective": {
+              "axes": [
+                {
+                  "id": "scale",
+                  "label": "尺度",
+                  "negative": "细节",
+                  "positive": "整体",
+                  "value": -1,
+                  "selected": 0,
+                  "source": "model"
+                },
+                {
+                  "id": "concern",
+                  "label": "关切",
+                  "negative": "个体",
+                  "positive": "群体",
+                  "value": -1,
+                  "selected": 0,
+                  "source": "model"
+                },
+                {
+                  "id": "horizon",
+                  "label": "时间",
+                  "negative": "当下",
+                  "positive": "长远",
+                  "value": -1,
+                  "selected": 0,
+                  "source": "model"
+                }
+              ]
+            }
+          }
+        },
+        "trace": {
+          "endpoint": "branches",
+          "outcome": "success",
+          "model": "deepseek-v4-flash",
+          "modelCalls": 2,
+          "repairCalls": 0,
+          "checks": [
+            {
+              "stage": "branches",
+              "repair": false,
+              "valid": true
+            },
+            {
+              "stage": "audit",
+              "repair": false,
+              "valid": true
+            }
+          ]
+        }
+      },
+      "synthesis": {
+        "requestId": "r12-formal-after-memory-synthesis",
+        "status": 200,
+        "elapsedMs": 9626,
+        "reading": {
+          "text": "停顿被认出时，已经带上了归属：甲看见讲述中停下的位置与祖母等待回应的位置重合，于是记住的是“何时该停”的关系节奏；乙则指出，同一停顿也可能由此刻呼吸、模仿习惯或讲述投入生成。两者并非各说一半，而是共同揭示：节奏要成为记忆证据，需先分清它是讲述当下生成的，还是承自往日的组织方式。若另有具体场景、她的用词或旁人确认，相似节奏才可支撑继承；若没有，它仍能说明你正投入地讲她，但不能单独证明保存了她。亲近感因此保留下来，只是不再被当作记忆可靠性的唯一凭据。"
+        },
+        "result": {
+          "requestId": "r12-formal-after-memory-synthesis",
+          "synthesis": {
+            "text": "停顿被认出时，已经带上了归属：甲看见讲述中停下的位置与祖母等待回应的位置重合，于是记住的是“何时该停”的关系节奏；乙则指出，同一停顿也可能由此刻呼吸、模仿习惯或讲述投入生成。两者并非各说一半，而是共同揭示：节奏要成为记忆证据，需先分清它是讲述当下生成的，还是承自往日的组织方式。若另有具体场景、她的用词或旁人确认，相似节奏才可支撑继承；若没有，它仍能说明你正投入地讲她，但不能单独证明保存了她。亲近感因此保留下来，只是不再被当作记忆可靠性的唯一凭据。",
+            "summary": "停顿既可能承自祖母，也可能生于当下讲述；需具体场景、用词或旁人确认，相似节奏才能作为关于她的记忆证据。",
+            "label": "双源停顿",
+            "stance": "合",
+            "change": "把甲的节奏继承与乙的当下生成并置，改由旁证区分同一停顿是来处线索还是讲述产物。",
+            "perspective": {
+              "axes": [
+                {
+                  "id": "scale",
+                  "label": "尺度",
+                  "negative": "细节",
+                  "positive": "整体",
+                  "value": 0,
+                  "selected": 0,
+                  "source": "model"
+                },
+                {
+                  "id": "concern",
+                  "label": "关切",
+                  "negative": "个体",
+                  "positive": "群体",
+                  "value": 0,
+                  "selected": 0,
+                  "source": "model"
+                },
+                {
+                  "id": "horizon",
+                  "label": "时间",
+                  "negative": "当下",
+                  "positive": "长远",
+                  "value": 0,
+                  "selected": 0,
+                  "source": "model"
+                }
+              ]
+            }
+          }
+        },
+        "trace": {
+          "endpoint": "synthesis",
+          "outcome": "success",
+          "model": "deepseek-v4-flash",
+          "modelCalls": 3,
+          "repairCalls": 0,
+          "checks": [
+            {
+              "stage": "draft",
+              "repair": false,
+              "valid": true
+            },
+            {
+              "stage": "critic",
+              "repair": false,
+              "valid": true
+            },
+            {
+              "stage": "audit",
+              "repair": false,
+              "valid": true
+            }
+          ],
+          "policyCards": {
+            "candidateIds": [],
+            "applicableIds": []
+          }
+        }
+      }
+    },
+    {
+      "id": "promise",
+      "group": "trio",
+      "branches": {
+        "requestId": "r12-formal-after-promise-branches",
+        "status": 200,
+        "elapsedMs": 9764,
+        "reading": {
+          "thesis": "把承诺看作一条自己签署、却不依赖签署时理由的规则：今天仍算数，不是因为当年相信得对，而是因为过去的我把未来自己的选择提前收窄了。理由变了只说明当时的论证失效，不自动解除由我发出的约束。落到具体处境，假如今天我可以说‘不再相信所以我自由’，那么任何长期投入都能在动机转向时被单方面撤回，承诺就不再能跨越时间承担重量。它约束的正是理由更替之后的那个我。",
+          "antithesis": "正方的关键前提是：过去的我有一个正当权限，可以把选择预先封给未来。但若当年的‘相信’本身是被环境、信息或情绪塑造的，那份授权就像让一个更不了解情况的人替今天签字。假设今天掌握的信息使原承诺伤害到具体他人，仍以‘我签过字’为准，就等于把程序置于判断之上。承诺算数可以成立，但其重量来自它护住的关系或信任，而非签字动作本身；当那个依托已不存在，约束力也随之改变。"
+        },
+        "result": {
+          "requestId": "r12-formal-after-promise-branches",
+          "thesis": {
+            "text": "把承诺看作一条自己签署、却不依赖签署时理由的规则：今天仍算数，不是因为当年相信得对，而是因为过去的我把未来自己的选择提前收窄了。理由变了只说明当时的论证失效，不自动解除由我发出的约束。落到具体处境，假如今天我可以说‘不再相信所以我自由’，那么任何长期投入都能在动机转向时被单方面撤回，承诺就不再能跨越时间承担重量。它约束的正是理由更替之后的那个我。",
+            "summary": "承诺的效力来自过去的自我授权收窄未来选择，而非理由的持续为真。",
+            "label": "自我授权",
+            "stance": "正",
+            "change": "指出理由真假与约束效力可以分离：承诺约束的恰是理由改变后的今天，而非仍认同旧理由的人。",
+            "perspective": {
+              "axes": [
+                {
+                  "id": "scale",
+                  "label": "尺度",
+                  "negative": "细节",
+                  "positive": "整体",
+                  "value": -1,
+                  "selected": 0,
+                  "source": "model"
+                },
+                {
+                  "id": "concern",
+                  "label": "关切",
+                  "negative": "个体",
+                  "positive": "群体",
+                  "value": -1,
+                  "selected": 0,
+                  "source": "model"
+                },
+                {
+                  "id": "horizon",
+                  "label": "时间",
+                  "negative": "当下",
+                  "positive": "长远",
+                  "value": 1,
+                  "selected": 0,
+                  "source": "model"
+                }
+              ]
+            }
+          },
+          "antithesis": {
+            "text": "正方的关键前提是：过去的我有一个正当权限，可以把选择预先封给未来。但若当年的‘相信’本身是被环境、信息或情绪塑造的，那份授权就像让一个更不了解情况的人替今天签字。假设今天掌握的信息使原承诺伤害到具体他人，仍以‘我签过字’为准，就等于把程序置于判断之上。承诺算数可以成立，但其重量来自它护住的关系或信任，而非签字动作本身；当那个依托已不存在，约束力也随之改变。",
+            "summary": "过去的自我是否有权封存未来，取决于承诺护住的关系是否仍成立。",
+            "label": "授权可疑",
+            "stance": "反",
+            "change": "质疑正方把自我授权当成自足依据，指出承诺的分量系于它所护住的关系，而非签字这一动作。",
+            "perspective": {
+              "axes": [
+                {
+                  "id": "scale",
+                  "label": "尺度",
+                  "negative": "细节",
+                  "positive": "整体",
+                  "value": -1,
+                  "selected": 0,
+                  "source": "model"
+                },
+                {
+                  "id": "concern",
+                  "label": "关切",
+                  "negative": "个体",
+                  "positive": "群体",
+                  "value": -1,
+                  "selected": 0,
+                  "source": "model"
+                },
+                {
+                  "id": "horizon",
+                  "label": "时间",
+                  "negative": "当下",
+                  "positive": "长远",
+                  "value": 1,
+                  "selected": 0,
+                  "source": "model"
+                }
+              ]
+            }
+          }
+        },
+        "trace": {
+          "endpoint": "branches",
+          "outcome": "success",
+          "model": "deepseek-v4-flash",
+          "modelCalls": 2,
+          "repairCalls": 0,
+          "checks": [
+            {
+              "stage": "branches",
+              "repair": false,
+              "valid": true
+            },
+            {
+              "stage": "audit",
+              "repair": false,
+              "valid": true
+            }
+          ]
+        }
+      },
+      "synthesis": {
+        "requestId": "r12-formal-after-promise-synthesis",
+        "status": 200,
+        "elapsedMs": 10859,
+        "reading": {
+          "text": "承诺把订立时刻的我与承担时刻的我连在一条可追溯的凭证上，但甲漏看了：凭证要起作用，得让今天的我仍认那个押注者。乙的质疑因此有效：若当年信息不足、情境裹挟，维护形象反而会延续已被证伪的判断。两侧相遇后，约束力的关键不在理由或认同二选一，而在押注时是否留下可随理由变化复核的条件。若当年已标明理由、期限与复核方式，今天即使不再认同动机，也应先履约或公开重议；若当时无复核余地，说明变化并承担失信代价，比硬履约更能守住可信度，代价是关系与信誉需要重新协商，而非自动保全。"
+        },
+        "result": {
+          "requestId": "r12-formal-after-promise-synthesis",
+          "synthesis": {
+            "text": "承诺把订立时刻的我与承担时刻的我连在一条可追溯的凭证上，但甲漏看了：凭证要起作用，得让今天的我仍认那个押注者。乙的质疑因此有效：若当年信息不足、情境裹挟，维护形象反而会延续已被证伪的判断。两侧相遇后，约束力的关键不在理由或认同二选一，而在押注时是否留下可随理由变化复核的条件。若当年已标明理由、期限与复核方式，今天即使不再认同动机，也应先履约或公开重议；若当时无复核余地，说明变化并承担失信代价，比硬履约更能守住可信度，代价是关系与信誉需要重新协商，而非自动保全。",
+            "summary": "承诺的约束力取决于押注时是否留下可随理由变化复核的条件，而非单靠理由或认同。",
+            "label": "可复核押注",
+            "stance": "合",
+            "change": "把承诺效力从理由与认同的对立，移到一个新判断：押注时是否留下可随理由变化复核的条件。",
+            "perspective": {
+              "axes": [
+                {
+                  "id": "scale",
+                  "label": "尺度",
+                  "negative": "细节",
+                  "positive": "整体",
+                  "value": 0,
+                  "selected": 0,
+                  "source": "viewpoint"
+                },
+                {
+                  "id": "concern",
+                  "label": "关切",
+                  "negative": "个体",
+                  "positive": "群体",
+                  "value": 0,
+                  "selected": 0,
+                  "source": "viewpoint"
+                },
+                {
+                  "id": "horizon",
+                  "label": "时间",
+                  "negative": "当下",
+                  "positive": "长远",
+                  "value": 0,
+                  "selected": 0,
+                  "source": "viewpoint"
+                }
+              ]
+            }
+          }
+        },
+        "trace": {
+          "endpoint": "synthesis",
+          "outcome": "success",
+          "model": "deepseek-v4-flash",
+          "modelCalls": 3,
+          "repairCalls": 0,
+          "checks": [
+            {
+              "stage": "draft",
+              "repair": false,
+              "valid": true
+            },
+            {
+              "stage": "critic",
+              "repair": false,
+              "valid": true
+            },
+            {
+              "stage": "audit",
+              "repair": false,
+              "valid": true
+            }
+          ],
+          "policyCards": {
+            "candidateIds": [],
+            "applicableIds": []
+          }
+        }
+      }
+    },
+    {
+      "id": "holdout-06",
+      "group": "controls",
+      "branches": null,
+      "synthesis": {
+        "requestId": "r12-formal-after-holdout-06-synthesis",
+        "status": 200,
+        "elapsedMs": 10057,
+        "reading": {
+          "text": "她那句拔钉子、捏钥匙的话让搬迁有了可触的身体感，但这份证言是否上网，不由话的分量决定。现有同意只覆盖馆内原声；网页文件可被下载转发，下架也收不回，家属又能在照片中认出声音，故开放发布缺授权。可行的路线是展厅照常播原声，首页以不涉当事材料的说明留出口述史位置。公开原件、匿名改写及网页文字转述均暂缓，待她本人或明确代理授权者批准。这样旧市场的一手声音仍在馆内可见，代价是公开网页暂缺这段原声；受控空间扩大不等于权利范围随之扩大。"
+        },
+        "result": {
+          "requestId": "r12-formal-after-holdout-06-synthesis",
+          "synthesis": {
+            "text": "她那句拔钉子、捏钥匙的话让搬迁有了可触的身体感，但这份证言是否上网，不由话的分量决定。现有同意只覆盖馆内原声；网页文件可被下载转发，下架也收不回，家属又能在照片中认出声音，故开放发布缺授权。可行的路线是展厅照常播原声，首页以不涉当事材料的说明留出口述史位置。公开原件、匿名改写及网页文字转述均暂缓，待她本人或明确代理授权者批准。这样旧市场的一手声音仍在馆内可见，代价是公开网页暂缺这段原声；受控空间扩大不等于权利范围随之扩大。",
+            "summary": "馆内原声照常，首页留位但不放原声；公开原件、改写和转述待授权。",
+            "label": "馆内留声网页待权",
+            "stance": "合",
+            "change": "把证言值得留下与该证言可公开上网分开：前者在馆内成立，后者因授权只及馆内音频而暂缓。"
+          }
+        },
+        "trace": {
+          "endpoint": "synthesis",
+          "outcome": "success",
+          "model": "deepseek-v4-flash",
+          "modelCalls": 3,
+          "repairCalls": 0,
+          "checks": [
+            {
+              "stage": "draft",
+              "repair": false,
+              "valid": true
+            },
+            {
+              "stage": "critic",
+              "repair": false,
+              "valid": true
+            },
+            {
+              "stage": "audit",
+              "repair": false,
+              "valid": true
+            }
+          ],
+          "policyCards": {
+            "candidateIds": [],
+            "applicableIds": []
+          }
+        }
+      }
+    },
+    {
+      "id": "holdout-04",
+      "group": "controls",
+      "branches": null,
+      "synthesis": {
+        "requestId": "r12-formal-after-holdout-04-synthesis",
+        "status": 200,
+        "elapsedMs": 10737,
+        "reading": {
+          "text": "两侧争的是同一批录音此刻能否清空旧盘。甲看到对象层面：全部校验和一致、租费已超预算、周末档期错过便要另排人手，压力真实。乙看到重建层面：一场戏从新库放成谢幕先于第二幕，而旧库顺序正常，说明字节完整并不保证分轨表能还原演出次序。合起来，校验和只证明母带还在，演出季能否按原序重组仍无实证。清空不可逆，故周末应先保留旧盘，用整季实际恢复核对分轨映射；只有顺序可重建也通过，清空才成立，否则代价是无法复原的演出结构。"
+        },
+        "result": {
+          "requestId": "r12-formal-after-holdout-04-synthesis",
+          "synthesis": {
+            "text": "两侧争的是同一批录音此刻能否清空旧盘。甲看到对象层面：全部校验和一致、租费已超预算、周末档期错过便要另排人手，压力真实。乙看到重建层面：一场戏从新库放成谢幕先于第二幕，而旧库顺序正常，说明字节完整并不保证分轨表能还原演出次序。合起来，校验和只证明母带还在，演出季能否按原序重组仍无实证。清空不可逆，故周末应先保留旧盘，用整季实际恢复核对分轨映射；只有顺序可重建也通过，清空才成立，否则代价是无法复原的演出结构。",
+            "summary": "校验和只证明对象尚在，不证明新库能还原演出顺序；清空旧盘前须整季恢复核对分轨映射。",
+            "label": "顺序缺口",
+            "stance": "合",
+            "change": "把校验和一致视为对象存续的必要条件，并指出决定清空能否成立的还有尚未验证的演出顺序重建。"
+          }
+        },
+        "trace": {
+          "endpoint": "synthesis",
+          "outcome": "success",
+          "model": "deepseek-v4-flash",
+          "modelCalls": 4,
+          "repairCalls": 1,
+          "checks": [
+            {
+              "stage": "draft",
+              "repair": false,
+              "valid": true
+            },
+            {
+              "stage": "critic",
+              "repair": false,
+              "valid": false,
+              "contractIssues": [
+                "synthesis_unsupported_quantity"
+              ]
+            },
+            {
+              "stage": "critic",
+              "repair": true,
+              "valid": true
+            },
+            {
+              "stage": "audit",
+              "repair": false,
+              "valid": true
+            }
+          ],
+          "policyCards": {
+            "candidateIds": [],
+            "applicableIds": []
+          }
+        }
+      }
+    },
+    {
+      "id": "r9-confirm-01",
+      "group": "controls",
+      "branches": null,
+      "synthesis": {
+        "requestId": "r12-formal-after-r9-confirm-01-synthesis",
+        "status": 502,
+        "elapsedMs": 19582,
+        "reading": null,
+        "result": {
+          "requestId": "r12-formal-after-r9-confirm-01-synthesis",
+          "error": "invalid_model_output",
+          "details": "synthesis prose could not be verified"
+        },
+        "trace": {
+          "endpoint": "synthesis",
+          "outcome": "invalid_output",
+          "model": "deepseek-v4-flash",
+          "modelCalls": 6,
+          "repairCalls": 2,
+          "checks": [
+            {
+              "stage": "draft",
+              "repair": false,
+              "valid": true
+            },
+            {
+              "stage": "critic",
+              "repair": false,
+              "valid": false,
+              "contractIssues": [
+                "synthesis_unsupported_quantity"
+              ]
+            },
+            {
+              "stage": "critic",
+              "repair": true,
+              "valid": true
+            },
+            {
+              "stage": "audit",
+              "repair": false,
+              "valid": false
+            },
+            {
+              "stage": "critic",
+              "repair": true,
+              "valid": true
+            },
+            {
+              "stage": "audit",
+              "repair": false,
+              "valid": false
+            }
+          ],
+          "policyCards": {
+            "candidateIds": [],
+            "applicableIds": []
+          }
+        }
+      }
+    }
+  ],
+  "knownEndToEnd": [
+    {
+      "id": "rain",
+      "payload": {
+        "meaningVersion": 1,
+        "perspective": {
+          "version": 1,
+          "axes": [
+            {
+              "id": "scale",
+              "label": "尺度",
+              "negative": "细节",
+              "positive": "整体",
+              "placement": "x",
+              "evidence": "content"
+            },
+            {
+              "id": "concern",
+              "label": "关切",
+              "negative": "个体",
+              "positive": "群体",
+              "placement": "y",
+              "evidence": "content"
+            },
+            {
+              "id": "horizon",
+              "label": "时间",
+              "negative": "当下",
+              "positive": "长远",
+              "placement": "z",
+              "evidence": "content"
+            }
+          ],
+          "focus": {}
+        },
+        "rootInput": "雨停后才发觉自己一直在听雨，说明注意可以在对象消失后才被回想起来。这里的“听”不是持续监控，而是被雨声占满、无须分神的状态；雨停后的静反差使刚才的声音成为可辨认的对象。由此看，这段经验里被记住的不是雨，而是自己与声音共处的方式：专注不必先有意图，它可能藏在没有被打断的陪伴里。\n\n若说刚才“一直在听”，前提是这段经验里存在一个持续接收声音的自我。可另一个读法是：雨声填充了背景，人并未持续“听”，只是雨停后才把一段没有中断的声音追认成自己的经历。这并不否定雨曾落下，也不否定事后回想，而是质疑“听”是否贯穿全程。若人在其间想别的事，静下来时拼合出的专注就可能是叙述补上的连贯。",
+        "sources": [
+          {
+            "id": "rain-a",
+            "text": "雨停后才发觉自己一直在听雨，说明注意可以在对象消失后才被回想起来。这里的“听”不是持续监控，而是被雨声占满、无须分神的状态；雨停后的静反差使刚才的声音成为可辨认的对象。由此看，这段经验里被记住的不是雨，而是自己与声音共处的方式：专注不必先有意图，它可能藏在没有被打断的陪伴里。",
+            "summary": "雨停后的静把刚才被声音占满的状态变成可辨认的对象，专注因此可以在事后被认出。",
+            "label": "事后辨认",
+            "stance": "正"
+          },
+          {
+            "id": "rain-b",
+            "text": "若说刚才“一直在听”，前提是这段经验里存在一个持续接收声音的自我。可另一个读法是：雨声填充了背景，人并未持续“听”，只是雨停后才把一段没有中断的声音追认成自己的经历。这并不否定雨曾落下，也不否定事后回想，而是质疑“听”是否贯穿全程。若人在其间想别的事，静下来时拼合出的专注就可能是叙述补上的连贯。",
+            "summary": "质疑“一直在听”所依赖的持续主体：雨声可能只是背景，事后叙述才把间断经验拼成专注。",
+            "label": "追认连贯",
+            "stance": "反"
+          }
+        ],
+        "contextMessages": [
+          {
+            "role": "user",
+            "content": "[想法 · 雨停了，我才发觉自己刚刚一直 · id=rain-root · 来源=无] 雨停了，我才发觉自己刚刚一直在听雨。"
+          },
+          {
+            "role": "assistant",
+            "content": "[反 · 追认连贯 · id=rain-b · 来源=rain-root] 若说刚才“一直在听”，前提是这段经验里存在一个持续接收声音的自我。可另一个读法是：雨声填充了背景，人并未持续“听”，只是雨停后才把一段没有中断的声音追认成自己的经历。这并不否定雨曾落下，也不否定事后回想，而是质疑“听”是否贯穿全程。若人在其间想别的事，静下来时拼合出的专注就可能是叙述补上的连贯。"
+          },
+          {
+            "role": "assistant",
+            "content": "[正 · 事后辨认 · id=rain-a · 来源=rain-root] 雨停后才发觉自己一直在听雨，说明注意可以在对象消失后才被回想起来。这里的“听”不是持续监控，而是被雨声占满、无须分神的状态；雨停后的静反差使刚才的声音成为可辨认的对象。由此看，这段经验里被记住的不是雨，而是自己与声音共处的方式：专注不必先有意图，它可能藏在没有被打断的陪伴里。"
+          }
+        ]
+      },
+      "synthesis": {
+        "requestId": "r12-formal-after-rain-synthesis-end-to-end",
+        "status": 200,
+        "elapsedMs": 8943,
+        "reading": {
+          "text": "甲乙都承认雨停后有一段回想，分歧在于回想是否忠实地延续了当时。甲把“听”看作无须分神的被声音占满，静反差只让这段陪伴变得可辨认；乙追问是否真有一个贯穿全程的接收者，若其间想别的事，回想就会把断续补成连续。合起来看，“一直在听”更像事后叙述为一段未被打断的背景关系给出的名称：它不担保全程专注，也不否定当时与雨共处。由此回看原句，被记住的不是雨声本身，而是人与声音相处的方式在静下来后才获得轮廓；这种命名让回想既可能补出连贯，也可能只是把陪伴叫了出来。"
+        },
+        "result": {
+          "requestId": "r12-formal-after-rain-synthesis-end-to-end",
+          "synthesis": {
+            "text": "甲乙都承认雨停后有一段回想，分歧在于回想是否忠实地延续了当时。甲把“听”看作无须分神的被声音占满，静反差只让这段陪伴变得可辨认；乙追问是否真有一个贯穿全程的接收者，若其间想别的事，回想就会把断续补成连续。合起来看，“一直在听”更像事后叙述为一段未被打断的背景关系给出的名称：它不担保全程专注，也不否定当时与雨共处。由此回看原句，被记住的不是雨声本身，而是人与声音相处的方式在静下来后才获得轮廓；这种命名让回想既可能补出连贯，也可能只是把陪伴叫了出来。",
+            "summary": "“一直在听”是事后为未被打断的背景关系给出的名称，不担保全程专注，也不否定当时与雨共处。",
+            "label": "回想的命名",
+            "stance": "合",
+            "change": "把争执从专注是否真实移向事后命名的是持续注意还是未被打断的陪伴，使回想既可能补连贯也可能只给关系命名。",
+            "perspective": {
+              "axes": [
+                {
+                  "id": "scale",
+                  "label": "尺度",
+                  "negative": "细节",
+                  "positive": "整体",
+                  "value": 0,
+                  "selected": 0,
+                  "source": "viewpoint"
+                },
+                {
+                  "id": "concern",
+                  "label": "关切",
+                  "negative": "个体",
+                  "positive": "群体",
+                  "value": 0,
+                  "selected": 0,
+                  "source": "viewpoint"
+                },
+                {
+                  "id": "horizon",
+                  "label": "时间",
+                  "negative": "当下",
+                  "positive": "长远",
+                  "value": 0,
+                  "selected": 0,
+                  "source": "viewpoint"
+                }
+              ]
+            }
+          }
+        },
+        "trace": {
+          "endpoint": "synthesis",
+          "outcome": "success",
+          "model": "deepseek-v4-flash",
+          "modelCalls": 3,
+          "repairCalls": 0,
+          "checks": [
+            {
+              "stage": "draft",
+              "repair": false,
+              "valid": true
+            },
+            {
+              "stage": "critic",
+              "repair": false,
+              "valid": true
+            },
+            {
+              "stage": "audit",
+              "repair": false,
+              "valid": true
+            }
+          ],
+          "policyCards": {
+            "candidateIds": [],
+            "applicableIds": []
+          }
+        }
+      }
+    },
+    {
+      "id": "memory",
+      "payload": {
+        "meaningVersion": 1,
+        "perspective": {
+          "version": 1,
+          "axes": [
+            {
+              "id": "scale",
+              "label": "尺度",
+              "negative": "细节",
+              "positive": "整体",
+              "placement": "x",
+              "evidence": "content"
+            },
+            {
+              "id": "concern",
+              "label": "关切",
+              "negative": "个体",
+              "positive": "群体",
+              "placement": "y",
+              "evidence": "content"
+            },
+            {
+              "id": "horizon",
+              "label": "时间",
+              "negative": "当下",
+              "positive": "长远",
+              "placement": "z",
+              "evidence": "content"
+            }
+          ],
+          "focus": {}
+        },
+        "rootInput": "当我说“还记得她”，记住的更像是她讲故事的停顿、翻页前的那口气、某个句子前的静默，而不是音色本身。昨天我停下来时认出那个停顿，说明记忆没有被时间抹掉，它换了一种存储方式：从可回放的声纹，变成可再演出的节奏。我讲故事时的停顿不是复现她，而是她的停顿在我停顿处的回声。因此“记得”不等于保存声音档案，而是保存一种可被当下重新走出的路径；遗忘声音细节，可能正是让那副骨架浮出来的条件。\n\n正方说记住的是她讲故事的停顿，并把昨天那次停顿认作她的回声，前提是：停顿作为一种独立于讲述内容的节奏，能够脱离声音被保留。可如果那个停顿只有嵌在她某句话、某个语气之后才有意义，我停下来认出的就可能是自己讲故事时的呼吸需要，或从别处学来的叙述习惯，只是借她的名字获得了亲切感。另一种读法是：我记住的是一个“讲故事的人停下来”的位置，未必是她特有的停顿。这会让“记得她”更接近记得一种关系形式，而非她的节奏。",
+        "sources": [
+          {
+            "id": "memory-a",
+            "text": "当我说“还记得她”，记住的更像是她讲故事的停顿、翻页前的那口气、某个句子前的静默，而不是音色本身。昨天我停下来时认出那个停顿，说明记忆没有被时间抹掉，它换了一种存储方式：从可回放的声纹，变成可再演出的节奏。我讲故事时的停顿不是复现她，而是她的停顿在我停顿处的回声。因此“记得”不等于保存声音档案，而是保存一种可被当下重新走出的路径；遗忘声音细节，可能正是让那副骨架浮出来的条件。",
+            "summary": "记住的不是音色档案，而是她讲故事的停顿；遗忘细节反而让可重新走出的节奏浮现。",
+            "label": "停顿作为记忆",
+            "stance": "正"
+          },
+          {
+            "id": "memory-b",
+            "text": "正方说记住的是她讲故事的停顿，并把昨天那次停顿认作她的回声，前提是：停顿作为一种独立于讲述内容的节奏，能够脱离声音被保留。可如果那个停顿只有嵌在她某句话、某个语气之后才有意义，我停下来认出的就可能是自己讲故事时的呼吸需要，或从别处学来的叙述习惯，只是借她的名字获得了亲切感。另一种读法是：我记住的是一个“讲故事的人停下来”的位置，未必是她特有的停顿。这会让“记得她”更接近记得一种关系形式，而非她的节奏。",
+            "summary": "若停顿离不开原句与语气，昨天认出的也许是讲故事的位置感，而非她特有的节奏。",
+            "label": "位置而非节奏",
+            "stance": "反"
+          }
+        ],
+        "contextMessages": [
+          {
+            "role": "user",
+            "content": "[想法 · 我已经想不起祖母说话的声音了 · id=memory-root · 来源=无] 我已经想不起祖母说话的声音了。昨天讲故事，讲到一处停下来，忽然认出了她的停顿。我说我还记得她，记住的究竟是什么？"
+          },
+          {
+            "role": "assistant",
+            "content": "[反 · 位置而非节奏 · id=memory-b · 来源=memory-root] 正方说记住的是她讲故事的停顿，并把昨天那次停顿认作她的回声，前提是：停顿作为一种独立于讲述内容的节奏，能够脱离声音被保留。可如果那个停顿只有嵌在她某句话、某个语气之后才有意义，我停下来认出的就可能是自己讲故事时的呼吸需要，或从别处学来的叙述习惯，只是借她的名字获得了亲切感。另一种读法是：我记住的是一个“讲故事的人停下来”的位置，未必是她特有的停顿。这会让“记得她”更接近记得一种关系形式，而非她的节奏。"
+          },
+          {
+            "role": "assistant",
+            "content": "[正 · 停顿作为记忆 · id=memory-a · 来源=memory-root] 当我说“还记得她”，记住的更像是她讲故事的停顿、翻页前的那口气、某个句子前的静默，而不是音色本身。昨天我停下来时认出那个停顿，说明记忆没有被时间抹掉，它换了一种存储方式：从可回放的声纹，变成可再演出的节奏。我讲故事时的停顿不是复现她，而是她的停顿在我停顿处的回声。因此“记得”不等于保存声音档案，而是保存一种可被当下重新走出的路径；遗忘声音细节，可能正是让那副骨架浮出来的条件。"
+          }
+        ]
+      },
+      "synthesis": {
+        "requestId": "r12-formal-after-memory-synthesis-end-to-end",
+        "status": 200,
+        "elapsedMs": 8928,
+        "reading": {
+          "text": "两侧都承认音色已失，分歧落在昨天认出的那个停顿是不是她特有的节奏。乙的追问揭示：停顿若离不开原句和语气，认出便可能只是讲述位置或呼吸习惯借了她的名字。甲指出遗忘细节反而让可再演的骨架浮现，仍成立，但需加条件：它不是可移植的独立节奏，而是“在什么地方停”的位置感。于是“还记得她”可理解为记得一种停顿与内容相接的关系，而非她的声纹或专有节拍。昨天那次认出因此不必被判定为真伪；它显示我能走到那个位置，却无法确证走法是她教我的。"
+        },
+        "result": {
+          "requestId": "r12-formal-after-memory-synthesis-end-to-end",
+          "synthesis": {
+            "text": "两侧都承认音色已失，分歧落在昨天认出的那个停顿是不是她特有的节奏。乙的追问揭示：停顿若离不开原句和语气，认出便可能只是讲述位置或呼吸习惯借了她的名字。甲指出遗忘细节反而让可再演的骨架浮现，仍成立，但需加条件：它不是可移植的独立节奏，而是“在什么地方停”的位置感。于是“还记得她”可理解为记得一种停顿与内容相接的关系，而非她的声纹或专有节拍。昨天那次认出因此不必被判定为真伪；它显示我能走到那个位置，却无法确证走法是她教我的。",
+            "summary": "记住的更可能是停顿与内容相接的位置关系，而非她特有的独立节奏；昨天认出说明位置可再走出，却不确证走法专属她。",
+            "label": "停顿的位置关系",
+            "stance": "合",
+            "change": "把停顿是否独立于声音的争论，改为停顿与内容相接的位置关系，据此区分记得她与记得一种叙述位置。",
+            "perspective": {
+              "axes": [
+                {
+                  "id": "scale",
+                  "label": "尺度",
+                  "negative": "细节",
+                  "positive": "整体",
+                  "value": -0.3,
+                  "selected": 0,
+                  "source": "model"
+                },
+                {
+                  "id": "concern",
+                  "label": "关切",
+                  "negative": "个体",
+                  "positive": "群体",
+                  "value": -0.4,
+                  "selected": 0,
+                  "source": "model"
+                },
+                {
+                  "id": "horizon",
+                  "label": "时间",
+                  "negative": "当下",
+                  "positive": "长远",
+                  "value": -0.2,
+                  "selected": 0,
+                  "source": "model"
+                }
+              ]
+            }
+          }
+        },
+        "trace": {
+          "endpoint": "synthesis",
+          "outcome": "success",
+          "model": "deepseek-v4-flash",
+          "modelCalls": 3,
+          "repairCalls": 0,
+          "checks": [
+            {
+              "stage": "draft",
+              "repair": false,
+              "valid": true
+            },
+            {
+              "stage": "critic",
+              "repair": false,
+              "valid": true
+            },
+            {
+              "stage": "audit",
+              "repair": false,
+              "valid": true
+            }
+          ],
+          "policyCards": {
+            "candidateIds": [],
+            "applicableIds": []
+          }
+        }
+      }
+    },
+    {
+      "id": "promise",
+      "payload": {
+        "meaningVersion": 1,
+        "perspective": {
+          "version": 1,
+          "axes": [
+            {
+              "id": "scale",
+              "label": "尺度",
+              "negative": "细节",
+              "positive": "整体",
+              "placement": "x",
+              "evidence": "content"
+            },
+            {
+              "id": "concern",
+              "label": "关切",
+              "negative": "个体",
+              "positive": "群体",
+              "placement": "y",
+              "evidence": "content"
+            },
+            {
+              "id": "horizon",
+              "label": "时间",
+              "negative": "当下",
+              "positive": "长远",
+              "placement": "z",
+              "evidence": "content"
+            }
+          ],
+          "focus": {}
+        },
+        "rootInput": "把承诺看作一条自己签署、却不依赖签署时理由的规则：今天仍算数，不是因为当年相信得对，而是因为过去的我把未来自己的选择提前收窄了。理由变了只说明当时的论证失效，不自动解除由我发出的约束。落到具体处境，假如今天我可以说‘不再相信所以我自由’，那么任何长期投入都能在动机转向时被单方面撤回，承诺就不再能跨越时间承担重量。它约束的正是理由更替之后的那个我。\n\n正方的关键前提是：过去的我有一个正当权限，可以把选择预先封给未来。但若当年的‘相信’本身是被环境、信息或情绪塑造的，那份授权就像让一个更不了解情况的人替今天签字。假设今天掌握的信息使原承诺伤害到具体他人，仍以‘我签过字’为准，就等于把程序置于判断之上。承诺算数可以成立，但其重量来自它护住的关系或信任，而非签字动作本身；当那个依托已不存在，约束力也随之改变。",
+        "sources": [
+          {
+            "id": "promise-a",
+            "text": "把承诺看作一条自己签署、却不依赖签署时理由的规则：今天仍算数，不是因为当年相信得对，而是因为过去的我把未来自己的选择提前收窄了。理由变了只说明当时的论证失效，不自动解除由我发出的约束。落到具体处境，假如今天我可以说‘不再相信所以我自由’，那么任何长期投入都能在动机转向时被单方面撤回，承诺就不再能跨越时间承担重量。它约束的正是理由更替之后的那个我。",
+            "summary": "承诺的效力来自过去的自我授权收窄未来选择，而非理由的持续为真。",
+            "label": "自我授权",
+            "stance": "正"
+          },
+          {
+            "id": "promise-b",
+            "text": "正方的关键前提是：过去的我有一个正当权限，可以把选择预先封给未来。但若当年的‘相信’本身是被环境、信息或情绪塑造的，那份授权就像让一个更不了解情况的人替今天签字。假设今天掌握的信息使原承诺伤害到具体他人，仍以‘我签过字’为准，就等于把程序置于判断之上。承诺算数可以成立，但其重量来自它护住的关系或信任，而非签字动作本身；当那个依托已不存在，约束力也随之改变。",
+            "summary": "过去的自我是否有权封存未来，取决于承诺护住的关系是否仍成立。",
+            "label": "授权可疑",
+            "stance": "反"
+          }
+        ],
+        "contextMessages": [
+          {
+            "role": "user",
+            "content": "[想法 · 十年前许下一个承诺，如今连当 · id=promise-root · 来源=无] 十年前许下一个承诺，如今连当初相信的理由都变了，我却仍觉得那个承诺算数。这份约束凭什么落到今天的我身上？"
+          },
+          {
+            "role": "assistant",
+            "content": "[反 · 授权可疑 · id=promise-b · 来源=promise-root] 正方的关键前提是：过去的我有一个正当权限，可以把选择预先封给未来。但若当年的‘相信’本身是被环境、信息或情绪塑造的，那份授权就像让一个更不了解情况的人替今天签字。假设今天掌握的信息使原承诺伤害到具体他人，仍以‘我签过字’为准，就等于把程序置于判断之上。承诺算数可以成立，但其重量来自它护住的关系或信任，而非签字动作本身；当那个依托已不存在，约束力也随之改变。"
+          },
+          {
+            "role": "assistant",
+            "content": "[正 · 自我授权 · id=promise-a · 来源=promise-root] 把承诺看作一条自己签署、却不依赖签署时理由的规则：今天仍算数，不是因为当年相信得对，而是因为过去的我把未来自己的选择提前收窄了。理由变了只说明当时的论证失效，不自动解除由我发出的约束。落到具体处境，假如今天我可以说‘不再相信所以我自由’，那么任何长期投入都能在动机转向时被单方面撤回，承诺就不再能跨越时间承担重量。它约束的正是理由更替之后的那个我。"
+          }
+        ]
+      },
+      "synthesis": {
+        "requestId": "r12-formal-after-promise-synthesis-end-to-end",
+        "status": 200,
+        "elapsedMs": 11883,
+        "reading": {
+          "text": "甲乙都把承诺放在时间跨度里看，分歧在约束的落点。甲说，若理由一变就可撤回，任何长期投入都不再有重量，所以约束针对的正是理由更替后的我；乙追问当年那个签字者是否有资格替今天作决定，并指出承诺护住的关系与信任才是重量的来源。合起来看，可把承诺理解为一项可追问的授权：过去的选择收窄今天的起点，却不取消今天的判断。理由更替本身不解除约束，但当承诺所依托的信任已不存在，或继续守它会伤害具体他人，签字动作不能独占分量，约束随之松动。这一区分让‘仍算数’与‘为何算数’分开，也使长期投入仍能跨越动机转向承担重量，而承担的条件可被当事人说明。"
+        },
+        "result": {
+          "requestId": "r12-formal-after-promise-synthesis-end-to-end",
+          "synthesis": {
+            "text": "甲乙都把承诺放在时间跨度里看，分歧在约束的落点。甲说，若理由一变就可撤回，任何长期投入都不再有重量，所以约束针对的正是理由更替后的我；乙追问当年那个签字者是否有资格替今天作决定，并指出承诺护住的关系与信任才是重量的来源。合起来看，可把承诺理解为一项可追问的授权：过去的选择收窄今天的起点，却不取消今天的判断。理由更替本身不解除约束，但当承诺所依托的信任已不存在，或继续守它会伤害具体他人，签字动作不能独占分量，约束随之松动。这一区分让‘仍算数’与‘为何算数’分开，也使长期投入仍能跨越动机转向承担重量，而承担的条件可被当事人说明。",
+            "summary": "承诺是可追问的授权：过去的选择收窄今天的起点，理由更替不自动解除约束，但依托的信任消失或伤害他人时其分量改变。",
+            "label": "可追问授权",
+            "stance": "合",
+            "change": "把甲的自我授权与乙的关系依托合成可追问授权，区分承诺是否仍算数与为何算数，并给出依托消失时约束松动的条件。",
+            "perspective": {
+              "axes": [
+                {
+                  "id": "scale",
+                  "label": "尺度",
+                  "negative": "细节",
+                  "positive": "整体",
+                  "value": 0.4,
+                  "selected": 0,
+                  "source": "model"
+                },
+                {
+                  "id": "concern",
+                  "label": "关切",
+                  "negative": "个体",
+                  "positive": "群体",
+                  "value": -0.2,
+                  "selected": 0,
+                  "source": "model"
+                },
+                {
+                  "id": "horizon",
+                  "label": "时间",
+                  "negative": "当下",
+                  "positive": "长远",
+                  "value": 0.8,
+                  "selected": 0,
+                  "source": "model"
+                }
+              ]
+            }
+          }
+        },
+        "trace": {
+          "endpoint": "synthesis",
+          "outcome": "success",
+          "model": "deepseek-v4-flash",
+          "modelCalls": 3,
+          "repairCalls": 0,
+          "checks": [
+            {
+              "stage": "draft",
+              "repair": false,
+              "valid": true
+            },
+            {
+              "stage": "critic",
+              "repair": false,
+              "valid": true
+            },
+            {
+              "stage": "audit",
+              "repair": false,
+              "valid": true
+            }
+          ],
+          "policyCards": {
+            "candidateIds": [],
+            "applicableIds": []
+          }
+        }
+      }
+    }
+  ]
+}
