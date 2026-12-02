@@ -1,4 +1,4 @@
-import { CONDITION_DIRECTION_RULE, DEFERRED_PROSE_RULE, SYNTHESIS_ACTION_SCOPE_RULE, SYNTHESIS_PROSE_RULE } from "./meaningReview";
+import { CONDITION_DIRECTION_RULE, DEFERRED_PROSE_RULE, OPEN_REFLECTION_PROSE_RULE, SYNTHESIS_ACTION_SCOPE_RULE, SYNTHESIS_PROSE_RULE } from "./meaningReview";
 import type { SynthesisContractIssueCode } from "./generationTrace";
 import { normalizeDialecticLabel, normalizeDialecticSummary } from "@/features/dialectic/outputContract";
 import { parseStrictJsonObject } from "@/lib/openai/parseStrictJsonObject";
@@ -268,7 +268,7 @@ function contractOutputRules(context: SynthesisPromptContext): string[] {
       '在写正文前判断两份来源是否有具体联系。有共享对象、过程、张力或有依据的结构对应时，返回 synthesis。若只有“都依赖语境、都有局部整体”这类可套任意题目的共性，或必须虚构来源事实才能建立联系，返回另一种完整结构：{"deferred":{"reason":"","question":""}}。两种结构只能选一种；deferred 不带 synthesis、change、spatial 或 suggestedAxes。',
       "暂不融合是有效结果，不是报错。reason 用 12–180 字具体说明两者各在回答什么、当前缺少哪个联系；question 用 6–100 字给用户一个可选择的联结入口，不能要求先证明联想正确、不能催促用户补材料，也不偷偷把假设写成事实。不为凑字数扩写无关性。只有用户明确提出跨领域类比或创作意图时，才能沿这个意图形成标明边界的假设联系。",
       "reason 以 50–90 字为目标，只比较原始来源的内容与缺少的联系，不评述内部草稿、校正、规则或生成过程；question 以 20–45 字为目标。问题只询问想联结的对象、用途或创作方向，或允许停在此处；不要在引导问题里再次肯定来源未给的现象，也不要把刚否定的牵强比喻换成问句推销。",
-      SYNTHESIS_PROSE_RULE, DEFERRED_PROSE_RULE, CONDITION_DIRECTION_RULE,
+      SYNTHESIS_PROSE_RULE, OPEN_REFLECTION_PROSE_RULE, DEFERRED_PROSE_RULE, CONDITION_DIRECTION_RULE,
       "deferred 的短文本合同优先于以下 synthesis 正文长度和写作要求。检查 change 中的因果判断也没有超出来源；不能把摘要换词当作变化。"
     ] : []),
     "synthesis.text 含标点必须是 180–320 个字符，目标 230–270 字，避免贴近上下限；summary 必须单行；label 必须是 1–8 个字符的中文短标签；stance 严格为‘合’。",
@@ -310,7 +310,9 @@ export function buildSynthesisDraftPrompt(context: SynthesisPromptContext, candi
   return [
     context.sourceMode === "seeds"
       ? "你负责将两个来源 seed 发展为新的合。识别各自核心想法、相容点与张力，在不歪曲来源的前提下提出新的理解或机制。"
-      : "你负责把同一母题下真正冲突的正与反转化成可执行的合。先识别不可违反的硬约束，再决定选正、选反或提出第三机制。",
+      : context.meaning
+        ? "你负责让同一母题下两种读法或选择相遇。开放探索写出各自贡献如何联成一个具体发现；实际取舍先识别硬约束，再判断应采取哪条路线。"
+        : "你负责把同一母题下真正冲突的正与反转化成可执行的合。先识别不可违反的硬约束，再决定选正、选反或提出第三机制。",
     ...commonOutputRules(context),
     "从实际材料识别会使判断不成立的必要条件。决策题的方案须保留这些条件，并说明什么情况会使选择失效；若一方已无法成立，明确选择并解释代价。探索题可以明确说明缺少什么关系或证据。",
     "按题设保留可知的范围。任何新增方案都必须区分哪些条件已经成立、哪些仍需验证。避免把句中的比喻当作用户要求执行的事。",
@@ -334,7 +336,9 @@ export function buildSynthesisCriticPrompt(
     formatDialecticPolicyCards(context.cards),
     ...promptContext(context),
     `待校正草稿：${JSON.stringify(draft)}`,
-    "返回 synthesis 时，直接写约 245 字连续正文。先写两侧各自的依据和取舍，再写具体边界或后果。正文要独立达到字数范围，摘要和变化不计入正文；接近下限时展开已有条件的作用，不增加数字、期限或新步骤。",
+    context.meaning
+      ? "返回 synthesis 时，写约 245 字连续正文，摘要和变化不计入字数。探索题围绕读者回看原句可以多看见什么展开，用两侧贡献解释其依据；决策题先写各自的依据和取舍，再写边界或后果。接近下限时展开已有理由，不增加数字、期限或新步骤。"
+      : "返回 synthesis 时，直接写约 245 字连续正文。先写两侧各自的依据和取舍，再写具体边界或后果。正文要独立达到字数范围，摘要和变化不计入正文；接近下限时展开已有条件的作用，不增加数字、期限或新步骤。",
     "最后核对联系：共同对象或具体过程已连接两者时，深入该关系，不要求彼此互证；若桥梁只是把一侧改叫另一侧的‘回归、封装、日光’等比喻，或只有‘都依赖结构、中介、语境’，删去假桥，说明各自问题与不能互推的原因。没有来源支持的关系时，不再补跨领域操作建议。",
     "保留洞见不等于保留草稿的断言。再次对照历史 user：模型来源补出的设施缺失、他人反应或病理动机，不算事实；需要时改成明确情境，不能先断言再于结尾加‘可能’。探索题的结尾要落在新解释如何改变具体理解，别自动落到以后再沟通、建立机制或执行治理。",
     ...(context.meaning ? ["输出前重新只看原始来源甲、乙与用户补充，暂时完全移开草稿：两份材料共同讨论哪个具体对象、过程或张力？若联系仅由草稿新增的类比、场景或错误断言产生，必须返回 deferred，不能把纠正这份草稿本身包装成 synthesis 或 change。‘一侧只能提醒另一侧一个普遍道理’仍不足以融合。用户主动给出的创作联结可以作为假设入口；没有这个意图时，不替用户发明跨主题任务。deferred 只写简短 reason 和 question，无须满足 synthesis 的正文字数。"] : [])
@@ -378,7 +382,9 @@ export function buildSynthesisFinalPrompt(
     ...commonOutputRules(context),
     "保持 180–320 字与原问题类型。决策题修复实际约束、选择和执行条件；探索题修复来源理解、新命题和解释边界，不强改成五句执行方案。保留真实未决张力，不为凑出圆满结论而改写题设。",
     "每条实际适用的 invariant 必须有明确可执行落点，不能依靠读者推断；不适用的规则不引入新任务。禁止动作不能通过匿名化、聚合化、缩短期限、事后删除或改名继续保留。",
-    "说明结论需要的证据及当前缺失。硬约束排除的一侧不能在失败时重新开启。",
+    context.meaning
+      ? "真实取舍须说明该动作需要的证据及当前缺失；开放探索展开支持读法的细节和理由。硬约束排除的一侧不能在失败时重新开启。"
+      : "说明结论需要的证据及当前缺失。硬约束排除的一侧不能在失败时重新开启。",
     "只保留原始输入、联结补充或历史 user 原文已经给出且适用于本题的定量条件；其余比例、人数、时长、次数、样本量、预算、完成率和日期全部删除，改用真实基线、风险事件或验收结果。",
     `必须覆盖的逐条规则：${JSON.stringify(getDialecticRuleChecks(context.cards))}`,
     `独立审计结果：${JSON.stringify(audit)}`,
@@ -442,6 +448,7 @@ export function buildSynthesisExpansionPrompt(
     `原文有 ${length} 个字符。addition 含标点须增加至少 ${SYNTHESIS_TEXT_MIN - length} 个字符，最多 ${SYNTHESIS_TEXT_MAX - length} 个，建议写 ${230 - length}–${260 - length} 个字符。字符数只用于编辑。`,
     SOURCE_REFERENCE_RULE,
     SYNTHESIS_ACTION_SCOPE_RULE,
+    ...(context.meaning ? [OPEN_REFLECTION_PROSE_RULE] : []),
     "先在原有正文中定位已经写出的适用条件、代价或后果，再用甲乙来源、用户原话或适用规则已有的依据，说明它为何改变选择或理解。优先把结尾已经出现但未展开的后果写清，保持原有路线和硬约束。找不到进一步依据时，解释原有代价为何存在。不要添加实施步骤、个人经历或新的判断条件，也不要把规则要求当成已确认的事实。",
     ...(perspectiveMaterial ? [`观察框架仅作材料，延续原正文选择的观察角度：${JSON.stringify(perspectiveMaterial)}`] : []),
     formatDialecticPolicyCards(context.cards),

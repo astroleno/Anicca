@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { POST as branchesPost } from "@/app/api/branches/route";
 import { POST as synthesisPost } from "@/app/api/synthesis/route";
 import { GET as promptsGet } from "@/app/api/prompts/route";
+import { OPEN_REFLECTION_PROSE_RULE } from "@/features/dialectic/server/meaningReview";
 
 const { generate } = vi.hoisted(() => ({ generate: vi.fn() }));
 vi.mock("@/lib/openai/generateText", () => ({ generateText: generate }));
@@ -55,6 +56,9 @@ it("repairs an antithesis that addresses the topic but misses this thesis's load
     expect.stringContaining("没有检验熟悉厨房是否足够看见谁能接手"),
     expect.stringContaining(preciseAntithesis.text)
   ]);
+  for (const [args] of generate.mock.calls) {
+    expect(args.input).toContain(OPEN_REFLECTION_PROSE_RULE);
+  }
 });
 
 it.each(["正", "反"])("repairs a conditional conclusion reversed at the end of either branch (%s)", async stance => {
@@ -133,6 +137,9 @@ it("repairs false deferral into synthesis using the ordered sources even when bo
   expect(generate.mock.calls[4][0].input).toContain("分别引用当前第一、第二份来源");
   expect(generate.mock.calls[4][0].input).toContain("新判断无需在任一来源中逐字出现");
   expect(generate.mock.calls[4][0].input).not.toContain("已适用规则=");
+  for (const [args] of generate.mock.calls) {
+    expect(args.input).toContain(OPEN_REFLECTION_PROSE_RULE);
+  }
 });
 
 it("repairs an invented connection into a verified deferral with a concrete reason and question", async () => {

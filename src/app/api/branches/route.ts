@@ -8,7 +8,7 @@ import { describeProviderFailure } from "@/lib/openai/providerErrors";
 import { normalizeDialecticLabel, normalizeDialecticSummary } from "@/features/dialectic/outputContract";
 import { readUnderstandingChange, UNDERSTANDING_CHANGE_PROMPT } from "@/features/dialectic/meaning";
 import { readComparisonSeeds } from "@/features/dialectic/novelty";
-import { BRANCH_PROSE_RULE, CONDITION_DIRECTION_RULE, ReviewerProtocolError, finalizeMeaning, userReportedMaterial } from "@/features/dialectic/server/meaningReview";
+import { BRANCH_PROSE_RULE, CONDITION_DIRECTION_RULE, OPEN_REFLECTION_PROSE_RULE, ReviewerProtocolError, finalizeMeaning, userReportedMaterial } from "@/features/dialectic/server/meaningReview";
 
 type ContextMessage = {
   role?: string;
@@ -146,12 +146,15 @@ function buildBranchesPrompt(userText: string, contextMessages: unknown, perspec
     `schema=${branchesSchema(perspective, meaning)}`,
     meaning ? UNDERSTANDING_CHANGE_PROMPT : "",
     meaning ? BRANCH_PROSE_RULE : "",
+    meaning ? OPEN_REFLECTION_PROSE_RULE : "",
     meaning ? CONDITION_DIRECTION_RULE : "",
     "thesis.text 与 antithesis.text 必须分别是 120–220 个中文字符，建议各写 150–180 字，给长度上限留余量。summary 必须是单行摘要，label 必须是 8 个字符以内的中文短标签；不要在 label 中写解释、冒号、下划线或长短语。",
     "最高优先级是当前输入和历史实际写出的事实、拒绝、禁止与资源上限。不得为了正反对称绕过它们，也不得凭空添加题设没有的禁令。已被排除的一侧可说明吸引力与成立条件，但必须明确当前不可采用，不能先建议执行再把越界写成可接受代价。",
     consentBoundaryFor(userText, serializedContext, hasAssistantContext(contextMessages)),
     "先辨认输入在做决定、表达观点或感受、还是探索创意，不输出分类过程。决策题：在相同条件下提出不能同时作为主路线的选择，写清各自最强因果理由、愿意承担的代价和可观察的失效条件；观察到什么会让你放弃或修正该选择，不用成功指标冒充反证。",
-    "观点与感受：正方深入其最有解释力的部分，反方挑战一个关键前提或给出另一种同样具体的解释；用边界或反例说明各自解释不了什么。不否定用户的感受，不把价值偏好伪装成可被实验一锤定音的事实。创意题：沿原意长出一个具体方向，再改变视角、尺度或关系提出另一方向，说明差异及各自的表达限制；不强塞执行计划、验证闸门或失败回退。",
+    meaning
+      ? "开放探索：让两条分支各自给出一个有依据的具体发现，反方从同一细节检视正依赖的理解，写出另一种读法改变了什么。创意可改变视角、尺度或关系，保留原有设定。"
+      : "观点与感受：正方深入其最有解释力的部分，反方挑战一个关键前提或给出另一种同样具体的解释；用边界或反例说明各自解释不了什么。不否定用户的感受，不把价值偏好伪装成可被实验一锤定音的事实。创意题：沿原意长出一个具体方向，再改变视角、尺度或关系提出另一方向，说明差异及各自的表达限制；不强塞执行计划、验证闸门或失败回退。",
     "感受题两侧都讨论解释的前提与边界，反方提供另一种理解，不评判人格、推测隐藏动机或分配责任。未知他人反应须保留为条件假设；不把自我解释认证为唯一真相，也不用‘你其实’式口吻揭穿当事人。",
     "创意题可以创造人物、场景与关系，但不能扩展‘只能、不能、始终、先于’等设定限定的能力。人物可以产生猜测或误读，叙述必须明确那是人物猜测，不能当成设定已经证明的事实。",
     "正方把原想法推进到一个值得认真对待的新判断，不只是赞美它。反方优先检查正方是否把两件可分离的事当成同一件事，或把一种情境当成必然；指出这个前提为什么会改变结论。反方不能只提醒风险、另找一个受害者或说‘也可能相反’。需要改变问法时，仍须解释原问题中的具体经验，不另造一个问题。",
@@ -188,6 +191,7 @@ function buildBranchesRepairPrompt(
       : `只返回一个严格 JSON object，schema=${branchesSchema(undefined, meaning)}。根对象只能有 thesis 和 antithesis。`,
     meaning ? UNDERSTANDING_CHANGE_PROMPT : "",
     meaning ? BRANCH_PROSE_RULE : "",
+    meaning ? OPEN_REFLECTION_PROSE_RULE : "",
     meaning ? CONDITION_DIRECTION_RULE : "",
     "每个 text 含标点必须为 120–220 个字符，目标各 160–190 字。过长删次要情节、旁支解释和重复结论，但不能缩到 120 字以下；过短则展开已有理由与关键边界。每侧留一个主张、一段理由和一个边界，决策还保留关键代价与失效条件。感受和创意不改成执行方案，不添加新事实。",
     "summary 必须单行；label 必须是 1–8 个字符的中文短标签；stance 分别严格为‘正’与‘反’。",

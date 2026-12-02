@@ -1,4 +1,5 @@
-import { analyzeSynthesisOutput, findUnsupportedSynthesisQuantities, buildSynthesisContractRepairPrompt, buildSynthesisCriticPrompt, parseSynthesisAudit } from "./synthesisQuality";
+import { analyzeSynthesisOutput, findUnsupportedSynthesisQuantities, buildSynthesisContractRepairPrompt, buildSynthesisCriticPrompt, buildSynthesisDraftPrompt, buildSynthesisExpansionPrompt, buildSynthesisFinalPrompt, parseSynthesisAudit } from "./synthesisQuality";
+import { OPEN_REFLECTION_PROSE_RULE } from "./meaningReview";
 import { retrieveDialecticPolicyCards } from "./policyCards";
 
 it("reports the actual length for repair without accepting an underlength synthesis", () => {
@@ -25,6 +26,34 @@ it("keeps non-decision synthesis and its contract repair free of the old five-se
     expect(prompt).not.toContain("严格写五句");
     expect(prompt).toContain("关联薄弱");
     expect(prompt).toContain("正文指代当前来源时称‘甲乙’或‘两侧’");
+  }
+});
+
+it("shares the exploratory prose rules across meaning-version synthesis writers and repairs", () => {
+  const source = { text: "独处让创作找到自己的声音", summary: "独处与创作", label: "自己的声音", stance: "想法" as const };
+  const baseContext = { rootInput: "独处与回应", thesis: source, antithesis: { ...source, text: "回应让作品产生新的意义" }, contextMessages: "", cards: [] };
+  const result = { ...source, stance: "合" as const, text: "旁人听到的回声会改变作者理解停顿的方式。".repeat(6) };
+  const audit = { route: "third_mechanism" as const, checks: [], unsupportedClaims: [], missingClauses: [], verdict: "repair" as const };
+
+  for (const meaning of [true, false]) {
+    const context = { ...baseContext, meaning };
+    const draft = { synthesis: result };
+    const prompts = [
+      buildSynthesisDraftPrompt(context),
+      buildSynthesisCriticPrompt(context, result),
+      buildSynthesisFinalPrompt(context, result, audit),
+      buildSynthesisContractRepairPrompt(context, JSON.stringify(draft), ["length"]),
+      buildSynthesisExpansionPrompt(context, draft, undefined)
+    ];
+
+    for (const prompt of prompts) {
+      expect(typeof prompt).toBe("string");
+      if (meaning) {
+        expect(prompt).toContain(OPEN_REFLECTION_PROSE_RULE);
+      } else {
+        expect(prompt).not.toContain(OPEN_REFLECTION_PROSE_RULE);
+      }
+    }
   }
 });
 
