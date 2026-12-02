@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "open": [
+    {"id":"ph12-01","prompt":"搬走以后，旧家门口的钥匙孔换了。我经过时手还是伸进右边口袋。手在找的是什么？"},
+    {"id":"ph12-02","prompt":"学琴时我把谱上一小节弹错了半年。现在听原曲，弹对的地方反倒让我等了一下。这个「错」在我听见的音乐里占什么位置？"},
+    {"id":"ph12-03","prompt":"朋友说那晚我们谁都没说话。我一直记得的是，我们一起等水烧开。为什么这两句话听起来离得那么远？"},
+    {"id":"ph12-04","prompt":"我小时候常仰头看楼梯拐角那扇窗。今天带孩子回来，我得蹲下去才看见原来那块天。重回一个地方，要从哪里算起？"},
+    {"id":"ph12-05","prompt":"排练时念到「我原谅你」，台下的人还在翻剧本；散场后在门边听到同一句，我竟没能立刻回答。这句话在什么时候成了一件事？"},
+    {"id":"ph12-06","prompt":"天文馆熄灯后出现一颗人造的星，几排人先后抬起了头。走出门，我才发现自己在找它。那一眼的惊奇后来去了哪里？"}
+  ],
+  "controls": [
+    {"id":"holdout-06","source":"quality-r8/holdout-reference.json#holdout-06"},
+    {"id":"holdout-04","source":"quality-r8/holdout-reference.json#holdout-04"},
+    {"id":"r9-confirm-01","source":"quality-r9/confirmation/reference.json#r9-confirm-01"}
+  ]
+}
