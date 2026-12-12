@@ -13,7 +13,7 @@ it("follows actual exploration and hides while generating, without requiring a t
   view.rerender(<SeedGuide {...initial} pending />);
   expect(screen.queryByLabelText("探索提示")).not.toBeInTheDocument();
   view.rerender(<SeedGuide {...initial} empty={false} />);
-  expect(screen.getByText("点一颗读读；双击推演正反")).toBeInTheDocument();
+  expect(screen.getByText("点击阅读 · 双击推演正反 · 长按选极性 · 拖到一起融合")).toBeInTheDocument();
   view.rerender(<SeedGuide {...initial} empty={false} reading />);
   expect(screen.queryByLabelText("探索提示")).not.toBeInTheDocument();
   view.rerender(<SeedGuide {...initial} empty={false} reading requested={2} />);
@@ -34,9 +34,9 @@ it("matches the stage's primary input capability and updates when that capabilit
   vi.stubGlobal("matchMedia", vi.fn(() => media));
   try {
     const view = render(<SeedGuide {...initial} empty={false} requested={1} />);
-    expect(screen.getByText("点一颗读读；长按液滴后拖动合成")).toBeInTheDocument();
+    expect(screen.getByText("轻点阅读 · 连点两下推演正反 · 长按选极性 · 拖到一起融合")).toBeInTheDocument();
     act(() => { media.matches = false; listeners.forEach(listener => listener()); });
-    expect(screen.getByText("点一颗读读；双击推演正反")).toBeInTheDocument();
+    expect(screen.getByText("点击阅读 · 双击推演正反 · 长按选极性 · 拖到一起融合")).toBeInTheDocument();
     view.unmount(); expect(listeners.size).toBe(0);
   } finally { vi.unstubAllGlobals(); }
 });

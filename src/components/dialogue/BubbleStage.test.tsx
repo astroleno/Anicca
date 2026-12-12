@@ -461,6 +461,66 @@ describe("BubbleStage", () => {
     expect(aim).toHaveBeenCalledWith({ "johari-self": 1, "johari-others": -1 });
   });
 
+  it("matches two touch clicks on the same seed and ignores the browser's trailing dblclick", () => {
+    vi.useFakeTimers();
+    try {
+      const read = vi.fn(), split = vi.fn();
+      render(<BubbleStage layoutKey="tap" onSelect={read} onSplit={split} focusNodeId="a" nodes={[
+        { id: "a", label: "继续", kind: "user", relation: "focus", seedX: 35, seedY: 50 },
+        { id: "b", label: "暂停", kind: "assistant", relation: "child", seedX: 65, seedY: 50 }
+      ]} />);
+      const tap = (id: string) => {
+        const seed = screen.getByTestId("dialogue-stage-node-" + id);
+        const touch = { button: 0, pointerId: 7, pointerType: "touch", clientX: 120, clientY: 120 };
+        fireEvent.pointerDown(seed, touch);
+        fireEvent.pointerUp(seed, touch);
+        fireEvent.click(seed, { detail: 1 });
+        act(() => vi.advanceTimersByTime(110));
+      };
+      tap("a"); tap("b");
+      act(() => vi.advanceTimersByTime(300));
+      expect(read).toHaveBeenCalledExactlyOnceWith("b");
+      tap("a"); tap("a");
+      fireEvent.doubleClick(screen.getByTestId("dialogue-stage-node-a"));
+      act(() => vi.advanceTimersByTime(300));
+      expect(split).toHaveBeenCalledExactlyOnceWith("a");
+      expect(read).toHaveBeenCalledTimes(1);
+    } finally { vi.useRealTimers(); }
+  });
+
+  it("previews a held seed, allows drag or cancellation and opens polarity only on release", () => {
+    vi.useFakeTimers();
+    try {
+      const read = vi.fn(), choose = vi.fn(), split = vi.fn();
+      render(<BubbleStage layoutKey="hold" onSelect={read} onPolarity={choose} onSplit={split} focusNodeId="a"
+        nodes={[{ id: "a", label: "继续", kind: "user", relation: "focus", seedX: 50, seedY: 50 }]} />);
+      mockViewportRect(screen.getByTestId("dialogue-stage-viewport"));
+      const seed = screen.getByTestId("dialogue-stage-node-a");
+      const touch = { button: 0, pointerId: 7, pointerType: "touch", clientX: 200, clientY: 150 };
+      const hold = () => {
+        fireEvent.pointerDown(seed, touch);
+        act(() => vi.advanceTimersByTime(500));
+        expect(seed).toHaveAttribute("data-seed-press", "ready");
+      };
+      hold();
+      fireEvent.pointerMove(window, { ...touch, clientX: 241 });
+      expect(seed).not.toHaveAttribute("data-seed-press");
+      fireEvent.pointerUp(window, { ...touch, clientX: 241 });
+      hold();
+      fireEvent.pointerCancel(window, touch);
+      hold();
+      fireEvent.keyDown(window, { key: "Escape" });
+      hold();
+      expect(choose).not.toHaveBeenCalled();
+      fireEvent.pointerUp(seed, touch);
+      fireEvent.click(seed, { detail: 1 });
+      act(() => vi.advanceTimersByTime(400));
+      expect(choose).toHaveBeenCalledExactlyOnceWith("a");
+      expect(read).not.toHaveBeenCalled();
+      expect(split).not.toHaveBeenCalled();
+    } finally { vi.useRealTimers(); }
+  });
+
   it("double click splits once without opening the reading card; keyboard activation still reads", () => {
     vi.useFakeTimers();
     try {

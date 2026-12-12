@@ -6,7 +6,9 @@ export type DialogueViewportMetrics = {
 };
 
 export function stageGestureHint(coarsePointer: boolean) {
-  return coarsePointer ? "拖空白平移 · 拖球合成 · 双指转动与缩放" : "拖动空白，改变观察方向";
+  return coarsePointer
+    ? "轻点阅读，连点两下推演正反，长按选极性。拖球合成，拖空白平移，双指转动与缩放。"
+    : "点击阅读，双击推演正反，长按或按 Shift + F10 选极性。拖球合成，拖动空白改变观察方向。";
 }
 
 type ViewportWindow = Pick<Window, "innerWidth" | "innerHeight" | "visualViewport">;

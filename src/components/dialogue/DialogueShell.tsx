@@ -2369,6 +2369,11 @@ export function DialogueShell() {
           pendingPreview={stagePendingPreview}
           synthesisAction={relevantSynthesisAction}
           resolveSynthesisAction={resolveSeedPair}
+          quiet={!stageText.shown && !readingOpen}
+          onPolarity={id => {
+            handleSelectNode(id, true);
+            setPolarityRequest(value => value + 1);
+          }}
           onSplit={(id) => {
             setStageSelectionPending(false);
             const conceptId = seedConceptId(graphSnapshot.graph, seedInstances, id);
@@ -2379,7 +2384,7 @@ export function DialogueShell() {
           generatingNodeId={pending.branches?.composerTargetId || null}
           onProposeSynthesis={handleGenerateSynthesis}
           onSelect={handleSelectStageNode}
-          onSelectionPending={() => setStageSelectionPending(true)}
+          onSelectionPending={setStageSelectionPending}
           onPrimaryAction={(nodeId) => {
             if (!nodeId) {
               focusComposerSoon();
@@ -2403,10 +2408,10 @@ export function DialogueShell() {
               : null
           }
         />
-        {view.currentNode && !readingOpen && !hasPendingRequest && !evolutionOpen && !stageSelectionPending ? <div className={styles.stagePrimaryActions}
+        {stageText.shown && view.currentNode && !readingOpen && !hasPendingRequest && !evolutionOpen && !stageSelectionPending ? <div className={styles.stagePrimaryActions}
           data-testid="dialogue-stage-primary-actions" data-stage-label-chrome="bottom">
-          <span title={seedLabel(graphSnapshot.graph, view.currentNode.id)}>{stageText.shown ? `对「${seedLabel(graphSnapshot.graph, view.currentNode.id)}」` : seedLabel(graphSnapshot.graph, view.currentNode.id)}</span>
-          <SeedPrimaryActions compact={!stageText.shown} disabled={!view.currentNode.text?.trim()}
+          <span title={seedLabel(graphSnapshot.graph, view.currentNode.id)}>对「{seedLabel(graphSnapshot.graph, view.currentNode.id)}」</span>
+          <SeedPrimaryActions disabled={!view.currentNode.text?.trim()}
             onSplit={() => handleContinueFromCurrentNode(expansionIntent.frame)}
             onPolarity={() => { setCombineSourceId(null); setPolarityRequest(value => value + 1); setReadingOpen(true); }}
             onCombine={() => { setPolarityRequest(0); setCombineSourceId(focusedInstanceId || view.currentNode!.id); setSelectedPair(null); setReadingOpen(true); }} />

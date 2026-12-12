@@ -5,6 +5,7 @@ import { DIALECTIC_INPUT_MAX_LENGTH } from "@/features/dialectic/api";
 import type { DialogueErrorState } from "@/features/dialectic/store";
 import type { DialogueComposerTarget } from "@/features/dialectic/viewModel";
 import styles from "./DialogueShell.module.css";
+import { seedTitle } from "@/features/dialectic/seedTitle";
 import { StageIcon } from "./StageIcon";
 import { inquiryLabel, type PassageTarget } from "@/features/dialectic/inquiry";
 
@@ -43,6 +44,9 @@ export function DialogueComposer({
   rootRef, textareaRef, onChange, onSubmit, onCancel, onRetry, onResetTarget, onFocus, onEscape
 }: Props) {
   const [elapsed, setElapsed] = useState(0);
+  const [editing, setEditing] = useState(false);
+  const restTarget = quiet && !editing && !inline && !value && !pendingAction && !errorState &&
+    !inquiryTarget && !connectionTarget && !perspectiveLabel && target.nodeId;
   const compactProgress = quiet && pendingAction && elapsed < 30;
   const pendingLabel = pendingAction === "synthesis" ? "合成中…" : pendingAction === "branches" ? "生成中…" : undefined;
   const clock = <span aria-label="已用时间">{elapsed} 秒</span>;
@@ -91,16 +95,20 @@ export function DialogueComposer({
       data-inquiry={inquiryTarget ? "true" : undefined}
       data-inline={inline ? "true" : undefined}
       data-testid="dialogue-composer" aria-busy={Boolean(pendingAction)}
+      onFocusCapture={event => setEditing(event.target.matches("textarea, [data-reset-target]"))}
+      onBlurCapture={event => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setEditing(false);
+      }}
       data-perspective={perspectiveLabel ? "true" : undefined}
       onSubmit={(event) => { event.preventDefault(); onSubmit(); }}>
-      {connectionTarget || target.nodeId || pendingAction === "synthesis" || inquiryTarget || perspectiveLabel ? (
+      {!restTarget && (connectionTarget || target.nodeId || pendingAction === "synthesis" || inquiryTarget || perspectiveLabel) ? (
         <div className={styles.seedComposerTarget} aria-live="polite" aria-label={perspectiveLabel ? "生成视角与续写对象" : "续写对象"}>
           <span title={perspectiveLabel ? `从「${perspectiveLabel}」看${target.nodeId ? ` · ${target.label}` : ""}` : pendingAction === "synthesis" ? target.label : target.nodeId ? target.label : "独立的新想法"}>
             {inquiryTarget ? inline ? inquiryLabel(inquiryTarget.intent) : `${inquiryLabel(inquiryTarget.intent)} · ${target.label}` : connectionTarget ? `补充联系：${connectionTarget}` : perspectiveLabel ? `从「${perspectiveLabel}」看${target.nodeId ? ` · ${target.label}` : ""}`
               : pendingAction === "synthesis" ? `本次合成：${target.label}` : target.nodeId ? `${pendingAction ? "本次" : ""}基于「${target.label}」` : "独立的新想法"}
           </span>
           {annotating ? <button type="button" disabled={disabled} onClick={onResetTarget}>取消批注</button>
-            : !inline && (connectionTarget || target.nodeId) ? <button type="button" disabled={disabled} onClick={onResetTarget}>写新想法</button> : null}
+            : !inline && (connectionTarget || target.nodeId) ? <button type="button" data-reset-target disabled={disabled} onMouseDown={event => event.preventDefault()} onClick={onResetTarget}>写新想法</button> : null}
         </div>
       ) : null}
       {inquiryTarget && !inline ? <blockquote className={styles.composerQuote} aria-label={annotating ? "批注的原句" : "本次追问的原句"}>{inquiryTarget.quote}</blockquote> : null}
@@ -108,7 +116,8 @@ export function DialogueComposer({
         <span className={styles.composerLabel}>输入</span>
         <textarea id="dialogue-input" ref={attachField} aria-label="输入" rows={1} value={value}
           maxLength={DIALECTIC_INPUT_MAX_LENGTH}
-          placeholder={pendingAction ? quiet ? "继续写…" : "等待时，也可以继续写…" : annotating ? "写下你对这句话的看法…" : inquiryTarget ? "围绕这句话，你想追问什么？" : connectionTarget ? "你想让它们怎样相遇？" : target.nodeId ? "补充你的想法…" : "写下一个想法…"}
+          placeholder={pendingAction ? quiet ? "继续写…" : "等待时，也可以继续写…" : annotating ? "写下你对这句话的看法…" : inquiryTarget ? "围绕这句话，你想追问什么？" : connectionTarget ? "你想让它们怎样相遇？"
+            : restTarget ? `接着「${seedTitle(target.label)}」写…` : target.nodeId ? "补充你的想法…" : "写下一个想法…"}
           onChange={(event) => onChange(event.target.value)}
           onFocus={onFocus}
           onKeyDown={(event) => {

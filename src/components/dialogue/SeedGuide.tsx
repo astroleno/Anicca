@@ -38,7 +38,7 @@ export function SeedGuide({ empty, requested, pending, suspended, reading, combi
   };
   if (!open || pending || suspended || ((empty || reading) && !requested)) return null;
   const step = empty ? "write" : combining ? "combine" : reading ? "explore" : "read";
-  const hint = step === "read" ? coarsePointer ? "点一颗读读；长按液滴后拖动合成" : "点一颗读读；双击推演正反" : STEPS[step];
+  const hint = step === "read" ? coarsePointer ? "轻点阅读 · 连点两下推演正反 · 长按选极性 · 拖到一起融合" : "点击阅读 · 双击推演正反 · 长按选极性 · 拖到一起融合" : STEPS[step];
   return <aside className={styles.seedGuide} aria-label="探索提示" data-step={step} data-preserve-seed-reading data-stage-label-chrome="top">
     <div aria-live="polite">
       {empty ? <button className={styles.seedGuideStart} type="button" aria-label="写下想法" onClick={onStart}>{hint}</button>

@@ -1,6 +1,19 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { DialogueComposer } from "./DialogueComposer";
 
+it("names the continuation in the idle field and restores its full target for editing", () => {
+  const onResetTarget = vi.fn();
+  render(<DialogueComposer quiet target={{ nodeId: "seed", label: "不必回答，也能靠近", kind: "assistant", displayRole: "node" }}
+    value="" disabled={false} pendingAction={null} errorState={null} onChange={vi.fn()} onSubmit={vi.fn()} onResetTarget={onResetTarget} />);
+  fireEvent.focus(screen.getByRole("button", { name: "生成" }));
+  const field = screen.getByPlaceholderText("接着「不必回答」写…");
+  expect(screen.queryByLabelText("续写对象")).toBeNull();
+  fireEvent.focus(field);
+  expect(screen.getByLabelText("续写对象")).toHaveTextContent("基于「不必回答，也能靠近」");
+  fireEvent.click(screen.getByRole("button", { name: "写新想法" }));
+  expect(onResetTarget).toHaveBeenCalledOnce();
+});
+
 it("distinguishes a continuation from a new thought, and freezes its target while pending", () => {
   const onResetTarget = vi.fn();
   const props = { target: { nodeId: "seed-a", label: "身体识路", kind: "assistant" as const, displayRole: "node" as const },

@@ -4467,8 +4467,6 @@
   .appNavigation { left: calc(12px + var(--safe-left)); right: calc(12px + var(--safe-right)); gap: 4px; }
 }
 
-/* Keep the caption geometry for a single hover/focus reveal and for dragging.
-   The full reading surface and all accessible names are independent of this setting. */
 .quietMarker { display: none; }
 .shell[data-stage-text="quiet"]:not([data-reading]) .quietMarker {
   display: block;
@@ -4477,29 +4475,39 @@
   text-overflow: ellipsis;
   line-height: 1.5;
 }
-.shell[data-stage-text="quiet"]:not([data-reading]) .stageNode:not(:focus-visible) :is(.stageNodeInner, .seedLabelLeader) {
-  visibility: hidden;
+/* The nearest seeds keep their names. Distant labels return when targeted. */
+.shell[data-stage-text="quiet"]:not([data-reading]) .stageNode:is([data-ordinary-tier="distant"], [data-synthesis-tier="distant"]):not(:focus-visible, :hover, [data-seed-press]) :is(.stageNodeInner, .seedLabelLeader) {
+  display: none;
 }
-@media (hover: hover) and (pointer: fine) {
-  .shell[data-stage-text="quiet"]:not([data-reading]) .stageNode:not(:focus-visible):hover :is(.stageNodeInner, .seedLabelLeader) {
-    visibility: var(--stage-owned-caption-visibility, visible);
+.shell[data-stage-text="quiet"]:not([data-reading]) .stageNode:is(:focus-visible, :hover, [data-seed-press]) .stageNodeInner {
+  display: flex;
+}
+.stageNode[data-seed-press] .seedHitArea::after {
+  content: "";
+  position: absolute;
+  inset: -5px;
+  border: 1px solid color-mix(in srgb, var(--caption-ink) 48%, transparent);
+  border-radius: 50%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .stageNode[data-seed-press="waiting"] .seedHitArea::after {
+    animation: seedHold 450ms ease-out both;
+  }
+  @keyframes seedHold {
+    from { transform: scale(.88); opacity: .2; }
+    to { transform: scale(1); opacity: 1; }
   }
 }
-.shell[data-stage-text="quiet"] .stagePrimaryActions {
-  align-items: center;
-  justify-content: space-between;
-  column-gap: 12px;
+.stageNode[data-seed-press="ready"] .seedHitArea::after {
+  border-color: var(--caption-ink);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--caption-ink) 10%, transparent);
 }
-.shell[data-stage-text="quiet"] .stagePrimaryActions > span {
-  flex: 1 1 0;
-  max-width: 50%;
+.stageNode[data-seed-press="ready"] .stageNodeInner strong { display: none; }
+.stageNode[data-seed-press="ready"] .stageNodeInner::before {
+  content: "松开选极性";
+  font: 500 13px/1.5 var(--anicca-font-interface);
+  white-space: nowrap;
 }
-.shell[data-stage-text="quiet"] .stagePrimaryActions .seedPrimaryActions { gap: 4px; }
-.shell[data-stage-text="quiet"] .stagePrimaryActions .seedPrimaryActions button {
-  font-size: var(--type-note);
-  color: var(--muted);
-}
-.shell[data-stage-text="quiet"] .stagePrimaryActions .seedLensHint { flex-basis: 100%; }
 @media (max-height: 560px) {
   .seedReadingContent { top: calc(var(--dialogue-chrome-bottom, 60px) + 8px); }
   .stagePrimaryActions { bottom: calc(var(--dialogue-composer-height) + 64px + var(--safe-bottom)); }

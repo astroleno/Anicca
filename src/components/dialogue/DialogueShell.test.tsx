@@ -957,7 +957,7 @@ describe("DialogueShell", () => {
     const toggle = await screen.findByRole("button", { name: "舞台文字" });
     expect(toggle).toHaveAttribute("aria-pressed", "false");
     expect(screen.queryByTestId("dialogue-expansion-context")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "推演正反" })).toHaveTextContent(/^正反$/);
+    expect(screen.queryByTestId("dialogue-stage-primary-actions")).not.toBeInTheDocument();
     expect(screen.getByTestId(`dialogue-stage-node-${thesisId}`)).toHaveAccessibleName(/继续/);
     fireEvent.click(toggle);
     expect(toggle).toHaveAttribute("aria-pressed", "true");
@@ -979,6 +979,7 @@ describe("DialogueShell", () => {
     expect(screen.getByPlaceholderText("写下一个想法…")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "生成" })).toBeDisabled();
     expect(screen.queryByText("主决策")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "舞台文字" }));
     const actions = screen.getByTestId("dialogue-stage-primary-actions");
     expect(within(actions).getByRole("button", { name: "推演正反" })).toBeEnabled();
     expect(within(actions).getByRole("button", { name: "沿极性展开" })).toBeEnabled();
@@ -989,12 +990,24 @@ describe("DialogueShell", () => {
     expect(screen.getByRole("button", { name: "继续写" })).toBeEnabled();
   });
 
+  it("targets the chosen seed with the polarity shortcut even when another seed has focus", async () => {
+    const { rootUserId, thesisId } = seedPair();
+    useDialogueUiStore.setState({ focusedNodeId: rootUserId });
+    render(<DialogueShell />);
+    const seed = screen.getByTestId(`dialogue-stage-node-${thesisId}`);
+    fireEvent.keyDown(seed, { shiftKey: true, key: "F10" });
+    expect(await screen.findByText("从「继续」继续")).toBeInTheDocument();
+    expect(screen.getByTestId("dialogue-panel")).toHaveAttribute("data-mode", "polarity");
+    expect(useDialogueUiStore.getState().pending).toEqual({ branches: null, synthesis: null });
+  });
+
   it("opens polarity from the stage without first opening seed reading", async () => {
     const user = userEvent.setup();
     const { rootUserId } = seedPair();
     useDialogueUiStore.setState({ focusedNodeId: rootUserId });
     render(<DialogueShell />);
     expect(screen.queryByTestId("dialogue-panel")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "舞台文字" }));
     await user.click(within(screen.getByTestId("dialogue-stage-primary-actions")).getByRole("button", { name: "沿极性展开" }));
     expect(screen.getByTestId("dialogue-panel")).toHaveAttribute("data-mode", "polarity");
     await user.keyboard("{Escape}");

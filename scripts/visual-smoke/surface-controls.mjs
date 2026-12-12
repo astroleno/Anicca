@@ -100,7 +100,7 @@ export async function runSurfaceControls(browser, { baseUrl, outputDir, setActiv
             assert(result.reducedTimes.length > 0 && result.reducedTimes.every(time => time === 0),
               "Reduced-motion grain always receives a frozen shader clock, including redraws");
           }
-          release(); await page.getByTestId("dialogue-stage-primary-actions").waitFor();
+          release(); await page.locator('[data-metaball-role="thesis"][data-seed-concept]').first().waitFor();
           assert.deepEqual((await note("complete")).pending, []);
           const stageActions = page.getByTestId("dialogue-stage-primary-actions");
           const textSwitch = page.getByRole("button", { name: "舞台文字", exact: true });
@@ -113,6 +113,8 @@ export async function runSurfaceControls(browser, { baseUrl, outputDir, setActiv
           assert.equal(await textSwitch.getAttribute("aria-pressed"), "true");
           await textSwitch.click();
           await round.waitFor({ state: "hidden" });
+          assert.equal(await stageActions.count(), 0);
+          await textSwitch.click();
           assert.equal(await stageActions.getByRole("group", { name: "种子基本操作" }).getByRole("button").count(), 3);
           await stageActions.getByRole("button", { name: "沿极性展开", exact: true }).click();
           await page.getByRole("heading", { name: "沿极性展开" }).waitFor(); await note("direct-polarity");

@@ -10,6 +10,7 @@ import { findSynthesisGestureCandidate } from "@/features/dialectic/gestures";
 import { LIQUID_DWELL_MS } from "@/features/dialectic/liquidInteraction";
 import { useStageTouchNavigation } from "./useStageTouchNavigation";
 import { useCoarsePointer } from "./useCoarsePointer";
+import { seedTitle } from "@/features/dialectic/seedTitle";
 import { stageGestureHint } from "@/features/dialectic/platform";
 import { placeSeeds } from "@/features/dialectic/seedPlacement";
 import { DialogueStageNode, DialogueSynthesisAction } from "@/features/dialectic/viewModel";
@@ -46,7 +47,9 @@ type BubbleStageProps = {
   focusNodeId: string | null;
   onSelect: (nodeId: string) => void;
   onPrimaryAction?: (nodeId: string | null) => void;
-  onSelectionPending?(): void;
+  onSelectionPending?(pending: boolean): void;
+  quiet?: boolean;
+  onPolarity?: (nodeId: string) => void;
   convergenceEventId?: string | null;
   eventNodeId?: string | null;
   arrivals?: { sourceId: string; firstId: string; secondId: string } | null;
@@ -127,6 +130,7 @@ type ActiveStageGesture =
       startPan: StagePan;
     };
 
+const POLARITY_HOLD_MS = 450;
 const DEFAULT_STAGE_PAN: StagePan = { x: 0, y: 0 };
 const NODE_MIN_X_PERCENT = 12;
 const NODE_MAX_X_PERCENT = 88;
@@ -182,6 +186,8 @@ export function BubbleStage({
   onSelect,
   onPrimaryAction,
   onSelectionPending,
+  quiet = false,
+  onPolarity,
   convergenceEventId = null,
   eventNodeId = null,
   arrivals = null,
@@ -249,30 +255,64 @@ export function BubbleStage({
   const physicalContactRef = useRef<string | null>(null);
   const [synthesisArmed, setSynthesisArmed] = useState(false);
   const armRef = useRef<{ key: string; timer: number; ready: boolean } | null>(null);
-  const clickTimerRef = useRef<number | null>(null);
+  const pendingRead = useRef<{ id: string; timer: number; pointerType: string } | null>(null);
   const pointerTypeRef = useRef("mouse");
-  const actionsRef = useRef({ onProposeSynthesis, onInteractionStart, generationBusy, onSelect, onPrimaryAction });
-  actionsRef.current = { onProposeSynthesis, onInteractionStart, generationBusy, onSelect, onPrimaryAction };
+  const secondTap = useRef<string | null>(null);
+  const pressRef = useRef<{ element: HTMLButtonElement; timer: number } | null>(null);
+  const shortcutsEnabled = !readingOrbit && !deferredEncounterId && !suspended && !generationBusy;
+  const actions = { onProposeSynthesis, onInteractionStart, generationBusy, onSelect, onPrimaryAction,
+    onSelectionPending, onPolarity: shortcutsEnabled ? onPolarity : undefined };
+  const actionsRef = useRef(actions);
+  actionsRef.current = actions;
+  const cancelRead = useCallback(() => {
+    if (!pendingRead.current) return;
+    window.clearTimeout(pendingRead.current.timer);
+    pendingRead.current = null;
+    actionsRef.current.onSelectionPending?.(false);
+  }, []);
+  const cancelPress = useCallback(() => {
+    const press = pressRef.current;
+    if (!press) return;
+    window.clearTimeout(press.timer);
+    delete press.element.dataset.seedPress;
+    pressRef.current = null;
+  }, []);
   const resetArm = useCallback(() => {
     if (armRef.current) window.clearTimeout(armRef.current.timer);
     armRef.current = null;
     physicalContactRef.current = null;
     setSynthesisArmed(false);
   }, []);
-  useEffect(() => () => {
-    if (clickTimerRef.current !== null) window.clearTimeout(clickTimerRef.current);
-    if (armRef.current) window.clearTimeout(armRef.current.timer);
-  }, []);
   useEffect(() => {
-    const cancelRead = (event: PointerEvent) => {
-      if (!(event.target as HTMLElement)?.closest?.('[data-testid^="dialogue-stage-node-"]') && clickTimerRef.current !== null) {
-        window.clearTimeout(clickTimerRef.current);
-        clickTimerRef.current = null;
-      }
+    const cancelPending = () => {
+      cancelRead();
+      cancelPress();
+      secondTap.current = null;
     };
-    window.addEventListener("pointerdown", cancelRead);
-    return () => window.removeEventListener("pointerdown", cancelRead);
-  }, []);
+    const outside = (event: PointerEvent) => {
+      if (!(event.target as Element)?.closest?.('[data-metaball-surface]')) cancelPending();
+    };
+    const escape = (event: KeyboardEvent) => { if (event.key === "Escape") cancelPending(); };
+    window.addEventListener("pointerdown", outside);
+    window.addEventListener("blur", cancelPending);
+    window.addEventListener("keydown", escape);
+    document.addEventListener("visibilitychange", cancelPending);
+    return () => {
+      cancelPending();
+      if (armRef.current) window.clearTimeout(armRef.current.timer);
+      window.removeEventListener("pointerdown", outside);
+      window.removeEventListener("blur", cancelPending);
+      window.removeEventListener("keydown", escape);
+      document.removeEventListener("visibilitychange", cancelPending);
+    };
+  }, [cancelRead, cancelPress, layoutKey]);
+  useEffect(() => {
+    if (!shortcutsEnabled) {
+      cancelRead();
+      cancelPress();
+      secondTap.current = null;
+    }
+  }, [shortcutsEnabled, cancelRead, cancelPress]);
   const orbitRef = useRef<SeedOrbit>(DEFAULT_SEED_ORBIT);
   const zoomRef = useRef(1);
   const panRef = useRef<StagePan>(DEFAULT_STAGE_PAN);
@@ -287,6 +327,7 @@ export function BubbleStage({
     setControlsHost(shell?.querySelector<HTMLElement>('[data-stage-navigation-controls]') || shell || null);
   }, []);
   const didDragRef = useRef(false);
+  const [carryingSeed, setCarryingSeed] = useState(false);
   const suppressClickUntilRef = useRef(0);
   const suppressDragClickRef = useRef(false);
   const canPanStage = nodes.length > 0;
@@ -489,7 +530,7 @@ export function BubbleStage({
       ? current : next);
   }, []);
 
-  useEffect(measureLabels, [measureLabels, nodes, stageLayoutMode, sizingSynthesisStage, compactStage, compactOrdinary, ordinaryStage]);
+  useEffect(measureLabels, [measureLabels, nodes, quiet, stageLayoutMode, sizingSynthesisStage, compactStage, compactOrdinary, ordinaryStage]);
   useEffect(() => {
     const viewport = viewportRef.current;
     if (!viewport) return;
@@ -596,7 +637,8 @@ export function BubbleStage({
       setGesture(null);
       stopOrbitAnimation();
       suppressDragClickRef.current = true;
-      if (clickTimerRef.current !== null) window.clearTimeout(clickTimerRef.current);
+      cancelPress();
+      cancelRead();
       actionsRef.current.onInteractionStart?.();
     },
     onEnd: () => { suppressClickUntilRef.current = performance.now() + 180; suppressDragClickRef.current = true; }
@@ -651,6 +693,7 @@ export function BubbleStage({
     Object.keys(nodeRefs.current).forEach(clearNodeDragPreview);
     setGesture(null);
     resetView();
+    setCarryingSeed(false);
     didDragRef.current = false;
     suppressClickUntilRef.current = 0;
     suppressDragClickRef.current = false;
@@ -659,7 +702,6 @@ export function BubbleStage({
     setAttractionPartnerId(null);
     contactRef.current = null;
     resetArm();
-    if (clickTimerRef.current !== null) window.clearTimeout(clickTimerRef.current);
   }, [clearNodeDragPreview, layoutKey, resetArm, resetView]);
 
   useEffect(() => {
@@ -719,8 +761,10 @@ export function BubbleStage({
       if (gesture.kind === "node") {
         if (Math.abs(event.clientX - gesture.startClientX) > 4 || Math.abs(event.clientY - gesture.startClientY) > 4) {
           if (!didDragRef.current) {
+            setCarryingSeed(true);
             actionsRef.current.onInteractionStart?.();
-            if (clickTimerRef.current !== null) window.clearTimeout(clickTimerRef.current);
+            cancelPress();
+            cancelRead();
           }
           didDragRef.current = true;
         }
@@ -858,7 +902,11 @@ export function BubbleStage({
         setViewRotated(Math.abs(orbitRef.current.yaw) + Math.abs(orbitRef.current.pitch) + Math.abs(zoomRef.current - 1) + Math.abs(panRef.current.x) + Math.abs(panRef.current.y) > .001);
       }
 
-      if (didDragRef.current) {
+      setCarryingSeed(false);
+      const held = pressRef.current?.element.dataset.seedPress === "ready";
+      cancelPress();
+      if (didDragRef.current || held || cancelled) {
+        secondTap.current = null;
         suppressClickUntilRef.current = performance.now() + 180;
         suppressDragClickRef.current = true;
       }
@@ -879,6 +927,7 @@ export function BubbleStage({
       contactRef.current = null;
       resetArm();
       setGesture(null);
+      if (held && !cancelled && gesture.kind === "node") actionsRef.current.onPolarity?.(gesture.nodeId);
     };
 
     const handlePointerUp = (event: PointerEvent) => finishPointer(event, false);
@@ -938,6 +987,8 @@ export function BubbleStage({
     resolveSynthesisAction,
     getGestureGeometry,
     resetArm,
+    cancelPress,
+    cancelRead,
     positionedNodes,
     suspended
   ]);
@@ -973,12 +1024,22 @@ export function BubbleStage({
     if (suspended || gesture || touchNavigation.blocksSinglePointer()) return;
     suppressDragClickRef.current = false;
     pointerTypeRef.current = event.pointerType;
+    secondTap.current = event.pointerType === "touch" && pendingRead.current?.pointerType === "touch" &&
+      pendingRead.current.id === node.id ? node.id : null;
+    cancelRead();
     // Reading and the separated pair use point selection.
     if (readingOrbit || deferredEncounterId) return;
     if (event.button !== 0) {
       return;
     }
     stopOrbitAnimation();
+    if (shortcutsEnabled && onPolarity) {
+      const element = event.currentTarget;
+      element.dataset.seedPress = "waiting";
+      pressRef.current = { element, timer: window.setTimeout(() => {
+        element.dataset.seedPress = "ready";
+      }, POLARITY_HOLD_MS) };
+    }
     const frame = trackRef.current && readSpatialFrame(trackRef.current);
     // Collision avoidance is a temporary visual offset. Using it as the drag
     // plane would permanently move a copy away from its concept's real depth.
@@ -1006,21 +1067,34 @@ export function BubbleStage({
       suppressDragClickRef.current = false;
       return;
     }
-    if (performance.now() < suppressClickUntilRef.current) {
+    if (detail && performance.now() < suppressClickUntilRef.current) {
       return;
     }
 
-    if (clickTimerRef.current !== null) window.clearTimeout(clickTimerRef.current);
-    if (detail > 1) return;
+    cancelRead();
     const select = () => { actionsRef.current.onSelect(node.id); actionsRef.current.onPrimaryAction?.(node.id); };
     if (readingOrbit) {
       if (readingOrbit.places[node.id]?.role === "satellite") select();
       return;
     }
-    if (onSplit && detail > 0 && pointerTypeRef.current !== "touch") {
-      onSelectionPending?.();
-      clickTimerRef.current = window.setTimeout(select, 260);
-    } else select();
+    if (!onSplit || !shortcutsEnabled || !detail) {
+      select();
+      return;
+    }
+    const pointerType = pointerTypeRef.current;
+    // Some touch browsers report two single clicks, others send a trailing dblclick.
+    if (pointerType === "touch" && secondTap.current === node.id) {
+      secondTap.current = null;
+      onSplit(node.id);
+      return;
+    }
+    if (pointerType !== "touch" && detail > 1) return;
+    onSelectionPending?.(true);
+    pendingRead.current = { id: node.id, pointerType, timer: window.setTimeout(() => {
+      pendingRead.current = null;
+      actionsRef.current.onSelectionPending?.(false);
+      select();
+    }, pointerType === "touch" ? 235 : 260) };
   };
 
   const focusStageNode = positionedNodes.find(({ node }) => node.relation === "focus") || null;
@@ -1167,7 +1241,7 @@ export function BubbleStage({
             data-metaball-renderer={metaballRendererState}
           >
             {thinkingSpace && onAimThinking && nodes.length ? <StageField space={thinkingSpace} nodes={nodes}
-              carrying={gesture?.kind === "node"}
+              carrying={carryingSeed}
               hidden={viewRotated || Boolean(readingOrbit) || suspended || (metaballRendererState === "fallback" && !isJohari(thinkingSpace))}
               synthesisActive={synthesisActive || Boolean(synthesisResultId) || Boolean(deferredEncounterId)}
               onFocus={onAimThinking} /> : null}
@@ -1412,9 +1486,18 @@ export function BubbleStage({
                   onClick={(event) => handleNodeClick(node, event.detail)}
                   onTransitionEnd={synthesisSize && metaballRendererState === "fallback" ? measureLabels : undefined}
                   onDoubleClick={() => {
-                    if (clickTimerRef.current !== null) window.clearTimeout(clickTimerRef.current);
-                    if (readingOrbit || deferredEncounterId || pointerTypeRef.current === "touch" || generationBusy || performance.now() < suppressClickUntilRef.current) return;
+                    if (!shortcutsEnabled || pointerTypeRef.current === "touch" || performance.now() < suppressClickUntilRef.current) return;
+                    cancelRead();
                     onSplit?.(node.id);
+                  }}
+                  aria-keyshortcuts={shortcutsEnabled && onPolarity ? "Shift+F10" : undefined}
+                  onKeyDown={event => {
+                    if (event.key === "Enter" || event.key === " ") suppressDragClickRef.current = false;
+                    if (shortcutsEnabled && onPolarity && event.shiftKey && event.key === "F10") {
+                      event.preventDefault();
+                      cancelRead();
+                      onPolarity(node.id);
+                    }
                   }}
                   onPointerDown={(event) => handleNodePointerDown(event, node)}
                   onContextMenu={(event) => event.preventDefault()}
@@ -1435,8 +1518,8 @@ export function BubbleStage({
                   <span className={styles.stageNodeInner} data-seed-caption
                     data-polarity-caption={pole && !compactOrdinarySeed ? "true" : undefined}
                     data-source-caption={node.sourceRole === "source" && node.instanceNumber ? "true" : undefined}>
-                    <strong>{label}</strong>
-                    {!compactSynthesis && !compactOrdinarySeed && (node.sourceRole === "source" ? <small>来源{pole || node.branchType ? ` · ${pole || node.branchType}` : ""}</small>
+                    <strong>{quiet ? seedTitle(label) : label}</strong>
+                    {!quiet && !compactSynthesis && !compactOrdinarySeed && (node.sourceRole === "source" ? <small>来源{pole || node.branchType ? ` · ${pole || node.branchType}` : ""}</small>
                       : pole || node.branchType ? <small>{pole || node.branchType}</small> : null)}
                     {node.instanceNumber ? <em className={styles.seedInstanceMark}>分身 {node.instanceNumber}</em> : null}
                   </span>

@@ -147,7 +147,7 @@ export function WorkspaceBar({
         </div>
         <div className={styles.workspaceBarActions}>
           {stageText ? <button type="button" className={styles.workspaceBarGhostButton}
-            data-hint={stageText.shown ? "收起舞台文字" : "显示舞台文字"}
+            data-hint={stageText.shown ? "只看短标题" : "展开标题和操作"}
             aria-label="舞台文字" aria-pressed={stageText.shown} onClick={stageText.toggle}>
             <span aria-hidden="true" className={styles.textSwitch}>字</span>
           </button> : null}
