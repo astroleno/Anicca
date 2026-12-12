@@ -3,6 +3,7 @@
 import { useEffect, useRef, type RefObject } from "react";
 
 import styles from "./DialogueShell.module.css";
+import { formingTargets } from "./liquid/dynamics";
 import { LiquidMotion } from "./liquid/motion";
 import { LiquidDepthMotion } from "./liquid/depth";
 import { captionInk } from "./liquid/color";
@@ -59,6 +60,9 @@ function isMetaballRole(value: string | undefined): value is MetaballRole {
 
 function collectSurfaceElements(host: HTMLDivElement): HTMLElement[] {
   const selected: HTMLElement[] = [];
+  // Reserve a visible slot for the forming 合 even when the scene is crowded.
+  const middle = host.querySelector<HTMLElement>('[data-metaball-surface="pending-synthesis"]');
+  if (middle) selected.push(middle);
 
   for (const relation of METABALL_RELATIONS) {
     const matching = Array.from(
@@ -73,6 +77,7 @@ function collectSurfaceElements(host: HTMLDivElement): HTMLElement[] {
     });
 
     for (const element of matching) {
+      if (element === middle) continue;
       selected.push(element);
       if (selected.length === MAX_DIALOGUE_METABALLS) return selected;
     }
@@ -115,7 +120,8 @@ function readSurfaceRects(host: HTMLDivElement, offsets: Map<string, SurfaceProj
         ...(element.dataset.seedAttention !== undefined && Number.isFinite(Number(element.dataset.seedAttention))
           ? { attention: Math.max(0, Math.min(1, Number(element.dataset.seedAttention))) } : {}),
         ...(element.dataset.seedHueShift !== undefined && Number.isFinite(Number(element.dataset.seedHueShift)) && Number.isFinite(Number(element.dataset.seedPolarityStrength))
-          ? { polarity: { hueShift: Number(element.dataset.seedHueShift), strength: Number(element.dataset.seedPolarityStrength) } } : {}),
+          ? { polarity: { hueShift: Number(element.dataset.seedHueShift), strength: Number(element.dataset.seedPolarityStrength),
+            windowTone: Math.max(-1, Math.min(1, Number(element.dataset.seedWindowTone) || 0)) } } : {}),
         ...(element.dataset.spaceDepth !== undefined && Number.isFinite(Number(element.dataset.spaceDepth)) ? { spaceDepth: Number(element.dataset.spaceDepth) } : {}),
         left: rect.left + rect.width / 2 - offset.x - width / 2,
         top: rect.top + rect.height / 2 - offset.y - height / 2,
@@ -187,6 +193,7 @@ export function DialogueMetaballLayer({ hostRef, onStateChange, rendererMode = "
     let motionActive = false;
     let depthActive = false;
     let fitActive = false;
+    let motionTargets = cachedNodes;
     let renderedNodes = cachedNodes;
     let framingSource: typeof cachedNodes | null = null;
     let framingNodes = cachedNodes;
@@ -303,6 +310,7 @@ export function DialogueMetaballLayer({ hostRef, onStateChange, rendererMode = "
           trackRect = host.getBoundingClientRect();
           surfaces = collectSurfaceElements(host);
           cachedNodes = projectMetaballSurfaces(hostRect, readSurfaceRects(host, motionOffsets));
+          motionTargets = formingTargets(cachedNodes, hostRect.width / Math.max(hostRect.height, 1));
           for (const element of surfaces) measuredInputs.set(element, inputStyle(element));
           const channels = getComputedStyle(host).getPropertyValue("--stage-ground-rgb").split(",").map(Number);
           ground = channels.length === 3 && channels.every(Number.isFinite) ? channels as [number,number,number]
@@ -333,7 +341,7 @@ export function DialogueMetaballLayer({ hostRef, onStateChange, rendererMode = "
           labelsDirty = false;
         }
         if (motionActive) {
-          const result = motion.step(cachedNodes, sceneTime, prefersReducedMotion || deferred, host.dataset.spaceNavigating === "true" || deferred ? null : pressedId,
+          const result = motion.step(deferred ? cachedNodes : motionTargets, sceneTime, prefersReducedMotion || deferred, host.dataset.spaceNavigating === "true" || deferred ? null : pressedId,
             pointerDown && !deferred ? host.dataset.liquidPartner || null : null,12/hostRect.height);
           renderedNodes = result.nodes;
           motionActive = result.moving;
@@ -388,6 +396,9 @@ export function DialogueMetaballLayer({ hostRef, onStateChange, rendererMode = "
             // Keep the logical box stable. Resizing it on every orbit frame
             // forces layout and Chromium's synthetic hover update before rAF.
             // The caption counter-scales so its text and spacing stay in pixels.
+            if (id === "pending-synthesis") {
+              element.style.setProperty("--forming-mark-scale", String(1 / Math.max(.5, offset.scale)));
+            }
             const scale = String(offset.scale);
             const transform = `translate(calc(-50% + var(--stage-node-drag-x, 0px)), calc(-50% + var(--stage-node-drag-y, 0px))) scale(${scale})`;
             if (element.style.translate !== translate) element.style.translate = translate;
@@ -521,7 +532,7 @@ export function DialogueMetaballLayer({ hostRef, onStateChange, rendererMode = "
         renderer.resize(hostRect.width, hostRect.height, Math.min(window.devicePixelRatio || 1, cap) * qualityScale);
         renderer.render(displayNodes, prefersReducedMotion ? 0 : sceneTime / 1000,
           { draggedId: manipulatingSeed ? pressedId : null, partnerId: manipulatingSeed ? host.dataset.liquidPartner || null : null,
-            separated: deferred, atmosphere: host.dataset.atmosphere === "true", dark: host.dataset.theme === "dark", ground, orbit });
+            armed: host.dataset.liquidArmed === "true", quiet: reading, separated: deferred, atmosphere: host.dataset.atmosphere === "true", dark: host.dataset.theme === "dark", ground, orbit });
         // Tiny, throttled GPU batches adapt ink without blocking a gesture.
         if (!atmosphere) {
           // With the field hidden, captions sit on the known paper/dark ground.
@@ -651,7 +662,7 @@ export function DialogueMetaballLayer({ hostRef, onStateChange, rendererMode = "
       invalidate();
     });
     mutationObserver.observe(host, { subtree: true, childList: true, characterData: true, attributes: true,
-      attributeFilter: ["style", "class", "data-reading-orbit", "data-reading-role", "data-deferred-encounter", "data-compact-stage", "data-compact-synthesis", "data-synthesis-tier", "data-source-role", "data-space-paused", "data-label-inset-top", "data-label-inset-bottom", "data-metaball-role", "data-metaball-relation", "data-liquid-origins", "data-liquid-color-key", "data-liquid-pending", "data-atmosphere", "data-theme", "data-liquid-partner", "data-liquid-contact", "data-label-handoff", "data-space-yaw", "data-space-pitch", "data-space-zoom", "data-space-navigating", "data-space-depth", "data-seed-generation", "data-seed-semantic-color", "data-seed-hue-shift", "data-seed-polarity-strength", "data-seed-attention"] });
+      attributeFilter: ["style", "class", "data-reading-orbit", "data-reading-role", "data-deferred-encounter", "data-compact-stage", "data-compact-synthesis", "data-synthesis-tier", "data-source-role", "data-space-paused", "data-label-inset-top", "data-label-inset-bottom", "data-metaball-role", "data-metaball-relation", "data-liquid-origins", "data-liquid-color-key", "data-liquid-pending", "data-atmosphere", "data-theme", "data-liquid-partner", "data-liquid-contact", "data-liquid-armed", "data-label-handoff", "data-space-yaw", "data-space-pitch", "data-space-zoom", "data-space-navigating", "data-space-depth", "data-seed-generation", "data-seed-semantic-color", "data-seed-hue-shift", "data-seed-window-tone", "data-seed-polarity-strength", "data-seed-attention"] });
     if (shell) mutationObserver.observe(shell, { attributeFilter: ["data-reading"] });
     const resizeObserver = typeof ResizeObserver !== "undefined" ? new ResizeObserver(remeasure) : null;
     resizeObserver?.observe(host);

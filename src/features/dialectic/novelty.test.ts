@@ -1,5 +1,14 @@
 import { BranchGraphStore } from "@/store/branchGraph";
-import { buildComparisonSeeds, readComparisonSeeds, validateNovelty } from "./novelty";
+import { buildComparisonSeeds, readComparisonSeeds, synthesisNovelty, validateNovelty } from "./novelty";
+
+it("recognizes a verbatim return even when the reviewer declares a new discovery", () => {
+  const text = "我们记得的是同一段等待。".repeat(21);
+  const sources = [{ id: "old", label: "等候", text }];
+  const checked = synthesisNovelty({ status: "new" }, text, sources);
+  expect(checked).toMatchObject({ status: "revisit", sourceId: "old" });
+  expect(validateNovelty(checked, text, sources)).toEqual(checked);
+  expect(synthesisNovelty({ status: "new" }, text + "后来有了另一种读法。", sources)).toEqual({ status: "new" });
+});
 
 it("compares earlier companion branches as well as direct ancestors within a fixed budget", () => {
   const store = new BranchGraphStore(), root = store.createUserNode("写作怎样收束？");

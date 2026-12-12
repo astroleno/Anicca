@@ -319,12 +319,43 @@ describe("DialogueShell", () => {
     expect(screen.queryByRole("button", { name: "关闭提示" })).not.toBeInTheDocument();
   });
 
+  it("writes a local annotation and returns to the selected occurrence without calling the model", async () => {
+    const quote = "那一刻很安静。";
+    const text = quote + "后来又听了一遍。" + quote;
+    const root = branchGraphStore.createUserNode(text);
+    const note = "这一次我先听见了水声。";
+    useDialogueUiStore.setState({ focusedNodeId: root }); seedActiveWorkspaceFromCurrentGraph();
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    render(<DialogueShell />);
+    fireEvent.click(screen.getByTestId(`dialogue-stage-node-${root}`));
+    fireEvent.click(await screen.findByRole("button", { name: "选句追问或批注" }));
+    fireEvent.click(screen.getAllByRole("button", { name: quote })[1]);
+    fireEvent.click(screen.getByRole("button", { name: "写批注" }));
+    const input = screen.getByRole("textbox", { name: "输入" });
+    expect(input).toHaveValue("");
+    fireEvent.change(input, { target: { value: note } });
+    fireEvent.click(screen.getByRole("button", { name: "保存批注" }));
+    const graph = branchGraphStore.getGraph();
+    const id = graph.nodes[root].children[0];
+    expect(graph.nodes[id]).toMatchObject({ kind: "user", text: note, parents: [root],
+      meta: { annotation: { quote, sourceNodeId: root, quoteStart: text.lastIndexOf(quote) } } });
+    expect(Object.keys(graph.nodes)).toHaveLength(2);
+    fireEvent.click(await screen.findByRole("button", { name: "回到原句" }));
+    await waitFor(() => expect(document.querySelector("[data-inquiry-return-offset]")).toHaveAttribute(
+      "data-inquiry-return-offset", String(text.lastIndexOf(quote))));
+    fireEvent.click(screen.getByText("我的批注 · 1"));
+    fireEvent.click(within(screen.getByText("我的批注 · 1").closest("details")!).getByRole("button", { name: /这一次我先听见了水声/ }));
+    expect(await screen.findByRole("button", { name: "回到原句" })).toBeVisible();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it("keeps a quoted question in the reading flow and preserves it when returning to the same seed", async () => {
     const root = branchGraphStore.createUserNode("先缩小投入。仍然保留值得验证的问题。");
     useDialogueUiStore.setState({ focusedNodeId: root }); seedActiveWorkspaceFromCurrentGraph();
     render(<DialogueShell />);
     fireEvent.click(screen.getByTestId(`dialogue-stage-node-${root}`));
-    fireEvent.click(await screen.findByRole("button", { name: "选一句追问" }));
+    fireEvent.click(await screen.findByRole("button", { name: "选句追问或批注" }));
     fireEvent.click(screen.getByRole("button", { name: "先缩小投入。" }));
     expect(screen.queryByRole("button", { name: "推演正反" })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "追问前提" }));
@@ -351,8 +382,8 @@ describe("DialogueShell", () => {
     useDialogueUiStore.setState({ focusedNodeId: root }); seedActiveWorkspaceFromCurrentGraph();
     render(<DialogueShell />);
     fireEvent.click(screen.getByTestId(`dialogue-stage-node-${root}`));
-    fireEvent.click(await screen.findByRole("button", { name: "选一句追问" }));
-    fireEvent.click(within(screen.getByLabelText("选择要追问的原句")).getByRole("button"));
+    fireEvent.click(await screen.findByRole("button", { name: "选句追问或批注" }));
+    fireEvent.click(within(screen.getByLabelText("选择要追问或批注的原句")).getByRole("button"));
     fireEvent.click(screen.getByRole("button", { name: "追问前提" }));
     const field = screen.getByRole("textbox", { name: "输入" });
     await waitFor(() => expect(field).toHaveFocus());
@@ -369,7 +400,7 @@ describe("DialogueShell", () => {
     const pending = createDeferred<Response>(); const fetchMock = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>(() => pending.promise); vi.stubGlobal("fetch", fetchMock);
     const rendered = render(<DialogueShell />);
     fireEvent.click(screen.getByTestId(`dialogue-stage-node-${root}`));
-    fireEvent.click(await screen.findByRole("button", { name: "选一句追问" }));
+    fireEvent.click(await screen.findByRole("button", { name: "选句追问或批注" }));
     fireEvent.click(screen.getByRole("button", { name: "自由探索可以持续。" }));
     fireEvent.click(screen.getByRole("button", { name: "追问前提" }));
     fireEvent.change(screen.getByRole("textbox", { name: "输入" }), { target: { value: "什么条件让探索能持续？" } });
@@ -400,7 +431,7 @@ describe("DialogueShell", () => {
     useDialogueUiStore.setState({ focusedNodeId: root }); seedActiveWorkspaceFromCurrentGraph();
     const pending = createDeferred<Response>(), fetchMock = vi.fn(() => pending.promise); vi.stubGlobal("fetch", fetchMock);
     render(<DialogueShell />); fireEvent.click(screen.getByTestId(`dialogue-stage-node-${root}`));
-    fireEvent.click(await screen.findByRole("button", { name: "选一句追问" }));
+    fireEvent.click(await screen.findByRole("button", { name: "选句追问或批注" }));
     fireEvent.click(screen.getByRole("button", { name: "自由探索可以持续。" }));
     fireEvent.click(screen.getByRole("button", { name: "追问前提" }));
     await waitFor(() => expect(screen.getByRole("textbox", { name: "输入" })).toHaveFocus());
@@ -481,7 +512,7 @@ describe("DialogueShell", () => {
     seedActiveWorkspaceFromCurrentGraph();
     render(<DialogueShell />);
     fireEvent.click(screen.getByTestId(`dialogue-stage-node-${sourceNodeId}`));
-    fireEvent.click(await screen.findByRole("button", { name: "选一句追问" }));
+    fireEvent.click(await screen.findByRole("button", { name: "选句追问或批注" }));
     const panel = screen.getByTestId("dialogue-panel");
     expect(within(panel).getByRole("button", { name: "字" })).toBeDisabled();
     expect(within(panel).getByRole("button", { name: "另一个完整句子。" })).toBeEnabled();
@@ -501,7 +532,7 @@ describe("DialogueShell", () => {
     seedActiveWorkspaceFromCurrentGraph();
     render(<DialogueShell />);
     fireEvent.click(screen.getByTestId(`dialogue-stage-node-${sourceNodeId}`));
-    fireEvent.click(await screen.findByRole("button", { name: "选一句追问" }));
+    fireEvent.click(await screen.findByRole("button", { name: "选句追问或批注" }));
     const passage = screen.getByTestId("dialogue-panel").querySelector<HTMLElement>("[data-seed-passage]")!;
     fireEvent.click(within(passage).getAllByRole("button", { name: quote })[0]);
     fireEvent.click(screen.getByRole("button", { name: "追问前提" }));
@@ -523,8 +554,8 @@ describe("DialogueShell", () => {
     useDialogueUiStore.setState({ focusedNodeId: root }); seedActiveWorkspaceFromCurrentGraph();
     const pending = createDeferred<Response>(), fetchMock = vi.fn(() => pending.promise); vi.stubGlobal("fetch", fetchMock);
     render(<DialogueShell />); fireEvent.click(screen.getByTestId(`dialogue-stage-node-${root}`));
-    fireEvent.click(await screen.findByRole("button", { name: "选一句追问" }));
-    fireEvent.click(within(screen.getByLabelText("选择要追问的原句")).getByRole("button"));
+    fireEvent.click(await screen.findByRole("button", { name: "选句追问或批注" }));
+    fireEvent.click(within(screen.getByLabelText("选择要追问或批注的原句")).getByRole("button"));
     fireEvent.click(screen.getByRole("button", { name: "追问前提" }));
     await waitFor(() => expect(screen.getByRole("textbox", { name: "输入" })).toHaveFocus());
     fireEvent.click(screen.getByRole("button", { name: "追问" }));
@@ -539,8 +570,8 @@ describe("DialogueShell", () => {
     useDialogueUiStore.setState({ focusedNodeId: root }); seedActiveWorkspaceFromCurrentGraph();
     const pending = createDeferred<Response>(), fetchMock = vi.fn(() => pending.promise); vi.stubGlobal("fetch", fetchMock);
     const view = render(<DialogueShell />); fireEvent.click(screen.getByTestId(`dialogue-stage-node-${root}`));
-    fireEvent.click(await screen.findByRole("button", { name: "选一句追问" }));
-    fireEvent.click(within(screen.getByLabelText("选择要追问的原句")).getByRole("button"));
+    fireEvent.click(await screen.findByRole("button", { name: "选句追问或批注" }));
+    fireEvent.click(within(screen.getByLabelText("选择要追问或批注的原句")).getByRole("button"));
     fireEvent.click(screen.getByRole("button", { name: "追问前提" }));
     fireEvent.click(screen.getByRole("button", { name: "追问" }));
     const request = readFetchBody(fetchMock, 0);
@@ -565,8 +596,8 @@ describe("DialogueShell", () => {
     useDialogueUiStore.setState({ focusedNodeId: root }); seedActiveWorkspaceFromCurrentGraph();
     const pending = createDeferred<Response>(), fetchMock = vi.fn(() => pending.promise); vi.stubGlobal("fetch", fetchMock);
     render(<DialogueShell />); fireEvent.click(screen.getByTestId(`dialogue-stage-node-${root}`));
-    fireEvent.click(await screen.findByRole("button", { name: "选一句追问" }));
-    fireEvent.click(within(screen.getByLabelText("选择要追问的原句")).getByRole("button"));
+    fireEvent.click(await screen.findByRole("button", { name: "选句追问或批注" }));
+    fireEvent.click(within(screen.getByLabelText("选择要追问或批注的原句")).getByRole("button"));
     fireEvent.click(screen.getByRole("button", { name: "追问前提" })); fireEvent.click(screen.getByRole("button", { name: "追问" }));
     const request = readFetchBody(fetchMock, 0);
     pending.resolve(new Response(JSON.stringify({ requestId: request.requestId, inquiry: { text: "前提可以继续讨论。", label: "继续澄清", summary: "核实条件" } }), { status: 200 }));
@@ -578,7 +609,7 @@ describe("DialogueShell", () => {
     const root = branchGraphStore.createUserNode("这条前提值得继续追问。"); useDialogueUiStore.setState({ focusedNodeId: root }); seedActiveWorkspaceFromCurrentGraph();
     const pending = createDeferred<Response>(), fetchMock = vi.fn(() => pending.promise); vi.stubGlobal("fetch", fetchMock);
     render(<DialogueShell />); fireEvent.click(screen.getByTestId(`dialogue-stage-node-${root}`));
-    fireEvent.click(await screen.findByRole("button", { name: "选一句追问" })); fireEvent.click(within(screen.getByLabelText("选择要追问的原句")).getByRole("button", { name: "这条前提值得继续追问。" }));
+    fireEvent.click(await screen.findByRole("button", { name: "选句追问或批注" })); fireEvent.click(within(screen.getByLabelText("选择要追问或批注的原句")).getByRole("button", { name: "这条前提值得继续追问。" }));
     fireEvent.click(screen.getByRole("button", { name: "找反例" })); fireEvent.click(screen.getByRole("button", { name: "追问" }));
     const body = readFetchBody(fetchMock, 0); fireEvent.click(screen.getByRole("button", { name: "取消" }));
     pending.resolve(new Response(JSON.stringify({ requestId: body.requestId, inquiry: { text: "迟到回答", summary: "迟到", label: "迟到", change: "这是已经被取消的追问结果。" } }), { status: 200 }));
@@ -591,8 +622,8 @@ describe("DialogueShell", () => {
     const { thesisId, antithesisId } = seedPair(); seedActiveWorkspaceFromCurrentGraph();
     render(<DialogueShell />);
     fireEvent.click(screen.getByTestId(`dialogue-stage-node-${thesisId}`));
-    fireEvent.click(await screen.findByRole("button", { name: "选一句追问" }));
-    fireEvent.click(within(screen.getByLabelText("选择要追问的原句")).getByRole("button"));
+    fireEvent.click(await screen.findByRole("button", { name: "选句追问或批注" }));
+    fireEvent.click(within(screen.getByLabelText("选择要追问或批注的原句")).getByRole("button"));
     fireEvent.click(screen.getByRole("button", { name: "追问前提" }));
     fireEvent.change(screen.getByRole("textbox", { name: "输入" }), { target: { value: "这个判断依赖什么条件？" } });
     fireEvent.click(screen.getByRole("button", { name: "演化全景" }));
@@ -671,8 +702,8 @@ describe("DialogueShell", () => {
     const { thesisId } = seedPair(); seedActiveWorkspaceFromCurrentGraph();
     const user = userEvent.setup(); render(<DialogueShell />);
     await user.click(screen.getByTestId(`dialogue-stage-node-${thesisId}`));
-    await user.click(await screen.findByRole("button", { name: "选一句追问" }));
-    await user.click(within(screen.getByLabelText("选择要追问的原句")).getByRole("button"));
+    await user.click(await screen.findByRole("button", { name: "选句追问或批注" }));
+    await user.click(within(screen.getByLabelText("选择要追问或批注的原句")).getByRole("button"));
     const reading = screen.getByTestId("dialogue-panel"); reading.scrollTop = 120;
     const trigger = screen.getByRole("button", { name: "演化全景" });
     await user.click(trigger);
@@ -1068,6 +1099,23 @@ describe("DialogueShell", () => {
     expect(input).toHaveValue("下一颗想法 B");
     expect(input).toHaveFocus();
     expect(document.getElementById("dialogue-reading-drawer")).toBeNull();
+  });
+
+  it("keeps the draft usable offline when the provider has no remaining credit", async () => {
+    const fetchMock = vi.fn().mockResolvedValueOnce(new Response(JSON.stringify({
+      error: "branches_failed", details: "provider_balance_exhausted"
+    }), { status: 503 }));
+    vi.stubGlobal("fetch", fetchMock);
+    render(<DialogueShell />);
+    const input = screen.getByRole("textbox", { name: "输入" });
+    const thought = "再想一想那天回家的路";
+    fireEvent.change(input, { target: { value: thought } });
+    fireEvent.click(screen.getByRole("button", { name: "生成" }));
+    expect(await screen.findByText("生成服务额度已用完")).toBeVisible();
+    expect(input).toHaveValue(thought);
+    fireEvent.click(screen.getByRole("button", { name: "先记下" }));
+    await waitFor(() => expect(Object.values(branchGraphStore.getGraph().nodes).map(node => node.text)).toEqual([thought]));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it("retains the original retry after editing a failed request and preserves the newer draft on success", async () => {

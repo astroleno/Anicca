@@ -1,10 +1,14 @@
 # Anicca public deployment
 
-Both `https://aitoshuu.me/Anicca` and `https://tongye.me/Anicca` use the same
-application on Tencent Lighthouse (`122.51.59.89`). The existing public ingress
-(`47.103.120.24`) terminates HTTPS and proxies each domain's `/Anicca` paths to
-that source. Each browser keeps its requested domain. Workspace data continues
-to use local storage, independently for each origin.
+The canonical public entry is [aitoshuu.art/Anicca](https://aitoshuu.art/Anicca).
+The existing ingress redirects the two legacy **entry** URLs on `aitoshuu.me`
+and `tongye.me` to that address with HTTP 308. Each of the three domains
+still serves `/Anicca/dialogue` directly. These direct paths preserve access
+to browser workspaces saved on that origin. Never forward local data in a link.
+
+The active application runs on Tencent Lighthouse (`122.51.59.89`).
+For application updates, replace only the release behind `anicca.service`.
+Leave the existing ingress, redirects, certificates and environment file intact.
 
 ## Build and runtime
 
@@ -40,7 +44,11 @@ It binds only `127.0.0.1:3250`. The release's `.next/cache` directory must exist
 and be writable by that user; the other release files remain read-only to the
 service. The standalone build uses the default `.next` directory in production.
 
-## Reverse proxy
+## Original reverse proxy setup (historical)
+
+These instructions document the original two-domain installation. The
+current ingress also handles the canonical domain and the legacy redirects.
+Do not reinstall these snippets during a routine release.
 
 On Tencent, install `nginx/anicca-origin.conf` as
 `/www/server/panel/vhost/nginx/anicca-origin.conf` and
@@ -64,8 +72,9 @@ work, enable the application service for boot.
 
 ## Verification and rollback
 
-Verify both public entries keep their hostname and `/Anicca` path, including a
-hard refresh. Check prefixed scripts, styles, lazy TSL chunks and API requests.
+Verify the canonical entry with a hard refresh. Check both legacy entry redirects
+and all three direct dialogue URLs against the new build ID. Confirm each
+direct dialogue URL keeps its hostname, including after a refresh. Check prefixed scripts, styles, lazy TSL chunks and API requests.
 Exercise desktop and mobile reading, quoted inquiry, polarity, dragging,
 synthesis, refresh, and continuing from the synthesized idea. Preserve desktop
 TSL auto, mobile original, manual renderer selection and automatic fallback.
@@ -99,10 +108,10 @@ suite includes these renderer checks as well.
 The app-experience scenario also runs in production visual CI. It checks the
 680/681 and 980/981 layout boundaries, tablet and landscape input hit areas
 before filling, draft refresh, and one-layer Escape behavior from the menu,
-polarity heading, return button and radio controls. To run it against both entries:
+polarity heading, return button and radio controls. To run it against the canonical entry:
 
 ```sh
-ANICCA_QA_URLS=https://aitoshuu.me/Anicca,https://tongye.me/Anicca node scripts/visual-smoke/app-experience.mjs
+ANICCA_QA_URLS=https://aitoshuu.art/Anicca node scripts/visual-smoke/app-experience.mjs
 ```
 
 This scenario uses isolated synthetic workspaces and does not call model APIs.
@@ -113,7 +122,7 @@ draft preservation, the persistent return action at small sizes, refresh, and
 rename ownership when creating or switching workspaces:
 
 ```sh
-ANICCA_QA_URLS=https://aitoshuu.me/Anicca,https://tongye.me/Anicca node scripts/visual-smoke/reading-continuity.mjs
+ANICCA_QA_URLS=https://aitoshuu.art/Anicca node scripts/visual-smoke/reading-continuity.mjs
 ```
 
 Surface checks cover the line input, shared primary operations, navigation
@@ -122,7 +131,7 @@ grain under reduced motion. A temporary renderer harness checks 108 fusion,
 occlusion and separation frames using the actual original and TSL modules:
 
 ```sh
-ANICCA_QA_URLS=https://aitoshuu.me/Anicca,https://tongye.me/Anicca node scripts/visual-smoke/surface-controls.mjs
+ANICCA_QA_URLS=https://aitoshuu.art/Anicca node scripts/visual-smoke/surface-controls.mjs
 ```
 
 The harness uses the already installed Vite and Sharp dependencies; it adds no
@@ -132,4 +141,8 @@ Visual CI partitions the viewport and interaction checks into six
 groups, with at most two running concurrently. Every viewport and scenario is
 retained, with the existing 30-minute smoke deadline and per-group evidence.
 
-Deployment evidence: [2026-10-28 verification](../docs/reviews/2026-10-28-public-deployment.md).
+For a controlled cross-window reading, run
+`ANICCA_QA_URL=https://aitoshuu.art/Anicca node scripts/visual-smoke/johari.mjs`.
+It uses synthetic workspaces and intercepts the generation calls.
+
+Original deployment evidence: [2026-10-28 verification](../docs/reviews/2026-10-28-public-deployment.md).

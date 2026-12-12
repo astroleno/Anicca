@@ -5,7 +5,7 @@ import { DIALECTIC_INPUT_MAX_LENGTH } from "@/features/dialectic/api";
 import type { DialogueErrorState } from "@/features/dialectic/store";
 import type { DialogueComposerTarget } from "@/features/dialectic/viewModel";
 import styles from "./DialogueShell.module.css";
-import { inquiryLabel, type InquiryTarget } from "@/features/dialectic/inquiry";
+import { inquiryLabel, type PassageTarget } from "@/features/dialectic/inquiry";
 
 type Props = {
   target: DialogueComposerTarget;
@@ -15,7 +15,7 @@ type Props = {
   pendingAction: string | null;
   pendingMessage?: string;
   connectionTarget?: string;
-  inquiryTarget?: InquiryTarget;
+  inquiryTarget?: PassageTarget;
   inline?: boolean;
   draftSaveError?: boolean;
   onRemember?(): void;
@@ -40,6 +40,7 @@ export function DialogueComposer({
   rootRef, textareaRef, onChange, onSubmit, onCancel, onRetry, onResetTarget, onFocus, onEscape
 }: Props) {
   const [elapsed, setElapsed] = useState(0);
+  const annotating = inquiryTarget?.intent === "note";
   const fieldRef = useRef<HTMLTextAreaElement | null>(null);
   const attachField = useCallback((field: HTMLTextAreaElement | null) => {
     fieldRef.current = field;
@@ -92,15 +93,16 @@ export function DialogueComposer({
             {inquiryTarget ? inline ? inquiryLabel(inquiryTarget.intent) : `${inquiryLabel(inquiryTarget.intent)} · ${target.label}` : connectionTarget ? `补充联系：${connectionTarget}` : perspectiveLabel ? `从「${perspectiveLabel}」看${target.nodeId ? ` · ${target.label}` : ""}`
               : pendingAction === "synthesis" ? `本次合成：${target.label}` : target.nodeId ? `${pendingAction ? "本次" : ""}基于「${target.label}」` : "独立的新想法"}
           </span>
-          {!inline && (connectionTarget || target.nodeId) ? <button type="button" disabled={disabled} onClick={onResetTarget}>写新想法</button> : null}
+          {annotating ? <button type="button" disabled={disabled} onClick={onResetTarget}>取消批注</button>
+            : !inline && (connectionTarget || target.nodeId) ? <button type="button" disabled={disabled} onClick={onResetTarget}>写新想法</button> : null}
         </div>
       ) : null}
-      {inquiryTarget && !inline ? <blockquote className={styles.composerQuote} aria-label="本次追问的原句">{inquiryTarget.quote}</blockquote> : null}
+      {inquiryTarget && !inline ? <blockquote className={styles.composerQuote} aria-label={annotating ? "批注的原句" : "本次追问的原句"}>{inquiryTarget.quote}</blockquote> : null}
       <label className={styles.composerField}>
         <span className={styles.composerLabel}>输入</span>
         <textarea id="dialogue-input" ref={attachField} aria-label="输入" rows={1} value={value}
           maxLength={DIALECTIC_INPUT_MAX_LENGTH}
-          placeholder={pendingAction ? "等待时，也可以继续写…" : inquiryTarget ? "围绕这句话，你想追问什么？" : connectionTarget ? "你想让它们怎样相遇？" : target.nodeId ? "补充你的想法…" : "写下一个想法…"}
+          placeholder={pendingAction ? "等待时，也可以继续写…" : annotating ? "写下你对这句话的看法…" : inquiryTarget ? "围绕这句话，你想追问什么？" : connectionTarget ? "你想让它们怎样相遇？" : target.nodeId ? "补充你的想法…" : "写下一个想法…"}
           onChange={(event) => onChange(event.target.value)}
           onFocus={onFocus}
           onKeyDown={(event) => {
@@ -121,7 +123,7 @@ export function DialogueComposer({
           <button type="button" className={styles.secondaryButton} onClick={onCancel}>取消</button>
         ) : null}
         <button type="submit" className={styles.primaryButton} disabled={disabled || !value.trim()}>
-          {pendingAction === "branches" ? "生成中…" : pendingAction === "synthesis" ? "合成中…" : inquiryTarget ? "追问" : connectionTarget ? "再试一次" : "生成"}
+          {pendingAction === "branches" ? "生成中…" : pendingAction === "synthesis" ? "合成中…" : annotating ? "保存批注" : inquiryTarget ? "追问" : connectionTarget ? "再试一次" : "生成"}
         </button>
       </div>
       {draftSaveError ? <p className={styles.draftSaveError} role="status">草稿暂时未能保存，请先保留这段文字。</p> : null}

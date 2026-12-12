@@ -35,6 +35,7 @@ import { DialogueComposer } from "@/components/dialogue/DialogueComposer";
 import { PerspectiveControls } from "@/components/dialogue/PerspectiveControls";
 import { annotatePerspective, normalizeThinkingSpace, perspectiveLabel, type AxisSuggestion, type ThinkingAxis, type ThinkingSpace } from "@/features/perspectives/model";
 import { normalizePolarityOrigin, polarityAxis } from "@/features/perspectives/polarity";
+import { savedView, sourceView, synthesisFrame, windowOf } from "@/features/perspectives/johari";
 import { resolveSeedExpansionFrame } from "@/features/perspectives/seedExpansionFrame";
 import { readSeedOrbit, readSpatialFrame, separateSpatialSeeds, type SeedViewDirection } from "./liquid/space";
 import { WorkspaceBar } from "@/components/dialogue/WorkspaceBar";
@@ -42,7 +43,8 @@ import { createDialogueDemoWorkspace } from "@/features/dialectic/demoWorkspace"
 import { isAbortError } from "@/features/dialectic/api";
 import { deferredSyntheses, readUnderstandingChange } from "@/features/dialectic/meaning";
 import { buildComparisonSeeds } from "@/features/dialectic/novelty";
-import { inquiryQuestion, readInquiryTarget, type InquiryTarget, type InquiryOrigin } from "@/features/dialectic/inquiry";
+import { distantAttention, readingDay } from "@/lib/persist/readingState";
+import { inquiryQuestion, readInquiryTarget, readPassageTarget, readAnnotation, rereadingOf, type PassageTarget, type InquiryOrigin } from "@/features/dialectic/inquiry";
 import { loadComposerDraft, saveComposerDraft, type ComposerDraft } from "@/lib/persist/composerDraft";
 import {
   commitBranchesResult,
@@ -226,6 +228,14 @@ function formatDialogueError(error: unknown): DialogueErrorState {
       title: "生成服务暂时无法响应",
       detail: "这次没有生成新内容，已有想法和当前草稿都已保留。",
       recovery: "可以先继续写，稍后再重试上次。"
+    };
+  }
+
+  if (message.includes("provider_balance_exhausted")) {
+    return {
+      title: "生成服务额度已用完",
+      detail: "已有想法和当前草稿都还在，你可以继续写。",
+      recovery: "可以用「先记下」保存想法，等服务恢复后再推演。"
     };
   }
 
@@ -518,7 +528,7 @@ export function DialogueShell() {
   const draftTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [draftOwner, setDraftOwner] = useState<string | null>(null);
   const [draftSaveError, setDraftSaveError] = useState(false);
-  const [inquiryTarget, setInquiryTarget] = useState<InquiryTarget | null>(null);
+  const [inquiryTarget, setInquiryTarget] = useState<PassageTarget | null>(null);
   const setDraft = useCallback((value: string) => {
     draftSnapshotRef.current = { ...draftSnapshotRef.current, text: value };
     setDraftState(value);
@@ -635,7 +645,8 @@ export function DialogueShell() {
   const clearPending = useDialogueUiStore((state) => state.clearPending);
   const cancelPendingRequests = useDialogueUiStore((state) => state.cancelPendingRequests);
   const setErrorState = useDialogueUiStore((state) => state.setErrorState);
-  const { getReadingPosition, rememberReadingPosition } = useReadingJournal({
+  const { getReadingPosition, rememberReadingPosition, visits } = useReadingJournal({
+    paused: Boolean(combineSourceId || activeDeferredId || evolutionOpen),
     workspaceId, sessionId: workspaceSessionId, ready: workspaceReady, graph: graphSnapshot.graph, instances: seedInstances,
     readingOpen, activeId: seedConceptId(graphSnapshot.graph, seedInstances, activeInstanceId) === focusedNodeId ? activeInstanceId : focusedNodeId,
     setReadingOpen,
@@ -836,7 +847,16 @@ export function DialogueShell() {
     return { ordinarySeedScene: ordinary, synthesisSeedScene: ordinary.some(node => node.commonParentId)
       ? arrangeSeedScene(buildSeedInstanceScene(sceneInput)) : ordinary };
   }, [graphSnapshot, seedInstances, view.focusNodeId, focusedInstanceId, expandedResultId, thinkingSpace, selectedPair, encounterInstances, combineSourceId, stageExpansion]);
-  const seedScene = readingOpen ? ordinarySeedScene : synthesisSeedScene;
+  const seedScene = useMemo(() => {
+    if (readingOpen) return ordinarySeedScene;
+    if (!visits) return synthesisSeedScene;
+    const day = readingDay(new Date());
+    return synthesisSeedScene.map(node => {
+      const visit = visits[node.conceptId ?? node.id];
+      return node.ordinaryTier === "distant" && visit
+        ? { ...node, readingAttention: distantAttention(visit, day) } : node;
+    });
+  }, [readingOpen, ordinarySeedScene, synthesisSeedScene, visits]);
   const readingOrbit = useMemo(() => readingOpen && !evolutionOpen && !activeEncounter
     ? arrangeReadingOrbit(seedScene, focusedInstanceId, readingOrbitLayout, thinkingSpace) : null,
     [readingOpen, evolutionOpen, activeEncounter, seedScene, focusedInstanceId, readingOrbitLayout, thinkingSpace]);
@@ -871,7 +891,7 @@ export function DialogueShell() {
   const composerTarget = frozenComposerTarget || getComposerTargetFromNodeId(graphSnapshot.graph, composerParentId);
   const composerTargetFrozenReason = pending.branches ? "branches" : pending.synthesis ? "synthesis" : null;
   const composerTargetFrozen = Boolean(frozenComposerTarget);
-  const inlineInquiry = Boolean(readingOpen && inquiryTarget && inquiryTarget.sourceNodeId === view.currentNode?.id &&
+  const inlineInquiry = Boolean(readingOpen && inquiryTarget && readPassageTarget(inquiryTarget, graphSnapshot.graph) && inquiryTarget.sourceNodeId === view.currentNode?.id &&
     !combineSourceId && !activeDeferredId && !evolutionOpen);
   const companionId = visibleExpansion ? visibleExpansion.firstId === view.currentNode?.id ? visibleExpansion.secondId
     : visibleExpansion.secondId === view.currentNode?.id ? visibleExpansion.firstId : undefined : undefined;
@@ -1784,7 +1804,10 @@ export function DialogueShell() {
     }
     const rootInput = [thesisNode.text, antithesisNode.text].filter(Boolean).join("\n\n");
     if (!rootInput.trim()) return;
-    const requestPerspective = normalizeThinkingSpace(retryPerspective || useDialogueUiStore.getState().thinkingSpace);
+    const leftView = savedView(thesisNode), rightView = savedView(antithesisNode);
+    const fromWindow = Boolean(windowOf(leftView) || windowOf(rightView));
+    const requestPerspective = normalizeThinkingSpace(retryPerspective ||
+      synthesisFrame(leftView, rightView, useDialogueUiStore.getState().thinkingSpace));
     pendingPerspectiveRef.current = requestPerspective;
     retryRef.current = { sessionId: workspaceSessionId, run: () => { void handleGenerateSynthesis(action, requestPerspective, connection); } };
     const attentionVersion = attentionVersionRef.current;
@@ -1817,15 +1840,18 @@ export function DialogueShell() {
         requestId,
         rootInput,
         perspective: requestPerspective,
+        rereading: rereadingOf(graph, thesisNode.id, antithesisNode.id),
         ...(connection ? { connectionInput: connection.text } : {}),
         sources: [{
           id: thesisNode.id,
+          viewpoint: fromWindow ? sourceView(leftView) : undefined,
           text: thesisNode.text || "",
           summary: thesisNode.meta?.summary || "",
           label: thesisNode.meta?.label || thesisNode.branchType || "正",
           stance: thesisNode.branchType || (normalizePolarityOrigin(thesisNode.meta?.polarity) ? "视角" : "想法")
         }, {
           id: antithesisNode.id,
+          viewpoint: fromWindow ? sourceView(rightView) : undefined,
           text: antithesisNode.text || "",
           summary: antithesisNode.meta?.summary || "",
           label: antithesisNode.meta?.label || antithesisNode.branchType || "反",
@@ -1876,6 +1902,7 @@ export function DialogueShell() {
         return;
       }
       const synthesisId = commitSynthesisResult(branchGraphStore, {
+        frame: fromWindow || windowOf(requestPerspective) ? requestPerspective : undefined,
         thesisId: action.thesisId,
         antithesisId: action.antithesisId,
         sourceInstanceIds: action.sourceInstanceIds,
@@ -1941,8 +1968,8 @@ export function DialogueShell() {
     focusComposerSoon();
   };
 
-  const startInquiry = (target: InquiryTarget) => {
-    const valid = readInquiryTarget(target, graphSnapshot.graph);
+  const startInquiry = (target: PassageTarget) => {
+    const valid = readPassageTarget(target, graphSnapshot.graph);
     if (!valid || hasPendingRequest) return;
     attentionVersionRef.current += 1;
     setInquiryTarget(valid); setConnectionTargetId(null); setComposerParentId(valid.sourceNodeId);
@@ -2000,6 +2027,18 @@ export function DialogueShell() {
   };
 
   const submitComposer = () => {
+    if (inquiryTarget?.intent === "note") {
+      const text = draft.trim();
+      if (!text || hasPendingRequest) return;
+      const target = readAnnotation(inquiryTarget, branchGraphStore.getGraph());
+      const id = target ? branchGraphStore.createChildUserNode(target.sourceNodeId, text, undefined, target)
+        : branchGraphStore.createUserNode(text);
+      attentionVersionRef.current += 1;
+      setDraft(""); setInquiryTarget(null); setComposerParentId(null);
+      setFocusedNodeId(id); setReadingOpen(true); setErrorState(null);
+      setGenerationAnnouncement(target ? "批注已保存在本地。" : "原句已改变，批注已单独保存为想法。");
+      return;
+    }
     if (inquiryTarget) { void submitInquiry(); return; }
     if (!connectionTarget) { void handleSubmit(); return; }
     if (hasPendingRequest || !draft.trim()) return;
@@ -2134,7 +2173,7 @@ export function DialogueShell() {
 
   const composer = <DialogueComposer
     inline={inlineInquiry}
-    perspectiveLabel={composerPerspectiveLabel}
+    perspectiveLabel={inquiryTarget?.intent === "note" ? undefined : composerPerspectiveLabel}
     inquiryTarget={inquiryTarget || undefined}
     draftSaveError={draftSaveError}
     onRemember={!inquiryTarget && !connectionTarget ? rememberIdea : undefined}
@@ -2148,7 +2187,7 @@ export function DialogueShell() {
     emptyStartOpen={emptyComposerOpen}
     targetFrozen={composerTargetFrozen}
     targetFrozenReason={composerTargetFrozenReason}
-    errorState={errorState}
+    errorState={inquiryTarget?.intent === "note" ? null : errorState}
     rootRef={inlineInquiry ? undefined : composerRootRef}
     textareaRef={composerTextareaRef}
     onChange={handleDraftChange}
@@ -2440,6 +2479,10 @@ export function DialogueShell() {
               activeDeferredId={activeDeferredId} onContinueDeferred={continueDeferred}
               onClose={closeSeedPanel}
               onSplit={handleContinueFromCurrentNode}
+              onReadTogether={(first, last) => {
+                const pair = resolveSeedPair(first, last);
+                if (pair && rereadingOf(graphSnapshot.graph, first, last)) void handleGenerateSynthesis(pair);
+              }}
               onInquiry={startInquiry}
               inquiryTarget={inquiryTarget?.sourceNodeId === view.currentNode.id ? inquiryTarget : undefined}
               inquiryComposer={inlineInquiry ? composer : undefined}

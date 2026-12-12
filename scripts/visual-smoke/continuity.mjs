@@ -73,8 +73,8 @@ export async function runFlowContinuity(browser, { baseUrl, outputDir, setActive
           const selection = window.getSelection(); selection.removeAllRanges(); selection.addRange(range);
         }, quote);
       } else {
-        await page.getByRole("button", { name: "选一句追问", exact: true }).click();
-        await page.getByLabel("选择要追问的原句").getByRole("button", { name: quote, exact: true }).click();
+        await page.getByRole("button", { name: "选句追问或批注", exact: true }).click();
+        await page.getByLabel("选择要追问或批注的原句").getByRole("button", { name: quote, exact: true }).click();
       }
       // A brief look at the whole path must preserve the exact reading place
       // and selection, without remounting the passage or losing keyboard focus.

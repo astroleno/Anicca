@@ -1,7 +1,23 @@
 import { BranchGraphStore } from "@/store/branchGraph";
 import { COMPOSER_DRAFT_KEY_PREFIX, loadComposerDraft, saveComposerDraft } from "./composerDraft";
+import { readAnnotation, readInquiryOrigin } from "@/features/dialectic/inquiry";
 
 beforeEach(() => localStorage.clear());
+
+it("never converts a local annotation to a model request, even if the passage has since changed", () => {
+  const store = new BranchGraphStore(), quote = "那晚我们谁都没说话。";
+  const sourceNodeId = store.createUserNode(quote + quote);
+  const target = { sourceNodeId, intent: "note" as const, quote, quoteStart: quote.length };
+  const draft = { text: "重点是我们一起等着。", targetId: sourceNodeId, inquiry: target };
+  saveComposerDraft("notes", draft);
+  expect(loadComposerDraft("notes", store.getGraph())).toEqual(draft);
+  expect(readInquiryOrigin({ ...target, question: draft.text }, store.getGraph())).toBeUndefined();
+  store.getGraph().nodes[sourceNodeId].text = quote;
+  const restored = loadComposerDraft("notes", store.getGraph());
+  expect(restored).toEqual(draft);
+  expect(readAnnotation(restored?.inquiry, store.getGraph())).toBeUndefined();
+  expect(loadComposerDraft("notes", new BranchGraphStore().getGraph())).toEqual({ ...draft, targetId: null });
+});
 
 it("keeps each workspace's exact text, source and inquiry separate", () => {
   const store = new BranchGraphStore(), id = store.createUserNode("收束来自已写片段。自由仍能保留。");

@@ -23,7 +23,33 @@
 .encounter button:disabled { opacity: .45; cursor: default; }
 .encounter :is(button, summary):focus-visible { outline: 2px solid var(--focus-ring, #766286); outline-offset: 4px; border-radius: 4px; }
 .encounter details { margin-block: 12px; }
-.change details { margin-top: 10px; color: var(--muted, #746c7c); font: 12px/1.8 var(--anicca-font-interface); }
-.change blockquote { margin: 12px 0; padding-left: 12px; border-left: 1px solid color-mix(in srgb, currentColor 20%, transparent); }
+.comparison { display: grid; gap: 12px; margin-top: 10px; overflow-wrap: anywhere; color: var(--muted, #746c7c); font: 12px/1.8 var(--anicca-font-interface); }
+.comparison > div { padding-left: 14px; border-left: 1px solid var(--line); }
+.comparison > div:last-child { border-color: var(--focus-ring); }
+.comparison blockquote { margin: 3px 0; color: var(--text); white-space: pre-wrap; font: 15px/1.85 var(--anicca-font-literary); }
+.comparison + .actions button { max-width: 100%; overflow-wrap: anywhere; }
 .change button { border: 0; background: transparent; padding: 6px 0; min-height: 44px; text-align: left; color: var(--text, #494151); font: 13px/1.7 var(--anicca-font-interface); cursor: pointer; }
 .change :is(button, summary):focus-visible { outline: 2px solid var(--focus-ring, #766286); outline-offset: 3px; border-radius: 4px; }
+.originals { flex: none; margin: 8px 0 12px; color: var(--muted); font: 13px/1.7 var(--anicca-font-interface); }
+.originals summary { display: flex; gap: 8px; align-items: center; min-height: 44px; width: fit-content; cursor: pointer; list-style: none; }
+.originals summary::-webkit-details-marker { display: none; }
+.originals summary::after { content: ""; width: 6px; height: 6px; border-right: 1px solid; border-bottom: 1px solid; transform: translateY(-2px) rotate(45deg); }
+.originals[open] summary::after { transform: translateY(1px) rotate(225deg); }
+.originals blockquote { margin: 2px 0 14px; padding-left: 15px; border-left: 1px solid var(--line); }
+.originals p { margin: 0; color: var(--text); font: 15px/1.9 var(--anicca-font-literary); white-space: pre-wrap; overflow-wrap: anywhere; }
+.originals button { background: none; padding: 0; border: 0; color: inherit; font: inherit; min-height: 44px; cursor: pointer; }
+.originals time { margin-right: 14px; }
+.originals .annotation { display: grid; width: 100%; text-align: left; padding: 8px 0 8px 14px; border-left: 1px solid var(--line); gap: 3px; }
+.annotation + .annotation { margin-top: 12px; }
+.noteGroup { margin: 4px 0 18px; overflow-wrap: anywhere; }
+.noteGroup blockquote { margin: 0; white-space: pre-wrap; color: var(--text); }
+.occurrence { display: inline-block; margin-right: 10px; font: 12px/1.65 var(--anicca-font-interface); color: var(--muted); }
+.noteGroup .annotation { gap: 2px; }
+.noteGroup .annotation + .annotation { margin-top: 0; }
+.noteGroup .annotation strong { white-space: pre-wrap; }
+.noteGroup .sources button { color: var(--focus-ring); }
+.noteGroup button:disabled { opacity: .5; cursor: default; }
+.noteGroup small { display: block; font-size: 12px; line-height: 1.65; }
+.annotation strong { color: var(--text); font: 15px/1.8 var(--anicca-font-literary); overflow-wrap: anywhere; }
+.originals :is(summary, button):hover { color: var(--text); }
+.originals :is(summary, button):focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }

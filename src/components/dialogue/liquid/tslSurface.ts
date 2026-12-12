@@ -1,6 +1,6 @@
 import { NodeFrame, Vector2, Vector3, Vector4, type Node } from "three/webgpu";
 import { Fn, If, Loop, Break, float, int, vec2, vec3, vec4, uniform, uniformArray, uv,
-  sin, cos, pow, floor, fract, step, dot, length, normalize, mix, clamp, max, min,
+  sin, cos, pow, abs, exp, floor, fract, step, dot, length, normalize, mix, clamp, max, min,
   sqrt, smoothstep } from "three/tsl";
 import { LIQUID_SEED_SLOTS } from "./spcode";
 
@@ -37,20 +37,28 @@ export function createLiquidSurface() {
   const geometry = Array.from({ length: LIQUID_SEED_SLOTS }, () => new Vector4(999, 999, 0, .001));
   const bufferFrame = new NodeFrame();
   const dynamics = Array.from({ length: LIQUID_SEED_SLOTS }, () => new Vector4(0, 0, 1, 0));
+  const shapes = Array.from({ length: LIQUID_SEED_SLOTS }, () => new Vector4(0, 0, 0, 1));
+  const motion = uniformArray(shapes, "vec4");
   const colors = Array.from({ length: LIQUID_SEED_SLOTS }, () => new Vector3(.6, .6, .6));
   const seeds = uniformArray(geometry, "vec4"), states = uniformArray(dynamics, "vec4"), tints = uniformArray(colors, "vec3");
   const time = uniform(0), resolution = uniform(new Vector2(1, 1)), orbit = uniform(new Vector2());
   const atmosphere = uniform(0), dark = uniform(0), edge = uniform(.008), ground = uniform(new Vector3());
 
+  // The strain is symmetric, so its transpose also transforms the normal.
+  const strain = (v: Node, m: Node) => v.sub(vec2(m.x.mul(v.x).add(m.y.mul(v.y)), m.y.mul(v.x).sub(m.x.mul(v.y))));
+  const stretch = (slot: number) => abs(motion.element(int(slot)).x).add(abs(motion.element(int(slot)).y));
+  const press = (state: Node) => state.x.mul(smoothstep(.05, .48, state.y).mul(.83).oneMinus());
+
   const body = Fn(([p, slot, tone]: [Node, Node, Node]) => {
     const seed = seeds.element(int(slot)), state = states.element(int(slot));
     const local = p.sub(seed.xyz).toVar(), radius = seed.w.mul(float(1).add(tone.x.mul(.055)));
+    local.xy.assign(strain(local.xy, motion.element(int(slot))));
     const distance = length(local).sub(radius).toVar();
     If(state.x.greaterThan(.0001), () => {
       local.yz.assign(rotate(local.yz, orbit.y));
       local.xz.assign(rotate(local.xz, orbit.x));
       local.yz.assign(rotate(local.yz, float(Math.PI / 2)));
-      distance.assign(mix(distance, length(vec2(length(local.xz).sub(radius), local.y)).sub(seed.w.mul(.4)), state.x));
+      distance.assign(mix(distance, length(vec2(length(local.xz).sub(radius), local.y)).sub(seed.w.mul(.4)), press(state)));
     });
     return distance;
   }).setLayout({ name: "liquidBody", type: "float", inputs: [
@@ -72,7 +80,9 @@ export function createLiquidSurface() {
 
   const bodyGradient = Fn(([p, slot, tone]: [Node, Node, Node]) => {
     const seed = seeds.element(int(slot)), state = states.element(int(slot));
-    const local = p.sub(seed.xyz).toVar(), gradient = local.div(max(length(local), .000001)).toVar();
+    const local = p.sub(seed.xyz).toVar();
+    local.xy.assign(strain(local.xy, motion.element(int(slot))));
+    const gradient = local.div(max(length(local), .000001)).toVar();
     If(state.x.greaterThan(.0001), () => {
       local.yz.assign(rotate(local.yz, orbit.y)); local.xz.assign(rotate(local.xz, orbit.x));
       local.yz.assign(rotate(local.yz, float(Math.PI / 2)));
@@ -83,8 +93,9 @@ export function createLiquidSurface() {
       torusNormal.yz.assign(rotate(torusNormal.yz, float(-Math.PI / 2)));
       torusNormal.xz.assign(rotate(torusNormal.xz, orbit.x.negate()));
       torusNormal.yz.assign(rotate(torusNormal.yz, orbit.y.negate()));
-      gradient.assign(mix(gradient, torusNormal, state.x));
+      gradient.assign(mix(gradient, torusNormal, press(state)));
     });
+    gradient.xy.assign(strain(gradient.xy, motion.element(int(slot))));
     return gradient;
   }).setLayout({ name: "liquidGradient", type: "vec3", inputs: [
     { name: "p", type: "vec3" }, { name: "slot", type: "int" }, { name: "tone", type: "vec3" }
@@ -125,7 +136,7 @@ export function createLiquidSurface() {
     for (let index = 0; index < LIQUID_SEED_SLOTS; index++) {
       const seed = seeds.element(int(index)), state = states.element(int(index));
       If(seed.w.greaterThan(.0015).and(int(mask).bitAnd(1 << index).equal(0)), () => {
-        If(state.x.greaterThan(.0001).or(state.y.greaterThan(.0002)), () => { resting.assign(0); });
+        If(state.x.greaterThan(.0001).or(state.y.greaterThan(.0002)).or(stretch(index).greaterThan(.00001)), () => { resting.assign(0); });
         const offset = vec3(0, 0, -2).sub(seed.xyz), radius = seed.w.mul(float(1).add(tone.x.mul(.055)));
         const b = dot(offset, ray).toVar(), disc = b.mul(b).sub(dot(offset, offset)).add(radius.mul(radius)).toVar();
         If(disc.greaterThanEqual(0), () => {
@@ -143,7 +154,7 @@ export function createLiquidSurface() {
     const nearest = float(100).toVar();
     for (let index = 0; index < LIQUID_SEED_SLOTS; index++) {
       const seed = seeds.element(int(index)), state = states.element(int(index));
-      If(seed.w.greaterThan(.0015).and(state.x.lessThanEqual(.0001)).and(int(mask).bitAnd(1 << index).equal(0)), () => {
+      If(seed.w.greaterThan(.0015).and(state.x.lessThanEqual(.0001)).and(stretch(index).lessThanEqual(.00001)).and(int(mask).bitAnd(1 << index).equal(0)), () => {
         const offset = vec3(0, 0, -2).sub(seed.xyz), radius = seed.w.mul(float(1).add(tone.x.mul(.055)));
         const b = dot(offset, ray).toVar(), disc = b.mul(b).sub(dot(offset, offset)).add(radius.mul(radius)).toVar();
         If(disc.greaterThanEqual(0), () => {
@@ -190,27 +201,54 @@ export function createLiquidSurface() {
     { name: "tint", type: "vec3" }, { name: "normal", type: "vec3" }, { name: "ray", type: "vec3" }
   ] });
 
+  // Mix the local folds after evaluating each current, as in aniccaFolds.
+  const localFolds = Fn(([xy, phase, age, luma]: [Node, Node, Node, Node]) => {
+    const radial = length(xy).toVar(), turn = dot(xy, vec2(cos(phase), sin(phase))).toVar();
+    const wave = sin(turn.mul(5).add(radial.mul(3)).sub(sin(phase).mul(2.8)).add(luma.mul(1.9))).toVar();
+    const vein = sin(radial.mul(6).sub(turn.mul(2.5)).add(wave.mul(1.6)).add(cos(phase).mul(2)));
+    const front = radial.sub(age.mul(1.48));
+    const pulse = exp(front.mul(front).mul(-96)).mul(smoothstep(0, .09, age)).mul(smoothstep(.46, 1, age).oneMinus());
+    return vec3(wave, vein, pulse);
+  }).setLayout({ name: "liquidFolds", type: "vec3", inputs: [
+    { name: "xy", type: "vec2" }, { name: "phase", type: "float" },
+    { name: "age", type: "float" }, { name: "luma", type: "float" }
+  ] });
+
   const shade = Fn(([p, normal, ray, tone, mask, presence, fieldMix]: [Node, Node, Node, Node, Node, Node, Node]) => {
     const compressed = tone.div(tone.add(1)), luma = dot(compressed, vec3(.2126, .7152, .0722));
     const texture = mix(vec3(luma), compressed, .36), tint = vec3(.6).toVar();
+    const folds = vec3(0).toVar(), neck = float(0).toVar();
     const distance = float(100).toVar(), attention = float(1).toVar(), primary = float(-1).toVar(), generating = float(0).toVar();
     for (let index = 0; index < LIQUID_SEED_SLOTS; index++) {
       const seed = seeds.element(int(index)), state = states.element(int(index));
       If(seed.w.greaterThan(.0015).and(int(mask).bitAnd(1 << index).equal(0)), () => {
         const surface = body(p, int(index), tone).toVar(), k = max(state.y.mul(seed.w).mul(2), .000001).toVar();
         const incoming = clamp(float(.5).add(distance.sub(surface).mul(.5).div(k)), 0, 1).toVar();
-        const pearl = mix(texture, pow(tints.element(int(index)), 2.2), .56).mul(luma.mul(.82).add(.48));
-        tint.assign(mix(tint, mix(pearl, tone, fieldMix), incoming));
+        const pearl = mix(texture, pow(tints.element(int(index)), 2.2), .72).mul(luma.mul(.88).add(.40));
+        const movement = motion.element(int(index)), xy = p.xy.sub(seed.xy).div(seed.w);
+        If(incoming.greaterThan(0), () => {
+          folds.assign(mix(folds, localFolds(xy, movement.z, movement.w, luma), incoming));
+        });
+        neck.assign(mix(neck, state.y, incoming));
+        tint.assign(mix(tint, pearl, incoming));
         attention.assign(mix(attention, state.z, incoming));
         generating.assign(mix(generating, state.w, incoming));
         If(incoming.greaterThan(.5), () => { primary.assign(index); });
         distance.assign(smoothUnion(surface, distance, k));
       });
     }
-    If(generating.greaterThan(.001), () => {
-      tint.mulAssign(float(1).add(generating.mul(noise(p.mul(120).add(vec3(time.mul(.12), 0, 0)))).mul(.24)));
-    });
-    const linear = light(tint, normal, ray).toVar();
+    // Keep the folds, directional reflection and birth ripple in step with aniccaAlbedo.
+    const wave = folds.x, vein = folds.y;
+    const energy = generating.mul(.13).add(neck.mul(.09)).add(.055);
+    tint.mulAssign(energy.mul(wave.add(vein.mul(.54))).add(1));
+    tint.addAssign(vec3(.09, .18, .22).mul(energy).mul(pow(vein.mul(.5).add(.5), 4)));
+    const glint = normal.xy.sub(vec2(-.36, .59)).mul(vec2(2.8, 5.7)).toVar();
+    glint.y.subAssign(glint.x.mul(.84));
+    const shine = exp(dot(glint, glint).negate()).mul(max(0, normal.z.negate()));
+    const crescent = pow(max(0, dot(normal, vec3(.46, -.72, -.52))), 12);
+    tint.addAssign(vec3(.80, .89, 1).mul(shine).add(vec3(.17, .12, .10).mul(crescent)));
+    tint.addAssign(vec3(.34, .41, .47).mul(folds.z));
+    const linear = light(mix(tint, tone, fieldMix), normal, ray).toVar();
     const output = pow(linear.div(linear.add(1)), 1 / 2.2).toVar();
     const outputLuma = dot(output, vec3(.2126, .7152, .0722));
     const pearl = mix(mix(vec3(outputLuma), output, .86), vec3(.94, .93, .96), .12);
@@ -279,6 +317,7 @@ export function createLiquidSurface() {
         If(front.w.greaterThanEqual(0).and(presence.lessThan(.995)).and(layers.greaterThan(1.5)), () => {
           const mask = int(1).shiftLeft(int(front.w)).toVar();
           If(front.w.lessThan(2).and(states.element(int(0)).y.greaterThan(.0002).or(states.element(int(1)).y.greaterThan(.0002))), () => { mask.assign(3); });
+          If(front.w.lessThan(3).and(states.element(int(2)).y.greaterThan(.0002)), () => { mask.assign(7); });
           const behindT = restingHit(ray, tone, mask).toVar();
           If(behindT.lessThan(0), () => { behindT.assign(march(ray, tone, mask, int(32)).x); });
           If(field(origin.add(ray.mul(behindT)), tone, mask).greaterThan(.00001), () => {
@@ -306,6 +345,7 @@ export function createLiquidSurface() {
     for (const [suffix, vector, channel] of [
       ["x", seed, 0], ["y", seed, 1], ["z", seed, 2], ["r", seed, 3],
       ["h", dynamics[index], 0], ["b", dynamics[index], 1], ["p", dynamics[index], 2], ["g", dynamics[index], 3],
+      ["a", shapes[index], 0], ["d", shapes[index], 1], ["f", shapes[index], 2], ["w", shapes[index], 3],
       ["cr", colors[index], 0], ["cg", colors[index], 1], ["cb", colors[index], 2]
     ] as const) setters.set(`s${index}${suffix}`, value => { vector.setComponent(channel, value); });
   });
@@ -313,5 +353,5 @@ export function createLiquidSurface() {
     setUniform: (name: string, value: number) => setters.get(name)?.(value),
     // r181 allocates these buffers during compilation. Fill them before the
     // first draw as well, including the one-shot reduced-motion path.
-    syncBuffers: () => { seeds.update(bufferFrame); states.update(bufferFrame); tints.update(bufferFrame); } };
+    syncBuffers: () => { seeds.update(bufferFrame); states.update(bufferFrame); motion.update(bufferFrame); tints.update(bufferFrame); } };
 }

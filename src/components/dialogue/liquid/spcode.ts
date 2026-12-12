@@ -90,36 +90,43 @@ export function buildLiquidFlowSource(slots = LIQUID_SEED_SLOTS): string {
 
 /** Same torus/sphere field as the DSL, skipping empty slots and resting tori. */
 export function buildLiquidDistanceSource(slots = LIQUID_SEED_SLOTS): string {
+  const strain = Array.from({ length: slots }, (_, i) => `uniform float s${i}a, s${i}d, s${i}f, s${i}w;`).join("\n");
   const primitives = Array.from({ length: slots }, (_, i) => `float aniccaBody${i}(vec3 p) {
       vec3 local = p-vec3(s${i}x,s${i}y,s${i}z);
       float radius = s${i}r*(1.0+materialR*.055);
+      local.xy=aniccaStrain(local.xy,s${i}a,s${i}d);
       float body = sphere(local,radius);
       if(s${i}h > .0001) {
         vec3 rotated = local;
         rotated.yz = rotated.yz*rot2(viewPitch);
         rotated.xz = rotated.xz*rot2(viewYaw);
         rotated.yz = rotated.yz*rot2(1.57079633);
-        body = mix(body,torus(rotated,radius,s${i}r*.4),s${i}h);
+        body = mix(body,torus(rotated,radius,s${i}r*.4),aniccaPress(s${i}h,s${i}b));
       }
       return body;
     }`).join("\n");
   const bodies = Array.from({ length: slots }, (_, i) => `if(s${i}r > .0015 && (liquidLayerMask & ${1 << i}) == 0) d=smoothAdd(aniccaBody${i}(p),d,s${i}b*s${i}r*2.0);`).join("\n");
   const restingHits = Array.from({ length: slots }, (_, i) => `
     if(s${i}r > .0015 && (liquidLayerMask & ${1 << i}) == 0) {
-      if(s${i}h > .0001 || s${i}b > .0002) resting=false;
+      if(s${i}h > .0001 || s${i}b > .0002 || abs(s${i}a)+abs(s${i}d) > .00001) resting=false;
       vec3 offset=ro-vec3(s${i}x,s${i}y,s${i}z);
       float radius=s${i}r*(1.0+materialR*.055), b=dot(offset,rd);
       float discriminant=b*b-dot(offset,offset)+radius*radius;
       if(discriminant >= 0.0) { float hit=-b-sqrt(discriminant); if(hit > 0.0) nearest=min(nearest,hit); }
     }`).join("\n");
   const solidHits = Array.from({ length: slots }, (_, i) => `
-    if(s${i}r > .0015 && s${i}h <= .0001 && (liquidLayerMask & ${1 << i}) == 0) {
+    if(s${i}r > .0015 && s${i}h <= .0001 && abs(s${i}a)+abs(s${i}d) <= .00001 && (liquidLayerMask & ${1 << i}) == 0) {
       vec3 offset=ro-vec3(s${i}x,s${i}y,s${i}z);
       float radius=s${i}r*(1.0+materialR*.055), b=dot(offset,rd);
       float disc=b*b-dot(offset,offset)+radius*radius;
       if(disc >= 0.0) { float hit=-b-sqrt(disc); if(hit > 0.0) nearest=min(nearest,hit); }
     }`).join("\n");
-  return `int liquidLayerMask=0;\nint primarySeed=-1;\n${primitives}\nfloat surfaceDistance(vec3 p) { float d=100.0; ${bodies}\nreturn d; }
+  return `${strain}
+  vec2 aniccaStrain(vec2 v,float a,float d) {
+    return v-vec2(a*v.x+d*v.y,d*v.x-a*v.y);
+  }
+  float aniccaPress(float h,float b) { return h*(1.0-.83*smoothstep(.05,.48,b)); }
+  int liquidLayerMask=0;\nint primarySeed=-1;\n${primitives}\nfloat surfaceDistance(vec3 p) { float d=100.0; ${bodies}\nreturn d; }
   // Exact resting spheres avoid a one-pixel gap when a finite grazing march
   // switches between layers. Deforming or joined layers retain the SDF path.
   float aniccaRestingLayerHit(vec3 ro, vec3 rd) {
@@ -149,27 +156,51 @@ export function buildLiquidMaterialSource(slots = LIQUID_SEED_SLOTS): string {
       float body=aniccaBody${i}(p), k=max(.000001,s${i}b*s${i}r*2.0);
       float incoming=clamp(.5+.5*(distance-body)/k,0.0,1.0);
       vec3 identity=pow(vec3(s${i}cr,s${i}cg,s${i}cb),vec3(2.2));
-      vec3 pearl=mix(texture,identity,.56)*(.48+luma*.82);
-      tint=mix(tint,mix(pearl,n,fieldMix),incoming);
+      vec3 pearl=mix(texture,identity,.72)*(.40+luma*.88);
+      vec2 uv=(p.xy-vec2(s${i}x,s${i}y))/s${i}r;
+      if(incoming > 0.0) folds=mix(folds,aniccaFolds(uv,s${i}f,s${i}w,luma),incoming);
+      neck=mix(neck,s${i}b,incoming);
+      tint=mix(tint,pearl,incoming);
       seedAttention=mix(seedAttention,s${i}p,incoming);
       generating=mix(generating,s${i}g,incoming);
       if(incoming > .5) primarySeed=${i};
       distance=smoothAdd(body,distance,k);
     }`).join("\n");
-  return `float seedAttention=1.0;\nvec3 aniccaAlbedo(vec3 p) {
+  return `float seedAttention=1.0;
+  // Blend the visible folds, not the local coordinates. Opposing currents
+  // otherwise cancel into a flat patch on either side of the neck.
+  vec3 aniccaFolds(vec2 uv,float phase,float age,float luma) {
+    float radial=length(uv), turn=dot(uv,vec2(cos(phase),sin(phase)));
+    float wave=sin(5.0*turn+3.0*radial-2.8*sin(phase)+1.9*luma);
+    float vein=sin(6.0*radial-2.5*turn+1.6*wave+2.0*cos(phase));
+    float front=radial-age*1.48;
+    float pulse=exp(-96.0*front*front)*smoothstep(0.0,.09,age)*(1.0-smoothstep(.46,1.0,age));
+    return vec3(wave,vein,pulse);
+  }
+  vec3 aniccaAlbedo(vec3 p,vec3 normal) {
     primarySeed=-1;
     seedAttention=1.0;
     vec3 n=vec3(materialR,materialG,materialB), compressed=n/(vec3(1.0)+n);
     float luma=dot(compressed,vec3(.2126,.7152,.0722));
     vec3 texture=mix(vec3(luma),compressed,.36), tint=vec3(.6);
-    float distance=100.0, generating=0.0;
+    float distance=100.0, generating=0.0, neck=0.0;
+    vec3 folds=vec3(0.0);
     ${layers}
-    // Surface-only grain signals an unfinished seed. It does not change the SDF.
-    if(generating > .001) tint*=1.0+generating*noise(p*120.0+vec3(time*.12,0.0,0.0))*.24;
-    return tint;
+    float wave=folds.x, vein=folds.y;
+    float energy=.055+.13*generating+.09*neck;
+    tint*=1.0+energy*(wave+.54*vein);
+    tint+=vec3(.09,.18,.22)*energy*pow(.5+.5*vein,4.0);
+    // A soft studio reflection and a narrower band of transmitted light.
+    vec2 glint=(normal.xy-vec2(-.36,.59))*vec2(2.8,5.7);
+    glint.y-=glint.x*.84;
+    float shine=exp(-dot(glint,glint))*max(0.0,-normal.z);
+    float crescent=pow(max(0.0,dot(normal,vec3(.46,-.72,-.52))),12.0);
+    tint+=vec3(.80,.89,1.0)*shine+vec3(.17,.12,.10)*crescent;
+    tint+=vec3(.34,.41,.47)*folds.z;
+    return mix(tint,n,fieldMix);
   }
   ShadedMaterial shade(vec3 p, vec3 normal) {
-    vec3 tint=aniccaAlbedo(p);
+    vec3 tint=aniccaAlbedo(p,normal);
     Material material=Material(tint,tint,.5,.7,1.0);
     return pbrLighting(worldPos.xyz,normal,vec3(0.0,1.0,0.0),material,vec3(1.0));
   }`;
@@ -180,10 +211,11 @@ export function buildLiquidNormalSource(slots = LIQUID_SEED_SLOTS): string {
   const layers = Array.from({ length: slots }, (_, i) => `if(s${i}r > .0015 && (liquidLayerMask & ${1 << i}) == 0) {
     float body=aniccaBody${i}(p), k=max(.000001,s${i}b*s${i}r*2.0);
     float incoming=clamp(.5+.5*(distance-body)/k,0.0,1.0);
-    if(incoming > 0.0) gradient=mix(gradient,aniccaGradient(p-vec3(s${i}x,s${i}y,s${i}z),s${i}r*(1.0+materialR*.055),s${i}h),incoming);
+    if(incoming > 0.0) gradient=mix(gradient,aniccaGradient(p-vec3(s${i}x,s${i}y,s${i}z),s${i}r*(1.0+materialR*.055),aniccaPress(s${i}h,s${i}b),s${i}a,s${i}d),incoming);
     distance=smoothAdd(body,distance,k);
   }`).join("\n");
-  return `vec3 aniccaGradient(vec3 local, float radius, float deformation) {
+  return `vec3 aniccaGradient(vec3 local, float radius, float deformation,float a,float d) {
+    local.xy=aniccaStrain(local.xy,a,d);
     vec3 gradient=local/max(length(local),.000001);
     if(deformation > .0001) {
       vec3 rotated=local;
@@ -198,6 +230,7 @@ export function buildLiquidNormalSource(slots = LIQUID_SEED_SLOTS): string {
       torusNormal.yz=torusNormal.yz*rot2(-viewPitch);
       gradient=mix(gradient,torusNormal,deformation);
     }
+    gradient.xy=aniccaStrain(gradient.xy,a,d);
     return gradient;
   }
   vec3 calcNormal(vec3 p) { float distance=100.0; vec3 gradient=vec3(0.0); ${layers}\nreturn normalize(gradient); }`;

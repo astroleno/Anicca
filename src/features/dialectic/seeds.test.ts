@@ -1,11 +1,78 @@
 import { BranchGraphStore } from "@/store/branchGraph";
 import { deriveDialogueView } from "./viewModel";
-import { buildSeedContext, buildSeedScene, fissionPair, ordinarySourcePair, seedPairAction } from "./seeds";
-import { commitSeedSplitResult } from "./controller";
+import { buildSeedContext, buildSeedScene, fissionPair, ordinarySourcePair, seedPairAction, writtenOrigins } from "./seeds";
+import { commitSeedSplitResult, commitSynthesisResult } from "./controller";
+import { userReportedMaterial } from "./server/meaningReview";
 import { serializeWorkspaceBundle, importWorkspaceBundleText } from "@/lib/io/workspaceBundle";
 import { ANICCA_WORKSPACE_SCHEMA_VERSION } from "@/lib/persist/local";
 
 describe("seed operations", () => {
+  it("carries the last three syntheses across intervening splits without dropping the user's origin", () => {
+    const store = new BranchGraphStore();
+    const root = store.createUserNode("我一直记得我们一起等水烧开。");
+    const rounds: string[] = [];
+    let parent = root;
+    for (let i = 1; i <= 4; i++) {
+      const pair = store.createAssistantPair(parent);
+      parent = store.createSynthesisAssistant([pair.thesisId, pair.antithesisId], { text: `第${i}次回看这段等待。` });
+      rounds.push(parent);
+    }
+    const { thesisId, antithesisId } = store.createAssistantPair(parent);
+    const context = buildSeedContext(store.getGraph(), [thesisId, antithesisId]);
+    expect(context.map(message => message.priorSynthesisId).filter(Boolean)).toEqual(rounds.slice(-3));
+    expect(context.find(message => message.role === "user")?.content).toContain("一起等水烧开");
+    expect(context.length).toBeLessThanOrEqual(16);
+  });
+
+  it("recovers a prior synthesis id without parsing its title and keeps the next revisit after reloading", () => {
+    const store = new BranchGraphStore();
+    const a = store.createUserNode("我们在等什么？"), b = store.createUserNode("等候本身有意义吗？");
+    const first = store.createSynthesisAssistant([a, b], { text: "等待也有自己的形状。" });
+    const { thesisId, antithesisId } = store.createAssistantPair(first);
+    expect(buildSeedContext(store.getGraph(), [thesisId, antithesisId]).filter(m => m.priorSynthesisId))
+      .toEqual([expect.objectContaining({ priorSynthesisId: first, role: "assistant" })]);
+    const novelty = { status: "revisit" as const, sourceId: first, reason: "都把等待看成有自己的形状。",
+      sourceEvidence: "等待也有自己的形状", resultEvidence: "等待也有自己的形状" };
+    const next = commitSynthesisResult(store, { thesisId, antithesisId, response: { requestId: "id",
+      synthesis: { text: "等待也有自己的形状。", stance: "合", summary: "形状", label: "形状", novelty } } });
+    store.setGraph(JSON.parse(JSON.stringify(store.getGraph())));
+    expect(store.getGraph().nodes[next].meta?.novelty).toEqual(novelty);
+  });
+
+  it("separates a quoted assistant sentence from an author's note and rejects stale positions before mutating", () => {
+    const store = new BranchGraphStore(), root = store.createUserNode("我们在等什么？");
+    const quote = "我猜是在等一场雨。";
+    const { thesisId } = store.createAssistantPair(root, { thesis: { text: quote } });
+    const annotation = { sourceNodeId: thesisId, quote, quoteStart: 0, intent: "note" as const };
+    expect(() => store.createChildUserNode(thesisId, "批注", undefined, { ...annotation, quoteStart: 1 })).toThrow();
+    expect(store.getGraph().nodes[thesisId].children).toEqual([]);
+    const note = "我等的是一个很久没有联系的人。";
+    const id = store.createChildUserNode(thesisId, note, undefined, annotation);
+    const context = buildSeedContext(store.getGraph(), [id]);
+    expect(context.some(m => m.content === `[引用种子 ${thesisId}] ${quote}`)).toBe(true);
+    expect(userReportedMaterial(context)).toBe("我们在等什么？\n" + note);
+    const now = new Date().toISOString();
+    const bundle = serializeWorkspaceBundle({
+      entry: { id: "test", title: "批注", createdAt: now, updatedAt: now, lastOpenedAt: now, entryCount: 1, nodeCount: 4 },
+      snapshot: { schemaVersion: ANICCA_WORKSPACE_SCHEMA_VERSION, workspaceId: "test", graph: store.getGraph(),
+        focusedNodeId: id, composerParentId: null, stageLayouts: {} }
+    });
+    expect(importWorkspaceBundleText(bundle).snapshot.graph.nodes[id]).toMatchObject({ text: note, meta: { annotation } });
+  });
+  it("traces both written sources, stops at later user edits and survives imported cycles", () => {
+    const store = new BranchGraphStore();
+    const a = store.createUserNode("起初的想法");
+    const b = store.createUserNode("另一个话题");
+    const edit = store.createChildUserNode(store.createAssistantPair(a).thesisId, "我后来改了主意");
+    const left = store.createAssistantPair(edit).thesisId;
+    const right = store.createAssistantPair(b).antithesisId;
+    const result = store.createSynthesisAssistant([left, right], { text: "跨主题的理解" });
+    const graph = store.getGraph();
+    expect(writtenOrigins(graph, result)).toEqual([edit, b]);
+    graph.nodes[left].parents = [result, "missing", "toString"];
+    expect(writtenOrigins(graph, result)).toEqual([b]);
+  });
+
   it("restores exact ordinary pairs across reload, repeated expansion, and synthesis continuation", () => {
     const store = new BranchGraphStore(), source = store.createUserNode("保留开放的角落。");
     const first = store.createAssistantPair(source), second = store.createAssistantPair(source);

@@ -1,6 +1,6 @@
 "use client";
 
-import { seedColorPolarity } from "./liquid/color";
+import { mixSemanticSeedColors, seedColorPolarity } from "./liquid/color";
 import { polarityLabel } from "@/features/perspectives/polarity";
 import type { ThinkingAxis } from "@/features/perspectives/model";
 
@@ -1125,6 +1125,7 @@ export function BubbleStage({
             data-space-pan-y="0"
             data-liquid-partner={attractionPartnerId || undefined}
             data-liquid-contact={synthesisCandidateId || undefined}
+            data-liquid-armed={synthesisArmed ? "true" : undefined}
             data-label-inset-top={labelGeometry.insets.top}
             data-label-inset-bottom={labelGeometry.insets.bottom}
             className={[
@@ -1237,6 +1238,8 @@ export function BubbleStage({
                   data-metaball-role="synthesis"
                   data-metaball-relation="decorative"
                   data-liquid-color-key={pendingSynthesisMark.label}
+                  data-seed-semantic-color={pendingSynthesisMark.thesis.node.semanticColor && pendingSynthesisMark.antithesis.node.semanticColor
+                    ? mixSemanticSeedColors(pendingSynthesisMark.thesis.node.semanticColor, pendingSynthesisMark.antithesis.node.semanticColor).join(" ") : undefined}
                   aria-hidden="true"
                 >
                   <strong>合</strong>
@@ -1312,7 +1315,8 @@ export function BubbleStage({
                     : node.originNodeIds);
               const orbitRole = readingOrbit?.places[node.id]?.role;
               const ordinaryTier = ordinaryStage ? node.ordinaryTier : undefined;
-              const ordinaryAttention = ordinaryTier ? ORDINARY_ATTENTION[ordinaryTier] : undefined;
+              const ordinaryAttention = ordinaryTier === "distant" && node.readingAttention !== undefined
+                ? node.readingAttention : ordinaryTier ? ORDINARY_ATTENTION[ordinaryTier] : undefined;
               const encounterSide = deferredSourceIds ? (deferredSourceIds[0] === node.id ? -1 : 1) : undefined;
               const compactOrdinarySeed = compactOrdinary && Boolean(ordinaryTier);
               const seedRole = stageSeedRole(node);
@@ -1373,6 +1377,7 @@ export function BubbleStage({
                   data-space-depth={position.z}
                   data-seed-generation={node.generation || 0}
                   data-seed-semantic-color={node.semanticColor?.join(" ")}
+                  data-seed-window-tone={polarity?.windowTone}
                   data-seed-hue-shift={polarity?.hueShift}
                   data-seed-polarity-strength={polarity?.strength}
                   data-liquid-color-key={node.preview || node.label}
@@ -1392,6 +1397,7 @@ export function BubbleStage({
                       "--stage-node-drag-x": "0px",
                       "--stage-node-drag-y": "0px",
                       "--stage-seed-target": ordinaryTier ? `${MIN_STAGE_SEED_TARGET}px` : undefined,
+                      "--distant-opacity": ordinaryTier === "distant" && ordinaryAttention !== undefined ? ordinaryAttention + .14 : undefined,
                       "--synthesis-seed-diameter": synthesisSize ? `${synthesisSize.diameter}px` : undefined,
                       "--synthesis-hit-min": synthesisSize ? `${MIN_SYNTHESIS_TARGET}px` : undefined,
                       "--stage-label-offset-x": `${labelOffsets[node.id]?.x || 0}px`,

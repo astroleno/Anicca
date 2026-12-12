@@ -6,6 +6,30 @@ import { useReadingJournal } from "./useReadingJournal";
 
 beforeEach(() => localStorage.clear());
 
+it("counts a sustained reading once per day, excluding brief previews and selection", () => {
+  vi.useFakeTimers();
+  try {
+    const store = new BranchGraphStore(), id = store.createUserNode("再读一次。");
+    const hook = renderHook(({ paused }) => {
+      const [open, setOpen] = useState(false);
+      const journal = useReadingJournal({ workspaceId: "one", sessionId: "once", ready: true,
+        graph: store.getGraph(), instances: {}, readingOpen: open, activeId: id, paused,
+        setReadingOpen: setOpen, onRestore: vi.fn() });
+      return { ...journal, setOpen };
+    }, { initialProps: { paused: false } });
+    act(() => hook.result.current.setOpen(true));
+    act(() => vi.advanceTimersByTime(900));
+    hook.rerender({ paused: true });
+    act(() => vi.advanceTimersByTime(3000));
+    expect(hook.result.current.visits).toBeUndefined();
+    hook.rerender({ paused: false });
+    act(() => vi.advanceTimersByTime(2000));
+    expect(hook.result.current.visits?.[id].daysRead).toBe(1);
+    expect(loadReadingState("one", store.getGraph(), {}).visits).toEqual(hook.result.current.visits);
+    hook.unmount();
+  } finally { vi.useRealTimers(); }
+});
+
 it("restores the reader once per workspace, ignores outgoing cleanup and remembers an explicit close", () => {
   const a = new BranchGraphStore(), aId = a.createUserNode("花园的边界可以协商。"), b = new BranchGraphStore(), bId = b.createUserNode("维护关系也能继续探索。");
   const copy = { id: "copy", conceptId: aId, ordinal: 1, createdAt: "2026-10-28" };

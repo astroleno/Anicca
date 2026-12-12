@@ -17,6 +17,7 @@ export type DialogueStageNode = {
   displayRole?: "node" | "synthesis-record";
   isGrowthPerspective?: boolean;
   ordinaryTier?: "focus" | "direct" | "distant";
+  readingAttention?: number;
   relation: "focus" | "ancestor" | "child" | "source";
   seedX: number;
   seedY: number;

@@ -55,3 +55,13 @@ export function validateNovelty(value: unknown, text: string, sources: Compariso
   const source = sources.find(item => item.id === result.sourceId);
   return source?.text.includes(result.sourceEvidence!) && text.includes(result.resultEvidence!) ? result : { status: "unchecked" };
 }
+
+/** An exact copy should never be promoted as a discovery, even with a positive model verdict. */
+export function synthesisNovelty(value: unknown, text: string, sources: ComparisonSeed[]): NoveltyAssessment {
+  const body = text.trim();
+  const repeated = body.length >= 6 && sources.find(source => source.text.trim() === body);
+  if (!repeated) return validateNovelty(value, text, sources);
+  const quote = body.slice(0, 220).replace(/[\uD800-\uDBFF]$/u, "");
+  return { status: "revisit", sourceId: repeated.id, sourceEvidence: quote, resultEvidence: quote,
+    reason: "这次的正文与此前的想法相同。" };
+}

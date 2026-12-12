@@ -3,13 +3,7 @@ import { defaultThinkingSpace } from "@/features/perspectives/model";
 
 export type Sign = 1 | -1;
 
-/** Johari regions in the panel's terms: x = what I know, y = what others know. */
-export const JOHARI_REGIONS: ReadonlyArray<{ label: string; self: Sign; others: Sign }> = [
-  { label: "盲区", self: -1, others: 1 },
-  { label: "公开区", self: 1, others: 1 },
-  { label: "未知区", self: -1, others: -1 },
-  { label: "隐藏区", self: 1, others: -1 }
-];
+export { JOHARI_REGIONS } from "@/features/perspectives/johari";
 const DEFAULT_AXIS_IDS = new Set(defaultThinkingSpace().axes.map(axis => axis.id));
 /** A seed counts as leaning toward a pole the same way placement does. */
 const LEANS = .4;

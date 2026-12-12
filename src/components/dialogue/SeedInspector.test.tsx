@@ -4,6 +4,21 @@ import { BranchGraphStore } from "@/store/branchGraph";
 import { defaultThinkingSpace } from "@/features/perspectives/model";
 import { polarityPerspective } from "@/features/perspectives/polarity";
 
+it("shows a shared written origin once and lets the reader return to it", () => {
+  const store = new BranchGraphStore();
+  const phrase = "画完一扇窗，我开始注意画框外面的事。";
+  const root = store.createUserNode(phrase);
+  const pair = store.createAssistantPair(root, { thesis: { text: "画里有窗。" }, antithesis: { text: "窗外有画。" } });
+  const id = store.createSynthesisAssistant([pair.thesisId, pair.antithesisId], { text: "两次取景。" });
+  const pick = vi.fn();
+  render(<SeedInspector graph={store.getGraph()} nodeId={id} combining={false} busy={false}
+    onClose={vi.fn()} onWrite={vi.fn()} onCombine={vi.fn()} onPick={pick} onSplit={vi.fn()} />);
+  fireEvent.click(screen.getByText("回看原句"));
+  expect(screen.getAllByText(phrase)).toHaveLength(1);
+  fireEvent.click(screen.getByRole("button", { name: /回到想法/ }));
+  expect(pick).toHaveBeenCalledWith(root);
+});
+
 it("shows grounded recurrence and offers its source instead of claiming another discovery", () => {
   const store = new BranchGraphStore(), root = store.createUserNode("只认领真正有张力的伏线。");
   const { thesisId } = store.createAssistantPair(root, { thesis: { text: "只把有张力的线索升格为债。", change: "新增了有张力的区分。",
@@ -13,6 +28,10 @@ it("shows grounded recurrence and offers its source instead of claiming another 
     onClose={vi.fn()} onWrite={vi.fn()} onCombine={vi.fn()} onPick={pick} onSplit={vi.fn()} onExpandPolarity={vi.fn()} />);
   expect(screen.getByLabelText("与此前想法的联系")).toHaveTextContent("与此前相近");
   expect(screen.queryByText("新增了有张力的区分。")).not.toBeInTheDocument();
+  fireEvent.click(screen.getByText("与此前相近"));
+  const comparison = screen.getByRole("group", { name: "对照两处原文" });
+  expect(within(comparison).getByText("只认领真正有张力的伏线")).toBeVisible();
+  expect(within(comparison).getByText("只把有张力的线索升格为债")).toBeVisible();
   fireEvent.click(screen.getByRole("button", { name: /回看/ })); expect(pick).toHaveBeenCalledWith(root);
   fireEvent.click(screen.getByRole("button", { name: "换个角度展开" }));
   expect(screen.getByRole("group", { name: "沿哪条维度展开" })).toBeInTheDocument();
@@ -179,4 +198,52 @@ it("distinguishes an unmatched query and clears it without choosing a partner", 
   expect(screen.getByRole("textbox", { name: "搜索种子" })).toHaveValue("");
   expect(within(screen.getByRole("group", { name: "选择组合对象" })).getAllByRole("button")).toHaveLength(1);
   expect(store.getGraph().nodes[other]).toBeDefined(); expect(pick).not.toHaveBeenCalled();
+});
+
+it("changes the question with the window and combines multiple angles in a single explicit request", async () => {
+  const store = new BranchGraphStore(), id = store.createUserNode("让出一次选择，意味着什么？");
+  const split = vi.fn(), space = defaultThinkingSpace();
+  render(<SeedInspector graph={store.getGraph()} nodeId={id} space={space} combining={false} busy={false}
+    onClose={vi.fn()} onWrite={vi.fn()} onCombine={vi.fn()} onPick={vi.fn()} onSplit={split} />);
+  fireEvent.click(screen.getByText("乔哈里视窗"));
+  const region = await screen.findByRole("group", { name: "选择乔哈里区域" });
+  const submit = screen.getByRole("button", { name: "从这里推演正反" });
+  expect(submit).toBeDisabled();
+  fireEvent.click(within(region).getByRole("button", { name: /盲区/ }));
+  fireEvent.click(screen.getByRole("button", { name: "长远" }));
+  expect(screen.getByText(/假如别人看出了一种反复/)).toBeVisible();
+  fireEvent.click(within(region).getByRole("button", { name: /隐藏区/ }));
+  expect(screen.getByText(/一直没有说出口/)).toBeVisible();
+  fireEvent.change(screen.getByRole("combobox", { name: "交叉维度" }), { target: { value: "concern" } });
+  fireEvent.click(screen.getByRole("button", { name: "个体" }));
+  expect(split).not.toHaveBeenCalled();
+  fireEvent.click(submit);
+  expect(split).toHaveBeenCalledTimes(1);
+  expect(split.mock.calls[0][0].focus).toEqual({ "johari-self": 1, "johari-others": -1, horizon: 1, concern: -1 });
+  expect(space).toEqual(defaultThinkingSpace());
+});
+
+it("offers another local annotation or a deliberate synthesis of the earliest and latest reading", () => {
+  const store = new BranchGraphStore();
+  const quote = "我能等。", root = store.createUserNode(quote);
+  const target = { sourceNodeId: root, quote, quoteStart: 0, intent: "note" as const };
+  const ids = ["我有时间。", "等到什么时候？", "现在我愿意把时间留给他。"].map(text =>
+    store.createChildUserNode(root, text, undefined, target));
+  const graph = store.getGraph();
+  ids.forEach((id, index) => { graph.nodes[id].createdAt = new Date(Date.UTC(2026, index, 10)).toISOString(); });
+  const onReadTogether = vi.fn(), onInquiry = vi.fn();
+  const reader = (busy: boolean) => <SeedInspector graph={graph} nodeId={root} combining={false} busy={busy}
+    onReadTogether={onReadTogether} onInquiry={onInquiry} onClose={vi.fn()} onWrite={vi.fn()} onCombine={vi.fn()}
+    onPick={vi.fn()} onSplit={vi.fn()} />;
+  const { rerender } = render(reader(false));
+  fireEvent.click(screen.getByText("我的批注 · 3"));
+  expect(screen.getByText("我有时间。")).toBeVisible();
+  expect(onReadTogether).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "再写一条批注" }));
+  expect(onInquiry).toHaveBeenCalledWith(target);
+  const action = () => screen.getByRole("button", { name: "合读最早和最近的批注" });
+  fireEvent.click(action());
+  expect(onReadTogether).toHaveBeenCalledWith(ids[0], ids[2]);
+  rerender(reader(true));
+  expect(action()).toBeDisabled();
 });

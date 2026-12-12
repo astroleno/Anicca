@@ -1,6 +1,18 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { WorkspaceBar } from "@/components/dialogue/WorkspaceBar";
+import { WorkspaceBar, WorkspaceRecovery } from "@/components/dialogue/WorkspaceBar";
+
+it("opens only the other domains' same-origin dialogue pages without sending a workspace", () => {
+  const { rerender } = render(<WorkspaceRecovery hostname="aitoshuu.art" />);
+  screen.getByText("找回其他域名的工作区").click();
+  const links = screen.getAllByRole("link");
+  expect(links.map(link => link.getAttribute("href"))).toEqual([
+    "https://aitoshuu.me/Anicca/dialogue", "https://tongye.me/Anicca/dialogue"
+  ]);
+  for (const link of links) expect(link).toHaveAttribute("rel", "noopener noreferrer");
+  rerender(<WorkspaceRecovery hostname="localhost" />);
+  expect(screen.queryByText("找回其他域名的工作区")).toBeNull();
+});
 
 describe("WorkspaceBar", () => {
   it("renders the current workspace and exposes the recent list on demand", async () => {

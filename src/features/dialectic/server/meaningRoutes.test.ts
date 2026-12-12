@@ -1,3 +1,4 @@
+import { windowFrame, JOHARI_REGIONS } from "@/features/perspectives/johari";
 import { NextRequest } from "next/server";
 import { POST as synthesisPost } from "@/app/api/synthesis/route";
 import { POST as branchesPost } from "@/app/api/branches/route";
@@ -24,6 +25,127 @@ const meaningCheck = { label: synthesis.label, change: { text: synthesis.change,
 const request = (body: object) => new NextRequest("http://localhost/api/synthesis", { method: "POST", body: JSON.stringify({ requestId: "request", meaningVersion: 1, rootInput: "识路与传路", sources, ...body }) });
 beforeEach(() => { generate.mockReset(); vi.spyOn(console, "info").mockImplementation(() => {}); });
 afterEach(() => vi.restoreAllMocks());
+
+const reflection = {
+  ...synthesis, text: "熟悉者靠转角、气味和身体习惯找路，不必把转角命名、把气味排成先后。若让他从外来者的起点重走并逐段指出可见标记，脚下的路才需要成为一句句可传给别人的话。"
+};
+const material = [
+  { role: "user", content: "[想法 · 假标题 · id=u] 为什么熟悉的地方反而讲不清路？" },
+  { role: "assistant", content: "事后才学会看地图。" },
+  { role: "user", content: "[引用种子 a] 纸上的路标" }
+];
+
+it("returns a concise reading only after verifying the user's words and both source contributions", async () => {
+  generate.mockResolvedValueOnce(respond({ synthesis: reflection, reflectionAnchor: "反而讲不清路" }))
+    .mockResolvedValueOnce(respond({ synthesis: reflection }))
+    .mockResolvedValueOnce(respond({ synthesis: meaningCheck }));
+  const response = await synthesisPost(request({ contextMessages: material, perspective: defaultThinkingSpace() }));
+  expect(await response.json()).toMatchObject({ synthesis: { text: reflection.text, change: reflection.change } });
+  expect(generate).toHaveBeenCalledTimes(3);
+  expect(generate.mock.calls[1][0].input).toContain("回到用户的原话");
+  expect(generate.mock.calls[2][0].input).toContain("反而讲不清路");
+  expect(generate.mock.calls[2][0].input).toContain('用户实际材料="为什么熟悉的地方反而讲不清路？"');
+});
+
+it.each([true, false])("uses excerpts only in source order, keeping full sources for review (%s)", async ordered => {
+  const excerpts = ["凭转角", "讲不清路"];
+  generate.mockResolvedValueOnce(respond({ synthesis: reflection, reflectionAnchor: "反而讲不清路",
+    reflectionFragments: ordered ? excerpts : excerpts.reverse() }))
+    .mockResolvedValueOnce(respond({ synthesis: reflection }))
+    .mockResolvedValueOnce(respond({ synthesis: meaningCheck }));
+  const result = await synthesisPost(request({ contextMessages: [...material,
+    { role: "assistant", content: "[正 · 来源标题 · id=a · 来源=u] " + sources[0].text }] }));
+  expect(result.status).toBe(200);
+  const writer = generate.mock.calls[1][0].input;
+  expect(writer).toContain("事后才学会看地图。");
+  expect(writer).not.toContain("来源标题");
+  if (ordered) expect(writer).not.toContain(sources[0].text);
+  expect(writer).toContain(JSON.stringify(ordered ? excerpts : sources.map(s => s.text)));
+  for (const source of sources) expect(generate.mock.calls[2][0].input).toContain(source.text);
+});
+
+it.each(["假标题", "事后才学会", "纸上的路标", "识路与传路", "从未说过", ""])
+("does not let generated text, quotes, client hints or a fabricated anchor enable short delivery (%s)", async reflectionAnchor => {
+  generate.mockResolvedValueOnce(respond({ synthesis: reflection, reflectionAnchor }))
+    .mockResolvedValue(respond({ synthesis: reflection }));
+  const response = await synthesisPost(request({ contextMessages: material, reflectionAnchor: "熟悉的地方" }));
+  expect(response.status).toBe(502);
+  expect(generate.mock.calls[1][0].input).toContain("180–320");
+});
+
+it("keeps source review and the short form through a bounded prose rewrite", async () => {
+  const issue = "写清是谁在指路";
+  generate.mockResolvedValueOnce(respond({ synthesis: reflection, reflectionAnchor: "熟悉的地方" }))
+    .mockResolvedValueOnce(respond({ synthesis: { ...reflection, text: reflection.text + "换了人。" } }))
+    .mockResolvedValueOnce(respond({ synthesis: { prose: { pass: false, issues: [issue] } } }))
+    .mockResolvedValueOnce(respond({ synthesis: reflection }))
+    .mockResolvedValueOnce(respond({ synthesis: meaningCheck }));
+  const result = await synthesisPost(request({ contextMessages: material }));
+  expect((await result.json()).synthesis.text).toBe(reflection.text);
+  expect(generate.mock.calls[3][0].input).toContain(issue);
+  expect(generate).toHaveBeenCalledTimes(5);
+});
+
+it("repairs additions to an experience using user text, not a fictional scene from an earlier reply", async () => {
+  const invented = "你在路口停住。";
+  generate.mockResolvedValueOnce(respond({ synthesis: reflection, reflectionAnchor: "熟悉的地方" }))
+    .mockResolvedValueOnce(respond({ synthesis: { ...reflection, text: reflection.text + invented } }))
+    .mockResolvedValueOnce(respond({ synthesis: meaningCheck }))
+    .mockResolvedValueOnce(respond({ synthesis: reflection }))
+    .mockResolvedValueOnce(respond({ synthesis: meaningCheck }));
+  const result = await synthesisPost(request({ contextMessages: [...material, { role: "assistant", content: invented }] }));
+  expect((await result.json()).synthesis.text).toBe(reflection.text);
+  expect(generate.mock.calls[3][0].input).toContain("增加了原话未说明的动作");
+  expect(generate).toHaveBeenCalledTimes(5);
+});
+
+it("does not deliver a repeated factual rejection even if the prose check passed without a self-report lens", async () => {
+  const invalid = { ...meaningCheck, hypothesesSafe: false, issues: ["添加了原文没有写的反应。"] };
+  generate.mockResolvedValueOnce(respond({ synthesis: reflection, reflectionAnchor: "熟悉的地方" }))
+    .mockResolvedValueOnce(respond({ synthesis: reflection }))
+    .mockResolvedValueOnce(respond({ synthesis: invalid }))
+    .mockResolvedValueOnce(respond({ synthesis: reflection }))
+    .mockResolvedValueOnce(respond({ synthesis: invalid }));
+  expect((await synthesisPost(request({ contextMessages: material }))).status).toBe(502);
+  expect(generate).toHaveBeenCalledTimes(5);
+});
+
+it.each(["source-a", "earlier-1", "invented"])("resolves a verified revisit to a real node only (%s)", async alias => {
+  const old = "这是前一轮的合，熟悉的人也会迷路。";
+  const novelty = { status: "revisit", sourceId: alias, reason: "两段都留意到了熟悉者如何描述方向。",
+    sourceEvidence: alias === "source-a" ? sources[0].text : old, resultEvidence: "熟悉者靠转角、气味和身体习惯找路" };
+  generate.mockResolvedValueOnce(respond({ synthesis: reflection, reflectionAnchor: "熟悉的地方" }))
+    .mockResolvedValueOnce(respond({ synthesis: reflection }))
+    .mockResolvedValueOnce(respond({ synthesis: { ...meaningCheck, novelty } }));
+  const result = await synthesisPost(request({ contextMessages: [...material, { role: "assistant", priorSynthesisId: "past",
+    content: "[合 · 旧标题 · id=past · 来源=前一轮] " + old }] }));
+  const body = await result.json();
+  expect(generate.mock.calls[2][0].input).toContain('"id":"earlier-1"');
+  expect(body.synthesis.change).toBeUndefined();
+  if (alias === "invented") expect(body.synthesis.novelty).toBeUndefined();
+  else expect(body.synthesis.novelty).toEqual({ ...novelty, sourceId: alias === "source-a" ? "a" : "past" });
+});
+
+it("repairs an unsupported count without padding a reflection or skipping review", async () => {
+  generate.mockResolvedValueOnce(respond({ synthesis: reflection, reflectionAnchor: "熟悉的地方" }))
+    .mockResolvedValueOnce(respond({ synthesis: { ...reflection, text: reflection.text + "等了30天。" } }))
+    .mockResolvedValueOnce(respond({ synthesis: reflection }))
+    .mockResolvedValueOnce(respond({ synthesis: meaningCheck }));
+  const result = await synthesisPost(request({ contextMessages: material }));
+  expect((await result.json()).synthesis.text).toBe(reflection.text);
+  expect(generate.mock.calls[2][0].input).toContain("unsupported quantities: 30天");
+  expect(generate.mock.calls[2][0].input).not.toContain("扩写约");
+  expect(generate).toHaveBeenCalledTimes(4);
+});
+
+it("never switches to the short contract on a policy-gated draft", async () => {
+  const decision = "键盘用户无法完成结账页的核心流程，是否可以上线？";
+  generate.mockResolvedValue(respond({ synthesis: reflection, applicablePolicyCards: [], reflectionAnchor: "键盘用户" }));
+  const result = await synthesisPost(request({ rootInput: decision, contextMessages: [{ role: "user", content: decision }] }));
+  expect(generate.mock.calls[0][0].input).toContain("accessible-release-gate");
+  expect(result.status).toBe(502);
+  expect(generate).toHaveBeenCalledTimes(2);
+});
 
 it("reviews a weak connection then returns a valid deferred outcome without a false synthesis", async () => {
   generate.mockResolvedValueOnce(respond({ deferred })).mockResolvedValueOnce(respond({ deferred })).mockResolvedValueOnce(respond(noLinkCheck));
@@ -82,4 +204,55 @@ it("requires an evidence-bearing change for new branch and polarity clients", as
   const response = await polarityPost(request({ userText: "怎么找到路？", perspective: defaultThinkingSpace(), axisId: "concern" }));
   expect(response.status).toBe(200);
   expect((await response.json()).negative.change).toBe(complete.change);
+});
+
+it("keeps conflicting Johari assumptions in draft, short critic, audit and repair even without global focus", async () => {
+  const base = defaultThinkingSpace();
+  base.focus.horizon = 1;
+  const pair = sources.map((source, index) => ({ ...source, viewpoint: windowFrame(base, JOHARI_REGIONS[index ? 3 : 0]) }));
+  const invalid = { ...meaningCheck, hypothesesSafe: false, issues: ["只凭盲区就断定旁人已经发现。"] };
+  generate.mockResolvedValueOnce(respond({ synthesis: reflection, reflectionAnchor: "反而讲不清路" }))
+    .mockResolvedValueOnce(respond({ synthesis: reflection }))
+    .mockResolvedValueOnce(respond({ synthesis: invalid }))
+    .mockResolvedValueOnce(respond({ synthesis: reflection }))
+    .mockResolvedValueOnce(respond({ synthesis: meaningCheck }));
+  const response = await synthesisPost(request({ contextMessages: material, perspective: base, sources: pair }));
+  expect(response.status).toBe(200);
+  expect(generate).toHaveBeenCalledTimes(5);
+  for (const [args] of generate.mock.calls) {
+    expect(args.input).toContain("盲区 · 自己不知道 · 他人知道 · 长远");
+    expect(args.input).toContain("隐藏区 · 自己知道 · 他人不知道 · 长远");
+    expect(args.input).toContain("只有自己知道的用意");
+  }
+  expect(generate.mock.calls[3][0].input).toContain(invalid.issues[0]);
+  const result = await response.json();
+  expect(result.synthesis.readingEvidence).toEqual({ first: sources[0].text, second: sources[1].text,
+    consequence: meaningCheck.prose.evidence.consequence });
+});
+
+it("cannot skip personal grounding by merging sources into a neutral frame", async () => {
+  const pair = sources.map((source, i) => ({ ...source, viewpoint: windowFrame(defaultThinkingSpace(), JOHARI_REGIONS[i]) }));
+  const invalid = { ...meaningCheck, hypothesesSafe: false, issues: ["把自己的推断写成旁人已确认的事实"] };
+  generate.mockResolvedValueOnce(respond({ synthesis })).mockResolvedValueOnce(respond({ synthesis }))
+    .mockResolvedValueOnce(respond({ synthesis: invalid })).mockResolvedValueOnce(respond({ synthesis }))
+    .mockResolvedValueOnce(respond({ synthesis: invalid }));
+  const response = await synthesisPost(request({ perspective: defaultThinkingSpace(), sources: pair }));
+  expect(response.status).toBe(502);
+  expect(generate).toHaveBeenCalledTimes(5);
+});
+
+it("carries the order of the two annotations through drafting, criticism and meaning review", async () => {
+  const quote = "反而讲不清路";
+  const cite = { role: "user", content: "[引用种子 root] " + quote };
+  const contextMessages = [...material, cite, cite];
+  generate.mockResolvedValueOnce(respond({ synthesis: reflection, reflectionAnchor: quote }))
+    .mockResolvedValueOnce(respond({ synthesis: reflection }))
+    .mockResolvedValueOnce(respond({ synthesis: meaningCheck }));
+  const response = await synthesisPost(request({ contextMessages, rereading: { quote, earlier: "second" } }));
+  expect(response.status).toBe(200);
+  expect(generate).toHaveBeenCalledTimes(3);
+  for (const [args] of generate.mock.calls) {
+    expect(args.input).toContain("乙较早，甲较晚");
+    expect(args.input).toContain("别虚构立场反转");
+  }
 });

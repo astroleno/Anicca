@@ -36,6 +36,7 @@ export type BranchCommitResult = {
 };
 
 export type SynthesisCommitInput = {
+  frame?: ThinkingSpace;
   thesisId: string;
   antithesisId: string;
   sourceInstanceIds?: [string, string];
@@ -76,10 +77,13 @@ export function commitSynthesisResult(
   input: SynthesisCommitInput
 ): string {
   return graphStore.createSynthesisAssistant([input.thesisId, input.antithesisId], {
+    fissionFrame: input.frame,
     text: input.response.synthesis.text,
     summary: input.response.synthesis.summary,
     label: input.response.synthesis.label,
     change: input.response.synthesis.change,
+    novelty: input.response.synthesis.novelty,
+    readingEvidence: input.response.synthesis.readingEvidence,
     connectionInput: input.connectionInput,
     sourceInstanceIds: input.sourceInstanceIds,
     perspective: input.response.synthesis.perspective

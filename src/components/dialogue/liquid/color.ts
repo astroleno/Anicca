@@ -1,4 +1,4 @@
-import { normalizeSeedPerspective, type SeedPerspective } from "@/features/perspectives/model";
+import { johariThinkingSpace, normalizeSeedPerspective, type SeedPerspective } from "@/features/perspectives/model";
 
 /** FNV-1a keeps each semantic seed's tint stable across sessions. */
 export function hashString(value: string): number {
@@ -41,7 +41,8 @@ export function mixRgb(
   ];
 }
 
-export type SeedColorPolarity = { hueShift: number; strength: number };
+export type SeedColorPolarity = { hueShift: number; strength: number; windowTone?: number };
+const windows = johariThinkingSpace().axes;
 type Rgb = [number, number, number];
 
 const NEAR_GRAY_CHROMA = .02;
@@ -64,7 +65,16 @@ export function seedColorPolarity(perspective: SeedPerspective | undefined): See
     total += Math.abs(axis.value) * weight;
     strength = Math.max(strength, Math.abs(axis.value));
   }
-  return { hueShift: total ? 18 * signed / total * strength : 0, strength };
+  const hueShift = total ? 18 * signed / total * strength : 0;
+  // Only the two explicitly chosen Johari poles have a window. Model scores
+  // and a custom dimension using the same id cannot say who knows what.
+  const [self, others] = windows.map(axis => {
+    const saved = axes.find(item => item.id === axis.id && item.negative === axis.negative && item.positive === axis.positive);
+    return saved?.source === "viewpoint" ? Math.sign(saved.selected ?? saved.value) : 0;
+  });
+  if (!self || !others) return { hueShift, strength };
+  const windowTone = (2*self + others) / 3;
+  return { hueShift: hueShift*.24 + windowTone*13.5, strength, windowTone };
 }
 
 /** Low-chroma anchors preserve the established sketch palette. */

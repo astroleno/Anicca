@@ -46,8 +46,8 @@ try {
       await route.fulfill({ json: thoughtFlowResponseFor("/api/inquiry", body, 1) });
     });
     try {
-      await page.getByRole("button", { name: "选一句追问", exact: true }).click();
-      await page.getByLabel("选择要追问的原句").getByRole("button").first().click();
+      await page.getByRole("button", { name: "选句追问或批注", exact: true }).click();
+      await page.getByLabel("选择要追问或批注的原句").getByRole("button").first().click();
       await page.getByRole("button", { name: "追问前提", exact: true }).click();
       await page.getByRole("textbox", { name: "输入", exact: true }).fill("保留开放角落需要哪些共同条件？");
       await page.getByRole("button", { name: "追问", exact: true }).click(); await requestStarted;

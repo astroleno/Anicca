@@ -1,5 +1,24 @@
 import { BranchGraphStore } from "@/store/branchGraph";
-import { loadReadingState, saveReadingState, READING_STATE_KEY_PREFIX } from "./readingState";
+import { distantAttention, loadReadingState, readingDay, recordReadingDay, saveReadingState, READING_STATE_KEY_PREFIX } from "./readingState";
+
+it("counts reading days, bounds attention below direct neighbours and fades gently with time", () => {
+  const day = readingDay(new Date(2026, 4, 10));
+  const first = recordReadingDay({}, "a", day);
+  expect(recordReadingDay(first, "a", day)).toBe(first);
+  const again = recordReadingDay(first, "a", day + 1);
+  expect(distantAttention(again.a, day + 1)).toBeGreaterThan(distantAttention(first.a, day));
+  expect(distantAttention(again.a, day + 15)).toBeLessThan(distantAttention(undefined, day));
+  expect(distantAttention({ day, daysRead: 4 }, day)).toBeLessThan(.87);
+  expect(distantAttention(first.a, day + 1000)).toBeGreaterThanOrEqual(.54);
+});
+
+it("only restores valid visits for this workspace and rejects future dates", () => {
+  const store = new BranchGraphStore(), id = store.createUserNode("今天"), other = store.createUserNode("明天");
+  const day = readingDay(new Date());
+  const visits = { [id]: { day, daysRead: 2 }, [other]: { day: day + 1, daysRead: 2 }, missing: { day, daysRead: 1 } };
+  saveReadingState("local", { activeId: null, positions: {}, visits });
+  expect(loadReadingState("local", store.getGraph(), {}).visits).toEqual({ [id]: visits[id] });
+});
 
 beforeEach(() => localStorage.clear());
 

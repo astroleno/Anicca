@@ -4,6 +4,23 @@ import { FormEvent, useEffect, useId, useRef, useState, type ReactNode } from "r
 import { WorkspaceRegistryEntry } from "@/types/workspace";
 import styles from "./DialogueShell.module.css";
 
+const workspaceHosts = ["aitoshuu.art", "aitoshuu.me", "tongye.me"];
+
+/** The root URL of the former domains redirects. The dialogue URL still
+ * opens their own local storage. Never put workspace data in the link. */
+export function WorkspaceRecovery({ hostname }: { hostname: string }) {
+  if (!workspaceHosts.includes(hostname)) return null;
+  return <details className={styles.workspaceRecentMore}>
+    <summary>找回其他域名的工作区</summary>
+    <p className={styles.workspaceRecoveryHint}>
+      想法保存在当前浏览器的 {hostname} 中。用原来的浏览器打开旧工作区，在「更多」里导出，再回到这里导入。
+    </p>
+    {workspaceHosts.filter(host => host !== hostname).map(host =>
+      <a key={host} className={styles.workspaceOverflowItem} href={`https://${host}/Anicca/dialogue`}
+        target="_blank" rel="noopener noreferrer">{host} <span aria-hidden="true">↗</span></a>)}
+  </details>;
+}
+
 type WorkspaceBarProps = {
   currentWorkspaceId: string | null;
   currentTitle: string;
@@ -202,6 +219,7 @@ export function WorkspaceBar({
                 >
                   导入工作区
                 </button>
+                <WorkspaceRecovery hostname={window.location.hostname} />
                 </div>
                 {items.length ? (
                   <div className={`${styles.workspaceOverflowRecent} ${styles.workspaceOverflowGroup}`} role="group" aria-label="最近工作区">

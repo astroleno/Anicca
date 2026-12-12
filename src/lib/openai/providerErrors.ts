@@ -1,6 +1,7 @@
 export type ProviderFailureDetails =
   | "openai_api_key_missing"
   | "provider_auth_failed"
+  | "provider_balance_exhausted"
   | "provider_rate_limited"
   | "provider_overloaded"
   | "provider_unreachable"
@@ -106,6 +107,10 @@ export function describeProviderFailure(error: unknown): ProviderFailure {
 
   if (!process.env.OPENAI_API_KEY) {
     return { details: "openai_api_key_missing", status: 500 };
+  }
+
+  if (status === 402 || /insufficient[_ ]balance|余额不足/i.test(text)) {
+    return { details: "provider_balance_exhausted", status: 503 };
   }
 
   if (status === 401 || /401|unauthorized|incorrect api key|invalid api key/i.test(text)) {

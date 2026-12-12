@@ -120,8 +120,8 @@ export async function runReadingContinuity(browser, { baseUrl, outputDir, setAct
         assert.equal(response.status(), 200); assert(await page.title());
         for (const action of ["idle", "programmatic", "scroll", "keyboard", "edit"]) {
           await open();
-          await page.getByRole("button", { name: "选一句追问", exact: true }).click();
-          await page.getByLabel("选择要追问的原句").getByRole("button").nth(1).click();
+          await page.getByRole("button", { name: "选句追问或批注", exact: true }).click();
+          await page.getByLabel("选择要追问或批注的原句").getByRole("button").nth(1).click();
           await page.getByRole("button", { name: "追问前提", exact: true }).click();
           await page.getByRole("textbox", { name: "输入", exact: true }).fill("这些开放的角落依赖什么共同条件？");
           held = new Promise(resolve => { release = resolve; }); const count = result.calls.length;

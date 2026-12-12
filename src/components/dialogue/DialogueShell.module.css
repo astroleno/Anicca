@@ -3937,6 +3937,8 @@
 .stageNodeSynthesisEvent, .stageNodeSynthesisEvent.stageNodeFocused { animation: none; }
 .stageNodeInner { position: absolute; top: calc(100% + 10px); left: 50%; display: flex; flex-direction: row; align-items: center; justify-content: center; width: max-content; min-width: 44px; max-width: 156px; height: 28px; min-height: 0; padding: 0 6px; overflow: visible; flex-shrink: 0; gap: 8px; transform: translate(calc(-50% + var(--stage-label-offset-x, 0px)), var(--stage-label-offset-y, 0px)); transition: opacity 180ms ease; }
 .stageTrack[data-metaball-renderer="ready"] .stageNodeDragging:focus-visible { outline: none; box-shadow: none; }
+/* The shared caption names both sources. Their centre glyphs would overlap. */
+.stageNode[data-label-handoff="true"] .synthesisRole,
 .stageNode[data-label-handoff="true"] .stageNodeInner { opacity: 0; visibility: hidden; transition: none; }
 .synthesisPairLabel { position: absolute; z-index: 18; display: grid; gap: 8px; width: 168px; transform: translate(-50%, var(--pair-caption-offset, 100px)); text-align: center; pointer-events: none; color: #40384c; text-shadow: none; }
 .synthesisPairLabel > span { display: flex; align-items: baseline; justify-content: center; gap: 8px; min-width: 0; }
@@ -3962,7 +3964,7 @@
 .stageNode[data-ordinary-tier]::before,
 .stageNode[data-ordinary-tier]::after { pointer-events: none; }
 .stageTrack[data-metaball-renderer="fallback"] .stageNode[data-ordinary-tier="direct"] { opacity: .92; }
-.stageTrack[data-metaball-renderer="fallback"] .stageNode[data-ordinary-tier="distant"] { opacity: .78; }
+.stageTrack[data-metaball-renderer="fallback"] .stageNode[data-ordinary-tier="distant"] { opacity: var(--distant-opacity, .78); }
 .stageTrack[data-compact-ordinary] .stageNode[data-ordinary-tier] .stageNodeInner {
   width: var(--source-caption-width, max-content);
   visibility: var(--stage-owned-caption-visibility, visible);
@@ -4102,6 +4104,8 @@
 .seedComposerTarget span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .menuActionDescription { display: block; color: var(--muted); font-size: 12px; line-height: 1.6; }
 .workspaceRecentMore summary { min-height: 44px; padding: 8px 12px; cursor: pointer; font-size: var(--type-note); }
+.workspaceRecoveryHint { margin: 2px 12px 10px; color: var(--muted); font: 13px/1.75 var(--anicca-font-interface); overflow-wrap: anywhere; }
+.workspaceRecentMore a.workspaceOverflowItem { display: flex; gap: 6px; align-items: center; }
 .stagePrimaryActions > .seedLensHint { flex-basis: 100%; margin: 0; }
 .seedComposerTarget button { flex-shrink: 0; border: 0; background: none; color: #58496d; min-height: 44px; cursor: pointer; }
 
@@ -4576,6 +4580,7 @@
 /* Without the liquid renderer the main drop is a plain disc; keep it a ground for the text, not an object. */
 .stageTrack[data-metaball-renderer="fallback"] .stageNode[data-reading-role="main"] { box-shadow: none; opacity: .55; }
 /* A forming 合 is a full drop between its leaning sources, so the three bridge into one body while it forms. */
+.stagePendingGhost.stagePendingSynthesis strong { transform: scale(var(--forming-mark-scale, 1)); }
 .stagePendingGhost.stagePendingSynthesis { width: 148px; height: 148px; }
 @media (max-width: 760px) { .stagePendingGhost.stagePendingSynthesis { width: 96px; height: 96px; } }
 /* While reading in a Johari space, a region no thought has reached waits in its corner as a soft breathing wash. */

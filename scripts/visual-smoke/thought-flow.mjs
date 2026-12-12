@@ -323,8 +323,8 @@ export async function runThoughtFlow(browser, { baseUrl, outputDir, setActivePag
         const selection = window.getSelection(); selection.removeAllRanges(); selection.addRange(range);
       }, quote);
       else {
-        await activate(page.getByRole("button", { name: "选一句追问", exact: true }));
-        await activate(page.getByLabel("选择要追问的原句").getByRole("button", { name: quote, exact: true }).nth(1));
+        await activate(page.getByRole("button", { name: "选句追问或批注", exact: true }));
+        await activate(page.getByLabel("选择要追问或批注的原句").getByRole("button", { name: quote, exact: true }).nth(1));
       }
       await page.getByLabel("围绕选句继续").waitFor();
       assert.equal(await page.getByRole("button", { name: "推演正反", exact: true }).count(), 0, "Selecting a quote hides unrelated expansion choices");

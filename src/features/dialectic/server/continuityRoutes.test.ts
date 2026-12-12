@@ -1,3 +1,5 @@
+import { windowFrame, JOHARI_REGIONS } from "@/features/perspectives/johari";
+import { defaultThinkingSpace } from "@/features/perspectives/model";
 import { NextRequest } from "next/server";
 import { POST as branchesPost } from "@/app/api/branches/route";
 import { POST as inquiryPost } from "@/app/api/inquiry/route";
@@ -36,6 +38,49 @@ it("checks the actual first question too and bounds comparison material", async 
   expect(generate).toHaveBeenCalledTimes(2);
   expect((await branchesPost(request({ comparisonSeeds: [{ ...comparisonSeeds[0], text: "大".repeat(1201) }] }))).status).toBe(400);
   expect(generate).toHaveBeenCalledTimes(2);
+});
+
+it("asks for a concrete expansion of just the underlength branch", async () => {
+  generate.mockResolvedValueOnce(respond({ thesis, antithesis: { ...antithesis, text: antithesis.text.slice(0, 113) } }))
+    .mockResolvedValueOnce(respond({ thesis, antithesis }))
+    .mockResolvedValueOnce(respond({ thesis: checked(), antithesis: { ...checked(), prose } }));
+  const response = await branchesPost(request({ comparisonSeeds }));
+  expect(response.status).toBe(200);
+  expect(generate.mock.calls[1][0].input).toContain("antithesis.text 只有 113 字，需增加约 52 字");
+  expect(generate.mock.calls[1][0].input).not.toContain("antithesis.change must");
+});
+
+it("repairs only a misattributed branch citation with its own sentence number", async () => {
+  generate.mockResolvedValueOnce(respond({ thesis, antithesis }))
+    .mockResolvedValueOnce(respond({ thesis: checked(), antithesis: { ...checked(), prose: {
+      pass: true, issues: [], evidence: { thesis: { unit: "R1" }, target: { unit: "R1" }, premise: { unit: "R1" }, consequence: { unit: "R3" } }
+    } } }))
+    .mockResolvedValueOnce(respond({ pass: true, issues: [], evidence: { thesis: { unit: "T1" } } }));
+  const result = await branchesPost(request({ comparisonSeeds }));
+  const payload = await result.json();
+  expect(result.status).toBe(200);
+  expect(payload.thesis.text).toBe(thesis.text);
+  expect(payload.antithesis.novelty).toEqual({ status: "new" });
+  expect(payload.antithesis.readingEvidence).toEqual({ first: thesis.text.split("。")[0] + "。",
+    second: antithesis.text.split("。")[0] + "。", consequence: antithesis.text.split("。")[2] + "。" });
+  expect(generate.mock.calls[2][0].input).toContain('原文编号前缀={"thesis":"T"}');
+  expect(generate).toHaveBeenCalledTimes(3);
+});
+
+it("gives both the writer and the editor the missing companion without duplicating ancestry", async () => {
+  generate.mockResolvedValueOnce(respond({}))
+    .mockResolvedValueOnce(respond({ thesis, antithesis }))
+    .mockResolvedValueOnce(respond({ thesis: checked(), antithesis: { ...checked(), prose } }));
+  const previous = "上次写过的结尾依靠视角转换。";
+  const response = await branchesPost(request({
+    contextMessages: [{ role: "assistant", content: previous }],
+    comparisonSeeds: [...comparisonSeeds, { id: "other", text: previous, label: "视角" }]
+  }));
+  expect(response.status).toBe(200);
+  for (const [args] of generate.mock.calls.slice(0, 2)) {
+    expect(args.input).toContain(comparisonSeeds[0].text);
+    expect(args.input.split(previous)).toHaveLength(2);
+  }
 });
 
 it("keeps both verified branches but suppresses missing optional newness metadata", async () => {
@@ -120,4 +165,22 @@ it("sends the selected occurrence and its full context to the model", async () =
   expect(legacy).toContain(`来源全文=${JSON.stringify(sourceText)}`);
   expect(legacy).not.toContain("来源语境=");
   for (const prompt of [first, second, legacy]) expect(prompt).toContain(origin.question);
+});
+
+it("asks for real tension within the chosen quadrant in both the writing and the independent audit", async () => {
+  const frame = windowFrame(defaultThinkingSpace(), JOHARI_REGIONS[0]);
+  frame.focus.horizon = 1;
+  generate.mockResolvedValueOnce(respond({ thesis, antithesis }))
+    .mockResolvedValueOnce(respond({ thesis: checked(), antithesis: { ...checked(), prose } }));
+  const response = await branchesPost(request({ perspective: frame }));
+  expect(response.status).toBe(200);
+  expect(generate).toHaveBeenCalledTimes(2);
+  for (const [args] of generate.mock.calls) {
+    expect(args.input).toContain("正反留在同一扇窗内");
+    expect(args.input).toContain("凭什么说它会延续到下一次");
+  }
+  expect(generate.mock.calls[1][0].input).toContain("指出被跳过的推论");
+  const data = await response.json();
+  expect(data.antithesis.readingEvidence).toEqual({ first: prose.evidence.thesis, second: prose.evidence.premise, consequence: prose.evidence.consequence });
+  expect(data.thesis.perspective.axes).toEqual(data.antithesis.perspective.axes);
 });

@@ -1,16 +1,18 @@
+import type { ReadingEvidence } from "./readingEvidence";
 import type { Message } from "@/types/chat";
 import { emitDialogueTelemetry } from "@/lib/analytics/dialogue";
 import { appPath } from "@/lib/appPath";
 import type { AxisSuggestion, SeedPerspective, ThinkingAxis, ThinkingSpace } from "@/features/perspectives/model";
 import { readDeferredDraft, readUnderstandingChange, type DeferredDraft } from "./meaning";
 import { readNovelty, type ComparisonSeed, type NoveltyAssessment } from "./novelty";
-import type { InquiryOrigin } from "./inquiry";
+import type { InquiryOrigin, Rereading } from "./inquiry";
 
 export const DIALECTIC_INPUT_MAX_LENGTH = 2000;
 
-export type DialecticContextMessage = Pick<Message, "role" | "content">;
+export type DialecticContextMessage = Pick<Message, "role" | "content"> & { priorSynthesisId?: string };
 
 export type BranchPayload = {
+  readingEvidence?: ReadingEvidence;
   text: string;
   summary: string;
   label: string;
@@ -28,12 +30,14 @@ export type BranchesResponse = {
 };
 
 export type SynthesisPayload = {
+  readingEvidence?: ReadingEvidence;
   text: string;
   summary: string;
   label: string;
   stance: "合";
   perspective?: SeedPerspective;
   change?: string;
+  novelty?: NoveltyAssessment;
 };
 
 export type SynthesizedResponse = {
@@ -70,6 +74,7 @@ export type PolarityResponse = {
 };
 
 export type SeedSource = {
+  viewpoint?: ThinkingSpace;
   id: string;
   text: string;
   summary: string;
@@ -83,6 +88,7 @@ export type GenerateSynthesisInput = {
   contextMessages: DialecticContextMessage[];
   perspective?: ThinkingSpace;
   connectionInput?: string;
+  rereading?: Rereading;
 } & ({ sources: [SeedSource, SeedSource]; thesis?: never; antithesis?: never } |
   { sources?: never; thesis: BranchPayload; antithesis: BranchPayload });
 
@@ -185,6 +191,9 @@ export async function generateSynthesis(
     : !response.synthesis?.text?.trim() || response.synthesis.stance !== "合" ||
       (response.synthesis.change !== undefined && !readUnderstandingChange(response.synthesis.change)))) {
     throw new DialecticApiError({ status: 502, code: "invalid_model_output", details: "synthesis_response_incomplete" });
+  }
+  if (response.synthesis?.novelty !== undefined) {
+    response.synthesis.novelty = readNovelty(response.synthesis.novelty) ?? { status: "unchecked" };
   }
   return response;
 }

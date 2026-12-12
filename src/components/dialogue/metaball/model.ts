@@ -37,6 +37,8 @@ export type MetaballSurfaceRect = {
 };
 
 export type DialogueMetaballNode = {
+  role?: MetaballRole;
+  windowTone?: number;
   id: string;
   generating?: boolean;
   center: [number, number];
@@ -112,6 +114,8 @@ export function projectMetaballSurfaces(
 
       return {
         id: surface.id,
+        role: surface.role,
+        ...(surface.polarity?.windowTone ? { windowTone: surface.polarity.windowTone } : {}),
         center: [
           (surfaceCenterX - hostCenterX) / host.height,
           (hostCenterY - surfaceCenterY) / host.height

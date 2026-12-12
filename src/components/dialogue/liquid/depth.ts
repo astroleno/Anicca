@@ -1,4 +1,5 @@
 import type { DialogueMetaballNode } from "../metaball/model";
+import { formingGroup } from "./dynamics";
 import { liquidProximity } from "@/features/dialectic/liquidInteraction";
 import { SEED_CAMERA_DISTANCE, canCaptureSpatialPair } from "./space";
 
@@ -52,7 +53,11 @@ export class LiquidDepthMotion {
     const strength = source && partner && canCaptureSpatialPair(source, partner) ? liquidProximity(
       Math.hypot(source.center[0]-partner.center[0], source.center[1]-partner.center[1]),
       source.radius, partner.radius).strength : 0;
-    if (!same) this.goals = separateDepths(nodes, source ? partner && strength > 0 ? [source.id,partner.id] : [source.id] : [], strength);
+    if (!same) {
+      const forming = !source && formingGroup(nodes);
+      this.goals = forming ? separateDepths(nodes, [forming.a.id, forming.b.id, forming.middle.id], 1)
+        : separateDepths(nodes, source ? partner && strength > 0 ? [source.id, partner.id] : [source.id] : [], strength);
+    }
     this.previousInput = nodes; this.previousSource = sourceId; this.previousPartner = partnerId;
     const goals = this.goals;
     const elapsed = this.previousTime === null ? 0 : Math.max(0, (timestamp-this.previousTime)/1000);

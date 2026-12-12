@@ -4,7 +4,8 @@ import type { GrowthNodeMeta } from "@/features/growth/types";
 import type { SeedPerspective, ThinkingSpace } from "@/features/perspectives/model";
 import type { PolarityOrigin } from "@/features/perspectives/polarity";
 import type { DeferredSynthesis } from "@/features/dialectic/meaning";
-import type { InquiryOrigin } from "@/features/dialectic/inquiry";
+import type { AnnotationTarget, InquiryOrigin } from "@/features/dialectic/inquiry";
+import type { ReadingEvidence } from "@/features/dialectic/readingEvidence";
 import type { NoveltyAssessment } from "@/features/dialectic/novelty";
 
 export const ANICCA_GRAPH_VERSION = "anicca-dialectic-v2";
@@ -33,7 +34,9 @@ export interface AniccaNodeMeta {
   change?: string;
   connectionInput?: string;
   inquiry?: InquiryOrigin;
+  annotation?: AnnotationTarget;
   novelty?: NoveltyAssessment;
+  readingEvidence?: ReadingEvidence;
 }
 
 export interface AniccaNode {

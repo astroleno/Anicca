@@ -38,6 +38,13 @@ describe("describeProviderFailure", () => {
     });
   });
 
+  it("distinguishes depleted provider credit from transient limits and keeps private details out", () => {
+    configureApiKey();
+    for (const error of [{ status: 402, message: "account info" }, { error: { code: "insufficient_balance_error" } }]) {
+      expect(describeProviderFailure(error)).toEqual({ details: "provider_balance_exhausted", status: 503 });
+    }
+  });
+
   it("classifies rate limits", () => {
     configureApiKey();
 

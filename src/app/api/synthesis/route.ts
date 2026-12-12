@@ -1,3 +1,5 @@
+import { sourceView } from "@/features/perspectives/johari";
+import { readRereading, reflectiveReading, type SourceViews } from "@/features/dialectic/server/reflectiveReading";
 import { NextRequest, NextResponse } from "next/server";
 import { readThinkingSpaceRequest, thinkingSpacePrompt, type ThinkingSpace } from "@/features/perspectives/model";
 import { perspectiveEnvelope, responsePerspective } from "@/features/perspectives/server";
@@ -5,7 +7,7 @@ import { getDialecticModel, getDialecticOpenAiClient } from "@/lib/openai/client
 import { createGenerationTrace, type GenerationTrace } from "@/features/dialectic/server/generationTrace";
 import { parseStrictJsonObject } from "@/lib/openai/parseStrictJsonObject";
 import { describeProviderFailure } from "@/lib/openai/providerErrors";
-import { ReviewerProtocolError, finalizeSynthesisMeaning, userReportedMaterial } from "@/features/dialectic/server/meaningReview";
+import { ReviewerProtocolError, contextPassage, finalizeSynthesisMeaning, userReportedMaterial } from "@/features/dialectic/server/meaningReview";
 import type { DeferredDraft } from "@/features/dialectic/meaning";
 import {
   analyzeSynthesisOutput,
@@ -17,6 +19,8 @@ import {
   buildSynthesisExpansionPrompt,
   buildSynthesisFinalPrompt,
   parseSynthesisAudit,
+  readReflectionAnchor,
+  readReflectionFragments,
   type SynthesisAudit,
   SynthesisResult,
   SynthesisSource
@@ -32,6 +36,7 @@ import {
 type ContextMessage = {
   role?: string;
   content?: string;
+  priorSynthesisId?: string;
 };
 
 type SynthesisInput = {
@@ -41,7 +46,7 @@ type SynthesisInput = {
   stance?: unknown;
 };
 
-type SynthesisStageContext = Parameters<typeof buildSynthesisDraftPrompt>[0] & { perspective?: ThinkingSpace; userHistory: string };
+type SynthesisStageContext = Parameters<typeof buildSynthesisDraftPrompt>[0] & { perspective?: ThinkingSpace; userHistory: string; views?: SourceViews; rereading?: ReturnType<typeof readRereading> };
 
 function serializeContextMessages(contextMessages: unknown): string {
   if (!Array.isArray(contextMessages)) {
@@ -92,7 +97,7 @@ function toSynthesisSource(value: Required<SynthesisInput>, stance: "正" | "反
   };
 }
 
-function readSeedSources(value: unknown): [SynthesisSource, SynthesisSource] | null {
+function readSeedSources(value: unknown) {
   if (!Array.isArray(value) || value.length !== 2) return null;
   const ids = new Set<string>();
   const sources: SynthesisSource[] = [];
@@ -104,7 +109,8 @@ function readSeedSources(value: unknown): [SynthesisSource, SynthesisSource] | n
     ids.add(item.id);
     sources.push({ text: item.text.trim(), summary: item.summary.trim(), label: item.label.trim(), stance: item.stance });
   }
-  return sources as [SynthesisSource, SynthesisSource];
+  return { pair: sources as [SynthesisSource, SynthesisSource], ids: [...ids],
+    views: [sourceView(value[0].viewpoint), sourceView(value[1].viewpoint)] as SourceViews };
 }
 
 async function generateSynthesisStage(
@@ -115,11 +121,25 @@ async function generateSynthesisStage(
   context: SynthesisStageContext,
   draftCandidates?: DialecticPolicyCard[]
 ) {
-  const lensPrompt = thinkingSpacePrompt(context.perspective, "synthesis", context.meaning);
+  const reading = context.meaning ? reflectiveReading("synthesis", context.perspective, context.views, context.rereading) : "";
+  const lensPrompt = [thinkingSpacePrompt(context.perspective, "synthesis", context.meaning), reading].filter(Boolean).join("\n");
   const suppliedInput = [context.rootInput, context.connectionInput ?? "", context.userHistory];
   function analyze(text: string) {
     let { content } = perspectiveEnvelope(text, context.perspective);
     let cards = context.cards;
+    let reflectionAnchor = context.reflectionAnchor;
+    let reflectionFragments = context.reflectionFragments;
+    // Only the model's first draft may propose this editorial hint. It cannot
+    // come from the client, a policy-gated request, a repair of the critic, or a lens.
+    if (stage === "draft" && context.meaning && !draftCandidates?.length) {
+      const parsed = parseStrictJsonObject(content);
+      if (parsed && "reflectionAnchor" in parsed && "synthesis" in parsed) {
+        const { reflectionAnchor: quote, reflectionFragments: fragments, ...draft } = parsed;
+        reflectionAnchor = readReflectionAnchor(quote, context);
+        if (reflectionAnchor) reflectionFragments = readReflectionFragments(fragments, context);
+        content = JSON.stringify(draft);
+      }
+    }
     if (draftCandidates?.length) {
       const { applicablePolicyCards, ...draft } = parseStrictJsonObject(content) ?? {};
       const selected = selectDialecticPolicyCards(draftCandidates, applicablePolicyCards, [
@@ -127,7 +147,7 @@ async function generateSynthesisStage(
       ]);
       if (selected === null) {
         return {
-          parsed: null, synthesis: null, deferred: undefined, cards: [],
+          parsed: null, synthesis: null, deferred: undefined, cards: [], reflectionAnchor: undefined, reflectionFragments: undefined,
           errors: ["applicablePolicyCards must contain distinct candidate IDs, object, action and exact evidence from the supplied material"],
           contractIssues: ["synthesis_applicable_cards"] as const
         };
@@ -135,7 +155,7 @@ async function generateSynthesisStage(
       cards = selected;
       content = JSON.stringify(draft);
     }
-    return { ...analyzeSynthesisOutput(content, suppliedInput, { requireContract: stage !== "draft", meaning: context.meaning }), cards };
+    return { ...analyzeSynthesisOutput(content, suppliedInput, { requireContract: stage !== "draft", meaning: context.meaning, reflectionAnchor }), cards, reflectionAnchor, reflectionFragments };
   }
 
   // In a gated draft the root metadata contract must follow the optional lens example.
@@ -150,7 +170,7 @@ async function generateSynthesisStage(
   }
 
   const expansion = analysis.contractIssues.length === 1 && analysis.contractIssues[0] === "synthesis_text_underlength"
-    ? buildSynthesisExpansionPrompt(context, analysis.parsed, context.perspective) : null;
+    ? buildSynthesisExpansionPrompt(context, analysis.parsed, context.perspective, reading) : null;
   const repair = await trace.generate(stage, {
     client,
     input: expansion ?? withLens(buildSynthesisContractRepairPrompt(context, first.text, analysis.errors, draftCandidates)),
@@ -209,22 +229,40 @@ export async function POST(req: NextRequest) {
     const client = getDialecticOpenAiClient();
     const perspective = readThinkingSpaceRequest(body.perspective);
 
-    const selectedSources = sources || [
+    const selectedSources = sources?.pair || [
       toSynthesisSource(thesis as Required<SynthesisInput>, "正"),
       toSynthesisSource(antithesis as Required<SynthesisInput>, "反")
     ];
     const candidates = retrieveDialecticPolicyCards([rootInput, connectionInput, ...selectedSources.map(source => source.text)]);
     trace.recordPolicyCards(candidates);
     const userHistory = userReportedMaterial(body.contextMessages);
+    const history = Array.isArray(body.contextMessages)
+      ? body.contextMessages.flatMap((m: ContextMessage | null) => {
+        if (m?.role !== "assistant" || typeof m.content !== "string") return [];
+        const text = contextPassage(m.content);
+        return !text || selectedSources.some(source => source.text === text) ? [] : [{ text, id: m.priorSynthesisId }];
+      })
+      : [];
+    // Use the same bounded ancestry for writing and verification. Stable local
+    // ids stay outside the model's citation namespace.
+    const previous = history.filter(item => typeof item.id === "string" && item.id.trim() && item.id.length <= 200 &&
+      !sources?.ids.includes(item.id)).slice(-3).reverse();
+    const previousReadings = previous.length ? previous.map(item => item.text) : history.slice(-3).map(item => item.text);
+    const comparisons = previous.map(({ text }, index) => ({
+      id: `earlier-${index + 1}`, label: "此前的合", text: text.slice(0, 1200)
+    }));
     const draftContext: SynthesisStageContext = {
       meaning: body.meaningVersion === 1,
       connectionInput,
       sourceMode: seedMode ? "seeds" : undefined,
+      views: sources?.views,
+      rereading: readRereading(body.rereading, body.contextMessages, sources?.pair),
       perspective,
       rootInput,
       thesis: selectedSources[0],
       antithesis: selectedSources[1],
       contextMessages: serializeContextMessages(body.contextMessages),
+      previousReadings,
       userHistory,
       cards: []
     };
@@ -244,7 +282,7 @@ export async function POST(req: NextRequest) {
 
     const { cards } = draft;
     trace.recordPolicyCards(candidates, cards);
-    const context = { ...draftContext, cards };
+    const context = { ...draftContext, cards, reflectionAnchor: draft.reflectionAnchor, reflectionFragments: draft.reflectionFragments };
     const critic = await generateSynthesisStage(
       trace,
       "critic",
@@ -253,8 +291,12 @@ export async function POST(req: NextRequest) {
       context
     );
     const meaningInput = {
+      views: sources?.views,
+      rereading: context.rereading,
       sources: [{ id: "source-a", ...context.thesis }, { id: "source-b", ...context.antithesis }],
-      userMaterial: [rootInput, connectionInput, userHistory].join("\n"),
+      comparisons,
+      userMaterial: [seedMode ? "" : rootInput, connectionInput, userHistory].filter(Boolean).join("\n"),
+      reflectionAnchor: context.reflectionAnchor,
       synthesisPolicyChecks: getDialecticRuleChecks(cards),
       context: context.contextMessages, perspective, meaning: Boolean(context.meaning), trace, client, signal: req.signal
     };
@@ -273,12 +315,16 @@ export async function POST(req: NextRequest) {
           const previousDraft = "deferred" in previous ? previous.deferred : previous.synthesis;
           const prompt = finalContext
             ? `${buildSynthesisFinalPrompt(context, "synthesis" in previous ? previous.synthesis : finalContext.original, finalContext.audit)}\n待修正输出：${JSON.stringify(previousDraft)}`
-            : buildSynthesisCriticPrompt(context, previousDraft);
+            : [buildSynthesisCriticPrompt(context, previousDraft),
+              context.reflectionAnchor ? `需修正的上一版：${JSON.stringify(previousDraft)}` : ""].filter(Boolean).join("\n\n");
           const repairedOutput = await trace!.generate(stage, { client, maxOutputTokens: perspective ? 1800 : 1400,
             input: [prompt, thinkingSpacePrompt(perspective, "synthesis", context.meaning),
-              `必须修复以下审校问题：${issues.join("；")}`].filter(Boolean).join("\n\n") }, true, 12000, "prose");
+              context.meaning ? reflectiveReading("synthesis", perspective, context.views, context.rereading) : "",
+              `必须修复以下审校问题：${issues.join("；")}`,
+              context.reflectionAnchor ? "以用户原话为准。删掉越界的推测，勿把它们改写为假设再逐一讨论。若审校意见与原话冲突，按原话写。保留有根据的发现，短到两三句也可以。" : ""
+            ].filter(Boolean).join("\n\n") }, true, 12000, "prose");
           const repaired = analyzeSynthesisOutput(perspectiveEnvelope(repairedOutput.text, perspective).content,
-            [rootInput, connectionInput, userHistory], { requireContract: true, meaning: context.meaning });
+            [rootInput, connectionInput, userHistory], { requireContract: true, meaning: context.meaning, reflectionAnchor: context.reflectionAnchor });
           trace!.check(stage, Boolean(repaired.synthesis || repaired.deferred), true, undefined, { contractIssues: repaired.contractIssues });
           if (repaired.deferred) return { deferred: repaired.deferred, outputText: repairedOutput.text };
           return repaired.synthesis ? { synthesis: repaired.synthesis, outputText: repairedOutput.text } : null;
@@ -340,7 +386,12 @@ export async function POST(req: NextRequest) {
     req.signal.throwIfAborted();
     trace.finish("success");
     const envelope = perspectiveEnvelope(selectedOutput, perspective);
-    return NextResponse.json({ requestId, synthesis: { ...synthesis, ...responsePerspective(perspective, envelope.spatial.synthesis) },
+    const { novelty, ...result } = synthesis;
+    const owners = new Map(meaningInput.sources.map(({ id }, index) => [id, sources?.ids[index]]));
+    comparisons.forEach(({ id }, index) => owners.set(id, previous[index].id));
+    const sourceId = novelty?.status === "revisit" && novelty.sourceId && owners.get(novelty.sourceId);
+    return NextResponse.json({ requestId, synthesis: { ...result, ...(sourceId ? { novelty: { ...novelty, sourceId } } : {}),
+      ...responsePerspective(perspective, envelope.spatial.synthesis) },
       ...(envelope.suggestions.length ? { suggestedAxes: envelope.suggestions } : {}) });
   } catch (error: unknown) {
     if (req.signal.aborted) return NextResponse.json({ requestId, error: "cancelled" }, { status: 499 });

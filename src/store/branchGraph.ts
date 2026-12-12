@@ -3,11 +3,13 @@ import { normalizeSeedPerspective, normalizeThinkingSpace } from "@/features/per
 import { normalizePolarityOrigin, polarityFrame, type PolarityOrigin } from "@/features/perspectives/polarity";
 import type { ThinkingSpace } from "@/features/perspectives/model";
 import { readUnderstandingChange, readDeferredDraft, deferredSyntheses, type DeferredSynthesis } from "@/features/dialectic/meaning";
-import { readInquiryOrigin, inquiryLabel, type InquiryOrigin } from "@/features/dialectic/inquiry";
+import { readAnnotation, readInquiryOrigin, inquiryLabel, type InquiryOrigin, type AnnotationTarget } from "@/features/dialectic/inquiry";
 import { quoteExcerpt } from "@/features/dialectic/outputContract";
+import { readEvidence, type ReadingEvidence } from "@/features/dialectic/readingEvidence";
 import { readNovelty, type NoveltyAssessment } from "@/features/dialectic/novelty";
 
 type AssistantDraft = {
+  readingEvidence?: ReadingEvidence;
   text?: string;
   label?: string;
   summary?: string;
@@ -68,12 +70,16 @@ export class BranchGraphStore {
     return id;
   }
 
-  createChildUserNode(parentAssistantId: string, text: string, perspective?: AniccaNodeMeta["perspective"]): string {
+  createChildUserNode(parentAssistantId: string, text: string, perspective?: AniccaNodeMeta["perspective"], annotation?: AnnotationTarget): string {
     const parent = this.graph.nodes[parentAssistantId];
     if (!parent) {
       throw new Error(`parent not found: ${parentAssistantId}`);
     }
 
+    const captured = readAnnotation(annotation, this.graph);
+    if (annotation && (!captured || captured.sourceNodeId !== parentAssistantId || !text.trim())) {
+      throw new Error("annotation requires a matching quote and a note");
+    }
     const id = this.generateId("user");
     const node: AniccaNode = {
       id,
@@ -84,6 +90,7 @@ export class BranchGraphStore {
       children: [],
       ...(perspective ? { meta: { perspective: normalizeSeedPerspective(perspective) } } : {})
     };
+    if (captured) node.meta = { ...node.meta, annotation: captured };
     this.graph.nodes[id] = node;
     parent.children.push(id);
     this.link(parentAssistantId, id, "continue");
@@ -247,6 +254,7 @@ export class BranchGraphStore {
       .sort((left, right) => this.branchOrder(left.branchType) - this.branchOrder(right.branchType))
       .map((node) => node.id);
 
+    const evidence = readEvidence(opts?.readingEvidence);
     const normalizedSources = normalizedSourceIds.map((nodeId) => this.graph.nodes[nodeId]);
     const lineageParentId = this.resolveSharedLineageParentId(normalizedSources);
 
@@ -261,6 +269,8 @@ export class BranchGraphStore {
       branchType: "合",
       meta: this.buildMeta({
         ...opts,
+        readingEvidence: evidence && normalizedSourceIds[0] !== sourceNodeIds[0]
+          ? { ...evidence, first: evidence.second, second: evidence.first } : evidence,
         sourceInstanceIds: opts?.sourceInstanceIds?.length === sourceNodeIds.length
           ? normalizedSourceIds.map(sourceId => opts.sourceInstanceIds![sourceNodeIds.indexOf(sourceId)]) : undefined,
         sourceNodeIds: normalizedSourceIds,
@@ -378,6 +388,8 @@ export class BranchGraphStore {
     if (inquiry) meta.inquiry = inquiry;
     const novelty = readNovelty(input.novelty);
     if (novelty) meta.novelty = novelty;
+    const evidence = readEvidence(input.readingEvidence);
+    if (evidence) meta.readingEvidence = evidence;
     if (typeof input.connectionInput === "string" && input.connectionInput.trim()) meta.connectionInput = input.connectionInput.trim().slice(0, 2000);
     if (typeof input.model === "string") meta.model = input.model;
     if (typeof input.seedId === "number") meta.seedId = input.seedId;

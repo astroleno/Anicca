@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { inquiryQuoteStart, inquirySentenceRanges, resolveInquiryQuoteStart, type InquiryTarget } from "@/features/dialectic/inquiry";
+import { inquiryQuoteStart, inquirySentenceRanges, resolveInquiryQuoteStart, type PassageTarget } from "@/features/dialectic/inquiry";
 import styles from "./SeedPassage.module.css";
 
 function sourceOffset(passage: HTMLElement, container: Node, offset: number): number | undefined {
@@ -15,8 +15,8 @@ function sourceOffset(passage: HTMLElement, container: Node, offset: number): nu
 }
 
 export function SeedPassage({ nodeId, text, className, busy, onInquiry, inquiryTarget, inquiryComposer, returnedQuote, onSelectionChange, selectionRequest = 0, showEntry = true, onChoosingChange }: {
-  nodeId: string; text: string; className: string; busy: boolean; onInquiry?(target: InquiryTarget): void;
-  inquiryTarget?: InquiryTarget; inquiryComposer?: ReactNode; onSelectionChange?(active: boolean): void;
+  nodeId: string; text: string; className: string; busy: boolean; onInquiry?(target: PassageTarget): void;
+  inquiryTarget?: PassageTarget; inquiryComposer?: ReactNode; onSelectionChange?(active: boolean): void;
   selectionRequest?: number; showEntry?: boolean; onChoosingChange?(choosing: boolean): void;
   returnedQuote?: { quote: string; quoteStart?: number };
 }) {
@@ -118,24 +118,28 @@ export function SeedPassage({ nodeId, text, className, busy, onInquiry, inquiryT
   };
   return <>
     {onInquiry && showEntry ? <div className={styles.entry} data-seed-meaning><button type="button" disabled={busy} aria-expanded={choosing}
-      onClick={() => { setChoosing(value => !value); setSelectedQuote(null); }}>{choosing ? "返回全文" : inquiryTarget ? "换一句追问" : "选一句追问"}</button></div> : null}
+      onClick={() => { setChoosing(value => !value); setSelectedQuote(null); }}>{choosing ? "返回全文" : inquiryTarget ? "换一句追问" : "选句追问或批注"}</button></div> : null}
     <div ref={passage} className={className} data-seed-passage
       onKeyDown={event => {
         if (event.key !== "Escape" || event.nativeEvent.isComposing || inquiryTarget || (!choosing && !selectedQuote)) return;
         event.preventDefault(); event.stopPropagation(); setChoosing(false); setSelectedQuote(null);
         window.getSelection()?.removeAllRanges();
       }}>
-      {choosing ? <div className={styles.sentences} aria-label="选择要追问的原句">
+      {choosing ? <div className={styles.sentences} aria-label="选择要追问或批注的原句">
         {inquirySentenceRanges(text).map(sentence => <button type="button" key={sentence.quoteStart} disabled={busy || sentence.quote.length < 2 || sentence.quote.length > 600}
           onClick={() => chooseSentence(sentence)}>{sentence.quote}</button>)}
       </div> : quoteOffset >= 0 && onInquiry ? <>
         {quoteOffset > 0 ? <p data-passage-start={0}>{passageText(0, quoteOffset)}</p> : null}
         <div className={styles.selection} aria-label="围绕选句继续" data-seed-meaning
           onKeyDown={event => { if (event.key === "Escape" && !inquiryTarget) { event.stopPropagation(); setSelectedQuote(null); } }}>
-          <blockquote data-passage-start={quoteOffset} aria-label={inquiryTarget ? "本次追问的原句" : undefined}>{passageText(quoteOffset, quoteOffset + activeQuote.length)}</blockquote>
+          <blockquote data-passage-start={quoteOffset} aria-label={inquiryTarget?.intent === "note" ? "批注的原句" : inquiryTarget ? "本次追问的原句" : undefined}>{passageText(quoteOffset, quoteOffset + activeQuote.length)}</blockquote>
           {inquiryTarget && inquiryComposer ? inquiryComposer : <div>
             <button ref={action} type="button" disabled={busy} onClick={() => onInquiry({ sourceNodeId: nodeId, quote: activeQuote, quoteStart: quoteOffset, intent: "premise" })}>追问前提</button>
             <button type="button" disabled={busy} onClick={() => onInquiry({ sourceNodeId: nodeId, quote: activeQuote, quoteStart: quoteOffset, intent: "counterexample" })}>找反例</button>
+            <button type="button" disabled={busy} onClick={() => {
+              setSelectedQuote(null);
+              onInquiry({ sourceNodeId: nodeId, quote: activeQuote, quoteStart: quoteOffset, intent: "note" });
+            }}>写批注</button>
             <button type="button" aria-label="取消选句" onClick={() => { setSelectedQuote(null); window.getSelection()?.removeAllRanges(); }}>收起</button>
           </div>}
         </div>

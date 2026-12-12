@@ -6,18 +6,18 @@ it("opens sentence selection from an external reading toolbar and consumes Escap
   const selection = vi.fn(), onInquiry = vi.fn(), escaped = vi.fn();
   const view = render(<div onKeyDown={escaped}><SeedPassage nodeId="seed" text={text} className="body" busy={false}
     onInquiry={onInquiry} showEntry={false} selectionRequest={0} onSelectionChange={selection} /></div>);
-  expect(screen.queryByRole("button", { name: "选一句追问" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "选句追问或批注" })).not.toBeInTheDocument();
   view.rerender(<div onKeyDown={escaped}><SeedPassage nodeId="seed" text={text} className="body" busy={false}
     onInquiry={onInquiry} showEntry={false} selectionRequest={1} onSelectionChange={selection} /></div>);
   fireEvent.keyDown(screen.getByRole("button", { name: "自由探索可以持续。" }), { key: "Escape" });
-  expect(screen.queryByLabelText("选择要追问的原句")).not.toBeInTheDocument();
+  expect(screen.queryByLabelText("选择要追问或批注的原句")).not.toBeInTheDocument();
   expect(escaped).not.toHaveBeenCalled();
   await waitFor(() => expect(selection).toHaveBeenLastCalledWith(false));
 });
 it("offers a keyboard and touch path to ask about one exact sentence", () => {
   const onInquiry = vi.fn();
   render(<SeedPassage nodeId="seed" text={text} className="body" busy={false} onInquiry={onInquiry} />);
-  fireEvent.click(screen.getByRole("button", { name: "选一句追问" }));
+  fireEvent.click(screen.getByRole("button", { name: "选句追问或批注" }));
   fireEvent.click(screen.getByRole("button", { name: "每条伏线都需要认领吗？" }));
   fireEvent.click(screen.getByRole("button", { name: "找反例" }));
   expect(onInquiry).toHaveBeenCalledExactlyOnceWith({ sourceNodeId: "seed", quote: "每条伏线都需要认领吗？", quoteStart: text.indexOf("每条"), intent: "counterexample" });
@@ -58,7 +58,7 @@ it("anchors the second repeated sentence and keeps that position after remount",
   const quote = "相同的句子。", before = `开头。${quote}中间的不同语境。`, text = `${before}${quote}结尾。`;
   const onInquiry = vi.fn();
   const view = render(<SeedPassage nodeId="seed" text={text} className="body" busy={false} onInquiry={onInquiry} />);
-  fireEvent.click(screen.getByRole("button", { name: "选一句追问" }));
+  fireEvent.click(screen.getByRole("button", { name: "选句追问或批注" }));
   fireEvent.click(screen.getAllByRole("button", { name: quote })[1]);
   expect(view.container.querySelector("[data-seed-passage]")!.firstElementChild).toHaveTextContent(before);
   fireEvent.click(screen.getByRole("button", { name: "追问前提" }));

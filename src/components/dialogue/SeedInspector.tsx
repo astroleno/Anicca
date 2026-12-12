@@ -9,27 +9,30 @@ import { defaultThinkingSpace, normalizeSeedPerspective, perspectiveLabel, seedP
 import { normalizePolarityOrigin, polarityAxis, polarityLabel } from "@/features/perspectives/polarity";
 import styles from "./DialogueShell.module.css";
 import { deferredSyntheses, readUnderstandingChange } from "@/features/dialectic/meaning";
-import { DeferredEncounter, UnderstandingChange } from "./SeedMeaning";
+import { DeferredEncounter, OriginalThoughts, PassageNotes, UnderstandingChange } from "./SeedMeaning";
 import { SeedPassage } from "./SeedPassage";
-import { inquiryLabel, readInquiryOrigin, resolveInquiryQuoteStart, type InquiryTarget } from "@/features/dialectic/inquiry";
+import { inquiryLabel, readAnnotation, readInquiryOrigin, resolveInquiryQuoteStart, type PassageTarget } from "@/features/dialectic/inquiry";
 import { readNovelty } from "@/features/dialectic/novelty";
 import type { ReadingPosition } from "@/lib/persist/readingState";
 import { captureReadingPosition, restoreReadingPosition } from "./readingPosition";
+import { ReadingComparison, WindowStudy } from "./WindowStudy";
+import { savedView, windowLabel, windowOf } from "@/features/perspectives/johari";
 import { SeedPrimaryActions } from "./SeedPrimaryActions";
 import { resolveSeedExpansionFrame } from "@/features/perspectives/seedExpansionFrame";
 
-export type InquiryReadingReturn = Pick<InquiryTarget, "sourceNodeId" | "quote" | "quoteStart">;
+export type InquiryReadingReturn = Pick<PassageTarget, "sourceNodeId" | "quote" | "quoteStart">;
 
-export function SeedInspector({ graph, nodeId, instanceId = nodeId, instances = {}, space = defaultThinkingSpace(), combining, busy, activeDeferredId, onContinueDeferred, onClose, onSplit, onExpandPolarity, onWrite, onCombine, onPick, onCreateInstance, onRemoveInstance, onExpandSources, onInquiry, inquiryTarget, inquiryComposer, inquiryReturn, onReturnToInquirySource, companionId, getReadingPosition, onRememberPosition, onReadingIntent, onReadNewResponse, readingSatellites, polarityRequest = 0, useCurrentAngle: controlledAngle, onUseCurrentAngleChange }: {
+export function SeedInspector({ graph, nodeId, instanceId = nodeId, instances = {}, space = defaultThinkingSpace(), combining, busy, activeDeferredId, onContinueDeferred, onClose, onSplit, onExpandPolarity, onWrite, onCombine, onReadTogether, onPick, onCreateInstance, onRemoveInstance, onExpandSources, onInquiry, inquiryTarget, inquiryComposer, inquiryReturn, onReturnToInquirySource, companionId, getReadingPosition, onRememberPosition, onReadingIntent, onReadNewResponse, readingSatellites, polarityRequest = 0, useCurrentAngle: controlledAngle, onUseCurrentAngleChange }: {
   graph: Graph; nodeId: string; combining: boolean; busy: boolean;
   instanceId?: string; instances?: SeedInstances;
   space?: ThinkingSpace;
   activeDeferredId?: string | null;
   onContinueDeferred?(id: string): void;
   onClose(): void; onSplit(frame?: ThinkingSpace): void; onWrite(): void; onCombine(): void; onPick(id: string): void;
+  onReadTogether?(first: string, last: string): void;
   onExpandPolarity?(axisId: string, frame: ThinkingSpace): void;
-  onInquiry?(target: InquiryTarget): void;
-  inquiryTarget?: InquiryTarget; inquiryComposer?: ReactNode; companionId?: string;
+  onInquiry?(target: PassageTarget): void;
+  inquiryTarget?: PassageTarget; inquiryComposer?: ReactNode; companionId?: string;
   inquiryReturn?: InquiryReadingReturn; onReturnToInquirySource?(target: InquiryReadingReturn): void;
   getReadingPosition?(id: string): ReadingPosition | undefined; onRememberPosition?(id: string, position: ReadingPosition): void;
   onReadingIntent?(): void; onReadNewResponse?(): void;
@@ -132,6 +135,7 @@ export function SeedInspector({ graph, nodeId, instanceId = nodeId, instances = 
   if (!node) return null;
   const perspective = normalizeSeedPerspective(node.meta?.perspective);
   const rawInquiry = node.meta?.inquiry;
+  const note = readAnnotation(node.meta?.annotation, graph);
   const inquiry = readInquiryOrigin(rawInquiry && { ...rawInquiry, quoteStart: undefined });
   const inquirySource = inquiry && graph.nodes[inquiry.sourceNodeId];
   const quotedOffset = inquirySource?.text && inquiry ? resolveInquiryQuoteStart(inquirySource.text, {
@@ -143,7 +147,7 @@ export function SeedInspector({ graph, nodeId, instanceId = nodeId, instances = 
   const chosenAxis = expansionFrame.axes.find(axis => axis.id === axisId) || expansionFrame.axes[0];
   const otherAngles = chosenAxis ? perspectiveLabel({ ...expansionFrame,
     focus: Object.fromEntries(Object.entries(expansionFrame.focus).filter(([id]) => id !== chosenAxis.id)) }) : "";
-  const continuationLens = perspectiveLabel(expansionFrame);
+  const continuationLens = windowLabel(expansionFrame) || perspectiveLabel(expansionFrame);
   const lens = seedPerspectiveLabel(perspective);
   const axes = perspective?.axes.filter(axis => Math.abs(axis.value) > .1) || [];
   const copies = conceptInstances(instances, nodeId);
@@ -155,10 +159,17 @@ export function SeedInspector({ graph, nodeId, instanceId = nodeId, instances = 
     }) as [string, string]
   }));
   const activeEncounter = encounters.find(item => item.id === activeDeferredId);
-  const allCandidates = Object.values(graph.nodes).filter(candidate => candidate.id !== nodeId && candidate.text?.trim()).reverse();
+  const allCandidates = combining ? Object.values(graph.nodes).filter(candidate => candidate.id !== nodeId && candidate.text?.trim()).reverse() : [];
   const candidates = allCandidates.filter(candidate => `${candidate.text} ${candidate.meta?.label || ""}`.includes(query.trim()));
   const companion = candidates.find(candidate => candidate.id === companionId);
-  const otherCandidates = candidates.filter(candidate => candidate.id !== companion?.id);
+  const localWindow = windowOf(capturedFrame ?? undefined);
+  const cross = localWindow && combining ? candidates.filter(candidate => {
+    const region = windowOf(savedView(candidate));
+    return region && region !== localWindow && candidate.id !== companion?.id && candidate.parents.some(id => node.parents.includes(id));
+  }) : [];
+  const crossIds = new Set(cross.map(candidate => candidate.id));
+  const otherCandidates = candidates.filter(candidate => candidate.id !== companion?.id && !crossIds.has(candidate.id));
+  const candidateLabel = (candidate: typeof node) => [seedLabel(graph, candidate.id), windowLabel(savedView(candidate))].filter(Boolean).join(" · ");
   const novelty = readNovelty(node.meta?.novelty);
   const continuationText = (novelty?.status !== "unchecked" && novelty?.status !== "revisit" ? readUnderstandingChange(node.meta?.change) : undefined)
     || node.meta?.summary || seedLabel(graph, nodeId);
@@ -167,6 +178,8 @@ export function SeedInspector({ graph, nodeId, instanceId = nodeId, instances = 
       <SeedPrimaryActions disabled={busy || !node.text?.trim()} onSplit={() => onSplit(expansionFrame)} onCombine={onCombine}
         polarityRef={polarityButtonRef} polarityOpen={polarityOpen}
         onPolarity={onExpandPolarity ? () => { if (inspectorRef.current) readingPositionRef.current = captureReadingPosition(inspectorRef.current); setPolarityOpen(true); } : undefined} />}
+    {!polarityOpen && node.text?.trim() ? <WindowStudy graph={graph} nodeId={nodeId} frame={expansionFrame}
+      busy={busy} onPick={onPick} onSplit={onSplit} /> : null}
     {capturedFrame && (continuationLens || frameDiffers) ? <p className={styles.seedLensHint}>
       {continuationLens ? `从「${continuationLens}」继续` : useCurrentAngle ? "当前入口未限定极性" : "沿用原来的入口，未限定极性"}
       {frameDiffers ? <button type="button" disabled={busy} onClick={() => setUseCurrentAngle(!useCurrentAngle)}>
@@ -200,11 +213,10 @@ export function SeedInspector({ graph, nodeId, instanceId = nodeId, instances = 
       <div className={styles.seedReadingToolbar}>
         {onReadNewResponse ? <button type="button" className={styles.seedNewResponse} onClick={onReadNewResponse}
           aria-label="阅读新回应">新回应已保存 · 阅读</button>
-          : <span>{polarityOpen ? `从「${seedLabel(graph, nodeId)}」继续` : combining ? "组合" : activeEncounter ? "暂不融合" : inquiry ? inquiryLabel(inquiry.intent) : origin ? "极性视角" : node.branchType || "想法"}</span>}
+          : <span>{polarityOpen ? `从「${seedLabel(graph, nodeId)}」继续` : combining ? "组合" : activeEncounter ? "暂不融合" : note ? "我的批注" : inquiry ? inquiryLabel(inquiry.intent) : origin ? "极性视角" : node.branchType || "想法"}</span>}
         {!polarityOpen && !combining && !activeEncounter && onInquiry && node.text?.trim() ? <button type="button"
           className={styles.seedSentenceTrigger} disabled={busy} aria-expanded={choosingSentence}
-          onClick={() => { onReadingIntent?.(); setSelectionRequest(value => value + 1); }}>
-          {choosingSentence ? "返回全文" : inquiryTarget ? "换一句追问" : "选一句追问"}</button> : null}
+          onClick={() => { onReadingIntent?.(); setSelectionRequest(value => value + 1); }}>{choosingSentence ? "返回全文" : inquiryTarget?.intent === "note" ? "换一句批注" : inquiryTarget ? "换一句追问" : "选句追问或批注"}</button> : null}
         <button type="button" data-reading-return className={styles.seedReadingBack} aria-label={polarityOpen ? "返回种子阅读" : "返回种子，收起阅读"}
           onClick={polarityOpen ? () => setPolarityOpen(false) : onClose}>{polarityOpen ? "返回阅读" : "返回种子"}</button>
       </div>
@@ -235,21 +247,26 @@ export function SeedInspector({ graph, nodeId, instanceId = nodeId, instances = 
       }}
       onScroll={event => { if (!polarityOpen && !combining) { readingPositionRef.current = captureReadingPosition(event.currentTarget); onRememberPosition?.(nodeId, readingPositionRef.current); } }}>
       <header className={styles.seedInspectorHeader}>
-        <h2 id="conversation-panel-heading" tabIndex={-1}>{polarityOpen ? "沿极性展开" : combining ? "让想法相遇" : seedLabel(graph, nodeId)}</h2>
+        <h2 id="conversation-panel-heading" tabIndex={-1}>{polarityOpen ? "沿极性展开" : combining ? "让想法相遇" : note ? `读「${seedLabel(graph, note.sourceNodeId)}」时` : seedLabel(graph, nodeId)}</h2>
       </header>
       {combining ? (
         <>
-          <p className={styles.seedContextHint}>与「{seedLabel(graph, nodeId)}」组合</p>
+          <p className={styles.seedContextHint}>与「{candidateLabel(node)}」组合</p>
+          {localWindow ? <p className={styles.seedContextHint}>两边的假设分开看，合流后只沿用共同选择的角度。</p> : null}
           <input className={styles.seedSearch} aria-label="搜索种子" placeholder="搜索已有想法…" value={query} onChange={(event) => setQuery(event.target.value)} />
           <div className={styles.seedPicker} role="group" aria-label="选择组合对象">
             {companion ? <><p className={styles.seedPickerHeading}>本轮另一端</p>
               <button type="button" disabled={busy} onClick={() => onPick(companion.id)}>
-                <small>{polarityLabel(companion.meta?.polarity) || companion.branchType || "想法"}</small><span>{seedLabel(graph, companion.id)}</span>
+                <small>{polarityLabel(companion.meta?.polarity) || companion.branchType || "想法"}</small><span>{candidateLabel(companion)}</span>
               </button></> : null}
-            {companion && otherCandidates.length ? <p className={styles.seedPickerHeading}>其他想法</p> : null}
+            {cross.length ? <p className={styles.seedPickerHeading}>同一母题 · 其他视窗</p> : null}
+            {cross.map(candidate => <button key={candidate.id} type="button" disabled={busy} onClick={() => onPick(candidate.id)}>
+              <small>{candidate.branchType}</small><span>{candidateLabel(candidate)}</span>
+            </button>)}
+            {(companion || cross.length) && otherCandidates.length ? <p className={styles.seedPickerHeading}>其他想法</p> : null}
             {otherCandidates.map((candidate) => (
               <button key={candidate.id} type="button" disabled={busy} onClick={() => onPick(candidate.id)}>
-                <small>{polarityLabel(candidate.meta?.polarity) || candidate.branchType || "想法"}</small><span>{seedLabel(graph, candidate.id)}</span>
+                <small>{polarityLabel(candidate.meta?.polarity) || candidate.branchType || "想法"}</small><span>{candidateLabel(candidate)}</span>
               </button>
             ))}
             {!candidates.length ? allCandidates.length ? <div role="status"><p>没有找到匹配的种子，换个词试试。</p>
@@ -264,6 +281,12 @@ export function SeedInspector({ graph, nodeId, instanceId = nodeId, instances = 
         <>
           {originAxis ? <p className={styles.seedPolarityOrigin}>沿「{originAxis.label}」· {polarityLabel(origin)}
             {originAxis.evidence === "self-report" ? " · 待确认的假设视角" : ""}</p> : null}
+          {note ? <div className={styles.seedInquiryOrigin} data-seed-meaning>
+            <blockquote>{note.quote}</blockquote>
+            <button type="button" onClick={() => onReturnToInquirySource ? onReturnToInquirySource({
+              sourceNodeId: note.sourceNodeId, quote: note.quote, quoteStart: note.quoteStart
+            }) : onPick(note.sourceNodeId)}>回到原句</button>
+          </div> : null}
           {inquiry ? <details className={styles.seedInquiryOrigin} data-seed-meaning>
             <summary title={inquiry.quote}>原句 · {inquiry.quote}</summary>
             {inquirySource && onReturnToInquirySource ? <button type="button" onClick={() => onReturnToInquirySource({
@@ -279,6 +302,10 @@ export function SeedInspector({ graph, nodeId, instanceId = nodeId, instances = 
             busy={busy} onInquiry={!polarityOpen && node.text?.trim() ? onInquiry : undefined}
             inquiryTarget={inquiryTarget} inquiryComposer={inquiryComposer} returnedQuote={inquiryReturn} onSelectionChange={setSelectionActive}
             showEntry={false} selectionRequest={selectionRequest} onChoosingChange={setChoosingSentence} />
+          {!selecting && !polarityOpen ? <ReadingComparison graph={graph} nodeId={nodeId} onPick={onPick} /> : null}
+          {sources.length && !selecting && !polarityOpen ? <OriginalThoughts graph={graph} resultId={nodeId} onPick={onPick} /> : null}
+          {!selecting && !polarityOpen ? <PassageNotes node={node} graph={graph} onPick={onPick}
+            busy={busy} onWrite={onInquiry} onReadTogether={onReadTogether} /> : null}
           {!selecting && !polarityOpen ? expansionControls : null}
           {node.meta?.connectionInput ? <details className={styles.seedPerspective} data-seed-meaning><summary>这次补充的联系</summary><p>{node.meta.connectionInput}</p></details> : null}
           {encounters.length ? <details className={styles.seedPerspective} data-seed-meaning><summary>暂存的相遇 · {encounters.length}</summary>

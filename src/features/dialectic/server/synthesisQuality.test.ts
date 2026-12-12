@@ -15,6 +15,9 @@ it("accepts structural enumeration without exempting real quantities using the s
   expect(findUnsupportedSynthesisQuantities("", "两个相关的团队负责两个不同的项目。")).toEqual(["两个"]);
   expect(findUnsupportedSynthesisQuantities("两个来源", "两个层次的计划须投入两个月、三个人，达到30%。")).toEqual(expect.arrayContaining(["两个", "三个", "30%"]));
   expect(findUnsupportedSynthesisQuantities("期限为三周", "在三周内完成，目标50%。")).toEqual(["50%"]);
+  expect(findUnsupportedSynthesisQuantities("", "“慢一点”这三个字和「等等」这两个字。")).toEqual([]);
+  expect(findUnsupportedSynthesisQuantities("“慢一点”这三个字", "要等三个人，至少写三个字。")).toEqual(["三个"]);
+  expect(findUnsupportedSynthesisQuantities("", "“等等”这三个字。")).toEqual(["三个"]);
 });
 
 it("keeps non-decision synthesis and its contract repair free of the old five-sentence prescription", () => {

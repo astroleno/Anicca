@@ -38,6 +38,10 @@ function formatError(error: unknown) {
     return "模型服务认证失败，请检查 OPENAI_API_KEY 或代理配置。";
   }
 
+  if (message.includes("provider_balance_exhausted")) {
+    return "生成服务额度已用完。已有记录仍在，等服务恢复后可以继续。";
+  }
+
   if (message.includes("provider_unreachable")) {
     return "模型服务暂时不可达，请检查网络或 baseURL。";
   }

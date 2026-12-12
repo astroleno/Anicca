@@ -10,7 +10,7 @@ import { runSeedRecoveryAndTouch } from "./soft-interactions.mjs";
 const live = process.argv.includes("--live");
 const rendererOnly = process.argv.includes("--renderer-only");
 assert(!(live && rendererOnly), "Renderer-only checks do not call model APIs");
-const urls = (process.env.ANICCA_QA_URLS || "https://aitoshuu.me/Anicca,https://tongye.me/Anicca")
+const urls = (process.env.ANICCA_QA_URLS || "https://aitoshuu.art/Anicca")
   .split(",").map(value => value.trim().replace(/\/+$/, "")).filter(Boolean);
 const outputDir = path.resolve(process.env.ANICCA_QA_OUTPUT || `/tmp/anicca-public-qa-${Date.now()}`);
 await mkdir(outputDir, { recursive: true });

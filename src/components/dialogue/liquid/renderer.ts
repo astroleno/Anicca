@@ -98,6 +98,7 @@ export function buildLiquidFragmentSource(): string {
     if(frontSeed >= 0 && presence < .995 && flowLayers > 1.5) {
       liquidLayerMask=1 << frontSeed;
       if(frontSeed < 2 && (s0b > .0002 || s1b > .0002)) liquidLayerMask=3;
+      if(frontSeed < 3 && s2b > .0002) liquidLayerMask=7;
       float behindT=aniccaRestingLayerHit(rayOrigin,rayDirection);
       if(behindT < 0.0) {
         behindT=intersect(rayOrigin,rayDirection,stepSize);
@@ -130,6 +131,8 @@ export function buildLiquidFragmentSource(): string {
 
 export type LiquidRenderInteraction = {
   separated?: boolean;
+  armed?: boolean;
+  quiet?: boolean;
   draggedId?: string | null;
   partnerId?: string | null;
   atmosphere?: boolean;
@@ -231,7 +234,7 @@ export function createDialogueMetaballRenderer(
   const locations = new Map<string, WebGLUniformLocation | null>();
   const uniformNames = ["time", "resolution", "opacity", "_scale", "atmosphere", "edgeSoftness", "darkMode", "stageGround", "viewYaw", "viewPitch"];
   for (let index = 0; index < LIQUID_SEED_SLOTS; index += 1) {
-    for (const suffix of ["x", "y", "z", "r", "h", "b", "p", "g", "cr", "cg", "cb"]) {
+    for (const suffix of ["x", "y", "z", "r", "h", "b", "p", "g", "a", "d", "f", "w", "cr", "cg", "cb"]) {
       uniformNames.push(`s${index}${suffix}`);
     }
   }
