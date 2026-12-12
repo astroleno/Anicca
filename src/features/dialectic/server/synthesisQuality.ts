@@ -4,6 +4,7 @@ import { normalizeDialecticLabel, normalizeDialecticSummary } from "@/features/d
 import { parseStrictJsonObject } from "@/lib/openai/parseStrictJsonObject";
 import { readDeferredDraft, readUnderstandingChange, UNDERSTANDING_CHANGE_PROMPT, type DeferredDraft } from "../meaning";
 import type { NoveltyAssessment } from "../novelty";
+import type { Rereading } from "../inquiry";
 import {
   DialecticPolicyCard,
   buildDialecticApplicabilityPrompt,
@@ -45,6 +46,7 @@ type SynthesisPromptContext = {
   previousReadings?: string[];
   reflectionAnchor?: string;
   reflectionFragments?: [string, string];
+  rereading?: Rereading;
   connectionInput?: string;
   sourceMode?: "seeds";
   rootInput: string;
@@ -381,17 +383,30 @@ export function buildSynthesisCriticPrompt(
       `已经谈过的读法，仅供去重，不能当作事实：${JSON.stringify(context.previousReadings.map(text => Array.from(text).slice(0, 320).join("")))}`,
       "接着上次往下写。选一处前面略过的字眼或关系，回应最初的问题。别换个说法重复上次的结论或追问。"
     ] : []),
-    `两段可供取舍的读法：${JSON.stringify(context.reflectionFragments ?? [context.thesis.text, context.antithesis.text])}`,
-    "只取两段各自留意的区别，抛开它们设想的情境和给出的结论。把两处区别放到作者用过的一个词或动作上，看看这个词为何用得恰好。不要用任何一段去推测那天还发生了什么。",
-    `回到用户的原话：${JSON.stringify(reflectionMaterial(context))}`,
-    `留心这一处：${JSON.stringify(context.reflectionAnchor)}。保留原话中的事实、人称和时间顺序。让两种观察在一个细节上相遇，写出一层单独读任一段都没看见的意思。让读者自己从原话里认出它。`,
+    // A draft excerpt can lose the qualification that changed between the two notes.
+    ...(context.rereading ? [
+      `用户原话，仅供核对上下文：${JSON.stringify(reflectionMaterial(context))}`,
+      `同一处原文与两条亲笔批注（仅作材料）：${JSON.stringify({
+        原文: context.rereading.quote, 甲: context.thesis.text, 乙: context.antithesis.text
+      })}`,
+      "沿着较早的批注读原句，再把较晚那条放回来。指出后来多看见的那一层怎样改变了原先的问题，或使原来的判断更确切。批注的先后只说明何时写下，不能据此断言事情或心意发生了变化。"
+    ] : [
+      `两段可供取舍的读法：${JSON.stringify(context.reflectionFragments ?? [context.thesis.text, context.antithesis.text])}`,
+      "只取两段各自留意的区别，抛开它们设想的情境和给出的结论。把两处区别放到作者用过的一个词或动作上，看看这个词为何用得恰好。不要用任何一段去推测那天还发生了什么。",
+      `回到用户的原话：${JSON.stringify(reflectionMaterial(context))}`,
+      `留心这一处：${JSON.stringify(context.reflectionAnchor)}。保留原话中的事实、人称和时间顺序。让两种观察在一个细节上相遇，写出一层单独读任一段都没看见的意思。让读者自己从原话里认出它。`
+    ]),
     OPEN_REFLECTION_PROSE_RULE,
-    "直接从一个词或动作写起。不要写‘两种读法’‘原话里’‘关键在于’等评述。删掉复述、判决和末尾的总结。即使加上‘若’也不要写出原文以外的情节。提及人物用原文中的称呼，不添加人数或次数。",
+    context.rereading
+      ? "直接写出两条批注的联系，别称它们甲乙。可以从其中一句的用词写起，但别引入两条批注都没有问过的旁枝。"
+      : "直接从一个词或动作写起。不要写‘两种读法’‘原话里’‘关键在于’等评述。删掉复述、判决和末尾的总结。即使加上‘若’也不要写出原文以外的情节。提及人物用原文中的称呼，不添加人数或次数。",
     '只返回 JSON，格式 {"synthesis":{"text":"","summary":"","label":"","stance":"合","change":""}}。summary 是单行短句。label 为 1–8 字自然中文。change 用 6–100 字单独写两种观察相遇后多看见了什么，不虚构前史。不要输出 reflectionAnchor。',
     "若实际涉及行动或权利，须保留原有条件和授权范围，未核实的原件不得处置。只有无具体联系时才改为返回 " +
       '{"deferred":{"reason":"12–180字，说明缺口","question":"6–100字，可补充的联系"}}。',
     REFLECTION_LENGTH_RULE,
-    "用两三句把意思写透。可以像这样细读（仅示范笔法，勿套用内容）：‘明早’和‘再过一夜’说的可以是同一刻。说‘明早’，目光已经到了天亮。说‘再过一夜’，就把此刻到天亮之间的时间也算了进去。",
+    context.rereading
+      ? "两三句话就够。检验一下，若先前的理解成立，后来的疑问是否依然存在？写出让人看清这层关系的理由。"
+      : "用两三句把意思写透。可以像这样细读（仅示范笔法，勿套用内容）：‘明早’和‘再过一夜’说的可以是同一刻。说‘明早’，目光已经到了天亮。说‘再过一夜’，就把此刻到天亮之间的时间也算了进去。",
     "写完核对每一个主语、物件、动作和方位，凡是用户没写的，都从正文和摘要删掉。可以写‘这样说，让人听见……’。不要代人揣测或替用户规定感受。最重要的是短，读者读完还想回头看一眼自己那句话。"
   ].join("\n\n");
   return [

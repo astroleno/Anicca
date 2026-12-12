@@ -280,6 +280,9 @@ async function review<T extends Record<string, Draft>>(input: ReviewInput<T>) {
     ...(branchReview ? [BRANCH_PROSE_RULE, OPEN_REFLECTION_PROSE_RULE, CONDITION_DIRECTION_RULE,
       "逐段独立核对正、反各自从原题条件得出的判断，特别比较每段末句与前文。若某段在前文指出必要条件未满足，后文却据此支持立即越过约束，即使反准确挑战了正，也应将该段具体句子、推理错误和修复方向列入 antithesis.prose.issues。",
       "独立检查这对正反的实际 text。核对反所检验的前提确实承载本次正的判断，改掉它时正文推导出什么不同结果；共享话题还需论证关联。正须有明确且有理由的判断。开放探索允许反借另一种读法检视正的前提，无须判定哪种为真。将结论放在 antithesis.prose 中。pass 时 evidence.thesis 引正的 text。target、premise 和 consequence 分别引反的 text 点名正的具体判断、指出其前提和描述改变后果的片段，允许前两项位于同一句。"] : []),
+    ...(synthesisReview && input.rereading ? [
+      "合读的 consequence 应指向两条批注相互补足、限制或冲突后才显出的意思。若只是换成二选一的问句，或抛开批注另谈字义，须在 synthesis.prose 判 false 并指出缺失的联系。允许以问题收尾，只要它具体写出了原先没有看见的关系。"
+    ] : []),
     ...(synthesisReview && input.reflectionAnchor ? [
       OPEN_REFLECTION_PROSE_RULE,
       "独立逐项核对人物做了什么、在哪里、谁看见了什么。无论两份来源如何描述，只有用户原话能确认这些经历。原话里的动作可以换种说法，但不能据此补出另一个动作。明确的个人动作或姿态同样要填 personalEvidence；没有依据的情节同时列入 issues 和 prose.issues。解释词义无需编造现场。",

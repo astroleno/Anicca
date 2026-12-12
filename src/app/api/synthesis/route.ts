@@ -46,7 +46,7 @@ type SynthesisInput = {
   stance?: unknown;
 };
 
-type SynthesisStageContext = Parameters<typeof buildSynthesisDraftPrompt>[0] & { perspective?: ThinkingSpace; userHistory: string; views?: SourceViews; rereading?: ReturnType<typeof readRereading> };
+type SynthesisStageContext = Parameters<typeof buildSynthesisDraftPrompt>[0] & { perspective?: ThinkingSpace; userHistory: string; views?: SourceViews };
 
 function serializeContextMessages(contextMessages: unknown): string {
   if (!Array.isArray(contextMessages)) {

@@ -241,18 +241,29 @@ it("cannot skip personal grounding by merging sources into a neutral frame", asy
   expect(generate).toHaveBeenCalledTimes(5);
 });
 
-it("carries the order of the two annotations through drafting, criticism and meaning review", async () => {
+it("keeps complete notes through review and repairs a false choice without reordering sources", async () => {
   const quote = "反而讲不清路";
   const cite = { role: "user", content: "[引用种子 root] " + quote };
   const contextMessages = [...material, cite, cite];
-  generate.mockResolvedValueOnce(respond({ synthesis: reflection, reflectionAnchor: quote }))
+  const issue = "只问认路还是讲路，没有写出两者为何能同时成立。";
+  const rejected = { ...meaningCheck, prose: { pass: false, issues: [issue] } };
+  generate.mockResolvedValueOnce(respond({ synthesis: reflection, reflectionAnchor: quote, reflectionFragments: ["凭转角", "讲不清路"] }))
+    .mockResolvedValueOnce(respond({ synthesis: reflection }))
+    .mockResolvedValueOnce(respond({ synthesis: rejected }))
     .mockResolvedValueOnce(respond({ synthesis: reflection }))
     .mockResolvedValueOnce(respond({ synthesis: meaningCheck }));
   const response = await synthesisPost(request({ contextMessages, rereading: { quote, earlier: "second" } }));
   expect(response.status).toBe(200);
-  expect(generate).toHaveBeenCalledTimes(3);
+  expect(generate).toHaveBeenCalledTimes(5);
   for (const [args] of generate.mock.calls) {
     expect(args.input).toContain("乙较早，甲较晚");
     expect(args.input).toContain("别虚构立场反转");
   }
+  for (const index of [1, 3]) {
+    const prompt = generate.mock.calls[index][0].input;
+    expect(prompt).toContain(JSON.stringify({ 原文: quote, 甲: sources[0].text, 乙: sources[1].text }));
+    expect(prompt).not.toContain("两段可供取舍的读法");
+  }
+  for (const index of [2, 4]) expect(generate.mock.calls[index][0].input).toContain("若只是换成二选一的问句");
+  expect(generate.mock.calls[3][0].input).toContain(issue);
 });
