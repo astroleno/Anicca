@@ -3,6 +3,7 @@
 import { FormEvent, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { WorkspaceRegistryEntry } from "@/types/workspace";
 import styles from "./DialogueShell.module.css";
+import { StageIcon } from "./StageIcon";
 
 const workspaceHosts = ["aitoshuu.art", "aitoshuu.me", "tongye.me"];
 
@@ -32,6 +33,7 @@ type WorkspaceBarProps = {
   onExport: () => void;
   onImport: () => void;
   extraActions?: ReactNode;
+  stageText?: { shown: boolean; toggle(): void };
   onOpenEvolution?: () => void;
 };
 
@@ -46,6 +48,7 @@ export function WorkspaceBar({
   onExport,
   onImport,
   extraActions,
+  stageText,
   onOpenEvolution
 }: WorkspaceBarProps) {
   const [renameOwner, setRenameOwner] = useState<string | null>(null);
@@ -143,8 +146,13 @@ export function WorkspaceBar({
           <strong>{currentTitle || "未命名工作区"}</strong>
         </div>
         <div className={styles.workspaceBarActions}>
+          {stageText ? <button type="button" className={styles.workspaceBarGhostButton}
+            data-hint={stageText.shown ? "收起舞台文字" : "显示舞台文字"}
+            aria-label="舞台文字" aria-pressed={stageText.shown} onClick={stageText.toggle}>
+            <span aria-hidden="true" className={styles.textSwitch}>字</span>
+          </button> : null}
           {onOpenEvolution ? <button type="button" className={styles.workspaceBarGhostButton} aria-haspopup="dialog" aria-label="演化全景"
-            onClick={onOpenEvolution}><span className={styles.evolutionLabelFull}>演化全景</span><span className={styles.evolutionLabelShort} aria-hidden="true">全景</span></button> : null}
+            data-hint="演化全景" onClick={onOpenEvolution}><StageIcon name="overview" /></button> : null}
           <div
             ref={overflowRef}
             className={styles.workspaceOverflow}
@@ -159,12 +167,14 @@ export function WorkspaceBar({
               type="button"
               ref={overflowButtonRef}
               data-testid="dialogue-more-button"
+              aria-label="更多"
+              data-hint="更多"
               className={styles.workspaceBarGhostButton}
               aria-controls={actionsOpen ? overflowActionsId : undefined}
               aria-expanded={actionsOpen}
               onClick={() => setActionsOpen((value) => !value)}
             >
-              更多
+              <StageIcon name="more" />
             </button>
             {actionsOpen ? (
               <div

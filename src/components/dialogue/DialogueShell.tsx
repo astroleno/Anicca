@@ -89,6 +89,7 @@ import { Graph } from "@/types/anicca";
 import { WorkspaceRegistryEntry, WorkspaceRoundtableArtifact } from "@/types/workspace";
 import styles from "./DialogueShell.module.css";
 import { useDialogueTheme } from "./useDialogueTheme";
+import { useStageText } from "./useStageText";
 import { useReadingJournal } from "./useReadingJournal";
 
 
@@ -514,6 +515,7 @@ type SeedExpansionResult = { sourceId: string; firstId: string; secondId: string
 
 export function DialogueShell() {
   const { theme, preference: themePreference, selectTheme } = useDialogueTheme();
+  const stageText = useStageText();
   const { rendererMode, rendererPreferenceReady, selectRenderer } = useLiquidRenderer();
   const [rendererStatus, setRendererStatus] = useState<LiquidRendererStatus | null>(null);
   const graphSnapshot = useSyncExternalStore(
@@ -2169,9 +2171,10 @@ export function DialogueShell() {
       : "正在展开正反两种视角"
     : pendingAction === "synthesis" ? "正在寻找两颗想法的新联系" : undefined;
   const resultContextVisible = !readingOpen && !hasPendingRequest && Boolean(
-    expandedResultId || visibleExpansion || view.currentNode?.branchType === "合");
+    expandedResultId || (stageText.shown && (visibleExpansion || view.currentNode?.branchType === "合")));
 
   const composer = <DialogueComposer
+    quiet={!stageText.shown && !readingOpen}
     inline={inlineInquiry}
     perspectiveLabel={inquiryTarget?.intent === "note" ? undefined : composerPerspectiveLabel}
     inquiryTarget={inquiryTarget || undefined}
@@ -2218,6 +2221,7 @@ export function DialogueShell() {
     <main ref={shellRef} className={styles.shell} data-theme={theme} data-testid="dialogue-shell" data-reading={readingOpen && view.currentNode ? "true" : undefined} data-stage-seed={view.currentNode ? "true" : undefined}
       style={{ "--reading-column-max-width": `${READING_COLUMN_MAX_WIDTH}px` } as CSSProperties}
       data-inline-inquiry={inlineInquiry ? "true" : undefined}
+      data-stage-text={stageText.shown ? "full" : "quiet"}
       data-composer-context={composerTarget.nodeId || pendingAction === "synthesis" || composerPerspectiveLabel ? "true" : undefined}>
       <a className={styles.skipToInput} href="#dialogue-input" onClick={(event) => {
         event.preventDefault(); dismissSeedReading(); setLineageOpen(false); focusComposerSoon();
@@ -2236,6 +2240,7 @@ export function DialogueShell() {
       </header>
 
       <WorkspaceBar
+        stageText={!isEmptyWorkspace && !readingOpen ? stageText : undefined}
         onOpenEvolution={openEvolution}
         currentWorkspaceId={workspaceId}
         currentTitle={
@@ -2400,8 +2405,8 @@ export function DialogueShell() {
         />
         {view.currentNode && !readingOpen && !hasPendingRequest && !evolutionOpen && !stageSelectionPending ? <div className={styles.stagePrimaryActions}
           data-testid="dialogue-stage-primary-actions" data-stage-label-chrome="bottom">
-          <span title={seedLabel(graphSnapshot.graph, view.currentNode.id)}>对「{seedLabel(graphSnapshot.graph, view.currentNode.id)}」</span>
-          <SeedPrimaryActions disabled={!view.currentNode.text?.trim()}
+          <span title={seedLabel(graphSnapshot.graph, view.currentNode.id)}>{stageText.shown ? `对「${seedLabel(graphSnapshot.graph, view.currentNode.id)}」` : seedLabel(graphSnapshot.graph, view.currentNode.id)}</span>
+          <SeedPrimaryActions compact={!stageText.shown} disabled={!view.currentNode.text?.trim()}
             onSplit={() => handleContinueFromCurrentNode(expansionIntent.frame)}
             onPolarity={() => { setCombineSourceId(null); setPolarityRequest(value => value + 1); setReadingOpen(true); }}
             onCombine={() => { setPolarityRequest(0); setCombineSourceId(focusedInstanceId || view.currentNode!.id); setSelectedPair(null); setReadingOpen(true); }} />
@@ -2416,7 +2421,7 @@ export function DialogueShell() {
           <button type="button" onClick={() => handleSelectNode(expandedResultId)}>阅读合</button>
           <button type="button" onClick={() => setExpandedResultId(null)}>收起来源</button>
         </div> : null}
-        {!expandedResultId && !readingOpen && !hasPendingRequest && visibleExpansion ? <div className={styles.explorationContext}
+        {stageText.shown && !expandedResultId && !readingOpen && !hasPendingRequest && visibleExpansion ? <div className={styles.explorationContext}
           role="region" aria-label="本轮展开" data-testid="dialogue-expansion-context" data-stage-label-chrome="top" data-whisper="true"
           data-composer-result={visibleExpansion.fromComposer ? "true" : undefined}>
           <span>{visibleExpansion.axis ? `沿「${visibleExpansion.axis.label}」展开` : "推演正反"}</span>
@@ -2434,7 +2439,7 @@ export function DialogueShell() {
           </div>
           <button className={styles.seedResultTrail} type="button" onClick={() => handleSelectNode(visibleExpansion.sourceId)}>回看起点</button>
         </div> : null}
-        {!expandedResultId && !readingOpen && !hasPendingRequest && !visibleExpansion && view.currentNode?.branchType === "合" ? <div
+        {stageText.shown && !expandedResultId && !readingOpen && !hasPendingRequest && !visibleExpansion && view.currentNode?.branchType === "合" ? <div
           className={styles.explorationContext} role="region" aria-label="本轮合流" data-testid="dialogue-synthesis-context" data-stage-label-chrome="top" data-whisper="true">
           <span>合流 · {seedLabel(graphSnapshot.graph, view.currentNode.id)}</span>
           <p className={styles.synthesisInsight}>{readUnderstandingChange(graphSnapshot.graph.nodes[view.currentNode.id]?.meta?.change) || view.currentNode.summary || graphSnapshot.graph.nodes[view.currentNode.id]?.meta?.summary}</p>

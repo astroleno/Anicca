@@ -17,6 +17,7 @@ async function fresh(baseUrl, mobile) {
   const context = await browser.newContext({ viewport: mobile ? { width: 390, height: 844 } : { width: 1440, height: 900 },
     isMobile: mobile, hasTouch: mobile });
   await context.addInitScript(fixture => {
+    localStorage.setItem("anicca.dialogue.stageText.v1", "on");
     if (!localStorage.getItem("anicca_workspace_active_v1")) localStorage.setItem("anicca_workspace_v2", JSON.stringify(fixture));
   }, thoughtFlowFixture);
   const page = await context.newPage(), errors = []; page.setDefaultTimeout(30_000);

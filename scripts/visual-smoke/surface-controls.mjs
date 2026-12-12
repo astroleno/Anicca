@@ -103,6 +103,16 @@ export async function runSurfaceControls(browser, { baseUrl, outputDir, setActiv
           release(); await page.getByTestId("dialogue-stage-primary-actions").waitFor();
           assert.deepEqual((await note("complete")).pending, []);
           const stageActions = page.getByTestId("dialogue-stage-primary-actions");
+          const textSwitch = page.getByRole("button", { name: "舞台文字", exact: true });
+          const round = page.getByTestId("dialogue-expansion-context");
+          assert.equal(await textSwitch.getAttribute("aria-pressed"), "false");
+          assert.equal(await round.isVisible(), false);
+          await page.screenshot({ path: path.join(outputDir, `surface-${result.name}-quiet.png`) });
+          await textSwitch.click();
+          await round.waitFor();
+          assert.equal(await textSwitch.getAttribute("aria-pressed"), "true");
+          await textSwitch.click();
+          await round.waitFor({ state: "hidden" });
           assert.equal(await stageActions.getByRole("group", { name: "种子基本操作" }).getByRole("button").count(), 3);
           await stageActions.getByRole("button", { name: "沿极性展开", exact: true }).click();
           await page.getByRole("heading", { name: "沿极性展开" }).waitFor(); await note("direct-polarity");

@@ -5,9 +5,11 @@ import { DIALECTIC_INPUT_MAX_LENGTH } from "@/features/dialectic/api";
 import type { DialogueErrorState } from "@/features/dialectic/store";
 import type { DialogueComposerTarget } from "@/features/dialectic/viewModel";
 import styles from "./DialogueShell.module.css";
+import { StageIcon } from "./StageIcon";
 import { inquiryLabel, type PassageTarget } from "@/features/dialectic/inquiry";
 
 type Props = {
+  quiet?: boolean;
   target: DialogueComposerTarget;
   perspectiveLabel?: string;
   value: string;
@@ -36,10 +38,14 @@ type Props = {
 };
 
 export function DialogueComposer({
+  quiet,
   target, perspectiveLabel, value, disabled, pendingAction, pendingMessage, connectionTarget, inquiryTarget, inline, draftSaveError, onRemember, isEmptyStart, errorState,
   rootRef, textareaRef, onChange, onSubmit, onCancel, onRetry, onResetTarget, onFocus, onEscape
 }: Props) {
   const [elapsed, setElapsed] = useState(0);
+  const compactProgress = quiet && pendingAction && elapsed < 30;
+  const pendingLabel = pendingAction === "synthesis" ? "合成中…" : pendingAction === "branches" ? "生成中…" : undefined;
+  const clock = <span aria-label="已用时间">{elapsed} 秒</span>;
   const annotating = inquiryTarget?.intent === "note";
   const fieldRef = useRef<HTMLTextAreaElement | null>(null);
   const attachField = useCallback((field: HTMLTextAreaElement | null) => {
@@ -102,7 +108,7 @@ export function DialogueComposer({
         <span className={styles.composerLabel}>输入</span>
         <textarea id="dialogue-input" ref={attachField} aria-label="输入" rows={1} value={value}
           maxLength={DIALECTIC_INPUT_MAX_LENGTH}
-          placeholder={pendingAction ? "等待时，也可以继续写…" : annotating ? "写下你对这句话的看法…" : inquiryTarget ? "围绕这句话，你想追问什么？" : connectionTarget ? "你想让它们怎样相遇？" : target.nodeId ? "补充你的想法…" : "写下一个想法…"}
+          placeholder={pendingAction ? quiet ? "继续写…" : "等待时，也可以继续写…" : annotating ? "写下你对这句话的看法…" : inquiryTarget ? "围绕这句话，你想追问什么？" : connectionTarget ? "你想让它们怎样相遇？" : target.nodeId ? "补充你的想法…" : "写下一个想法…"}
           onChange={(event) => onChange(event.target.value)}
           onFocus={onFocus}
           onKeyDown={(event) => {
@@ -122,14 +128,15 @@ export function DialogueComposer({
         {pendingAction && onCancel ? (
           <button type="button" className={styles.secondaryButton} onClick={onCancel}>取消</button>
         ) : null}
-        <button type="submit" className={styles.primaryButton} disabled={disabled || !value.trim()}>
-          {pendingAction === "branches" ? "生成中…" : pendingAction === "synthesis" ? "合成中…" : annotating ? "保存批注" : inquiryTarget ? "追问" : connectionTarget ? "再试一次" : "生成"}
+        <button type="submit" className={styles.primaryButton} aria-label={pendingLabel} disabled={disabled || !value.trim()}>
+          {pendingLabel ? <>{pendingLabel}{compactProgress ? clock : null}</> : annotating ? "保存批注" : inquiryTarget ? "追问" : connectionTarget ? "再试一次" :
+            <><span className={styles.screenReaderOnly}>生成</span><StageIcon name="send" /></>}
         </button>
       </div>
       {draftSaveError ? <p className={styles.draftSaveError} role="status">草稿暂时未能保存，请先保留这段文字。</p> : null}
-      {pendingAction ? <div className={styles.generationProgress}>
+      {pendingAction ? <div className={compactProgress ? styles.screenReaderOnly : styles.generationProgress}>
         <span>{elapsed < 10 ? `${pendingMessage || (pendingAction === "synthesis" ? "正在寻找两颗想法的新联系" : "正在展开正反两种思路")}，输入仍可修改` : elapsed < 30 ? "还在生成，输入内容仍可修改" : "这次需要久一点，可以继续编辑或取消后重试"}</span>
-        <span aria-label="已用时间">{elapsed} 秒</span>
+        {compactProgress ? null : clock}
         <span className={styles.generationShimmer} aria-hidden="true" />
       </div> : null}
       {errorState ? (

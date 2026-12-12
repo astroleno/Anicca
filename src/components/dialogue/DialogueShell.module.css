@@ -4071,11 +4071,8 @@
 .spaceControls button { min-height: 44px; padding: 6px 0; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; }
 .spaceControls button:disabled { visibility: hidden; }
 .spaceControls button:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 4px; border-radius: 4px; }
-.evolutionLabelShort { display: none; }
 @media (max-width: 640px) {
   .spaceControls { display: none; }
-  .evolutionLabelFull { display: none; }
-  .evolutionLabelShort { display: inline; }
 }
 
 .composer, .composer[data-mode="compose"], .composer[data-empty-start="true"] {
@@ -4388,10 +4385,45 @@
 }
 .appNavigation .hero { position: static; grid-column: 1; grid-row: 1; width: auto; padding: 0; }
 .appNavigation .hero h1 { margin: 0; font-size: 24px; }
-.appNavigation > button { position: static; grid-column: 2; grid-row: 1; min-width: 0; padding-inline: 0; font: inherit; }
+.appNavigation > button { position: relative; inset: auto; grid-column: 2; grid-row: 1; padding-inline: 0; font: inherit; }
 .appNavigation .workspaceBar { position: relative; inset: auto; grid-column: 4; grid-row: 1; width: auto; }
-.appNavigation .workspaceBarActions { flex-wrap: nowrap; gap: 20px; }
-.appNavigation .workspaceBarGhostButton { min-width: 44px; padding: 8px 0; border: 0; border-radius: 0; font: inherit; }
+.appNavigation .workspaceBarActions { flex-wrap: nowrap; gap: 4px; }
+.appNavigation .workspaceBarGhostButton { padding: 0; border: 0; font: inherit; }
+.appNavigation button[data-hint] {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: var(--muted);
+}
+.appNavigation button[data-hint]:is(:focus-visible, :hover, [aria-pressed="true"], [aria-expanded="true"]) {
+  color: var(--text);
+  background: var(--dialogue-hover);
+}
+.textSwitch { font: 500 16px/1 var(--anicca-font-literary); }
+[aria-pressed="true"] > .textSwitch { text-decoration: underline; text-underline-offset: 4px; }
+.appNavigation button[data-hint]:not([aria-expanded="true"]):focus-visible::after {
+  content: attr(data-hint);
+}
+.appNavigation button[data-hint]::after {
+  position: absolute;
+  top: 100%;
+  z-index: 1;
+  padding: 4px 8px;
+  background: var(--dialogue-menu);
+  border-radius: 6px;
+  white-space: nowrap;
+  color: var(--text);
+  font: 400 12px/1.6 var(--anicca-font-interface);
+  pointer-events: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .appNavigation button[data-hint]:not([aria-expanded="true"]):hover::after { content: attr(data-hint); }
+}
+.composer .primaryButton svg { display: block; margin: auto; }
 .navigationSceneControls { grid-column: 3; grid-row: 1; min-width: 0; }
 .navigationSceneControls .spaceControls { position: static; justify-content: flex-end; font: inherit; }
 .navigationSceneControls .spaceControls > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -4426,11 +4458,48 @@
 @media (max-width: 640px) {
   .appNavigation { left: calc(20px + var(--safe-left)); right: calc(20px + var(--safe-right)); gap: 12px; }
   .appNavigation .hero h1 { font-size: 22px; }
-  .appNavigation .workspaceBarActions { gap: 12px; }
+  .appNavigation .workspaceBarActions { gap: 0; }
   .stagePrimaryActions > span { display: block; max-width: 100%; flex-basis: 100%; }
   .stagePrimaryActions { justify-content: flex-start; }
   .seedPrimaryActions { gap: 24px; }
 }
+@media (max-width: 389px) {
+  .appNavigation { left: calc(12px + var(--safe-left)); right: calc(12px + var(--safe-right)); gap: 4px; }
+}
+
+/* Keep the caption geometry for a single hover/focus reveal and for dragging.
+   The full reading surface and all accessible names are independent of this setting. */
+.quietMarker { display: none; }
+.shell[data-stage-text="quiet"]:not([data-reading]) .quietMarker {
+  display: block;
+  max-width: 90%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.5;
+}
+.shell[data-stage-text="quiet"]:not([data-reading]) .stageNode:not(:focus-visible) :is(.stageNodeInner, .seedLabelLeader) {
+  visibility: hidden;
+}
+@media (hover: hover) and (pointer: fine) {
+  .shell[data-stage-text="quiet"]:not([data-reading]) .stageNode:not(:focus-visible):hover :is(.stageNodeInner, .seedLabelLeader) {
+    visibility: var(--stage-owned-caption-visibility, visible);
+  }
+}
+.shell[data-stage-text="quiet"] .stagePrimaryActions {
+  align-items: center;
+  justify-content: space-between;
+  column-gap: 12px;
+}
+.shell[data-stage-text="quiet"] .stagePrimaryActions > span {
+  flex: 1 1 0;
+  max-width: 50%;
+}
+.shell[data-stage-text="quiet"] .stagePrimaryActions .seedPrimaryActions { gap: 4px; }
+.shell[data-stage-text="quiet"] .stagePrimaryActions .seedPrimaryActions button {
+  font-size: var(--type-note);
+  color: var(--muted);
+}
+.shell[data-stage-text="quiet"] .stagePrimaryActions .seedLensHint { flex-basis: 100%; }
 @media (max-height: 560px) {
   .seedReadingContent { top: calc(var(--dialogue-chrome-bottom, 60px) + 8px); }
   .stagePrimaryActions { bottom: calc(var(--dialogue-composer-height) + 64px + var(--safe-bottom)); }

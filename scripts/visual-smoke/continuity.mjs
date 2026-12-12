@@ -22,6 +22,7 @@ export async function runFlowContinuity(browser, { baseUrl, outputDir, setActive
   for (const spec of [{ name: "desktop", width: 1440, height: 980 }, { name: "mobile-390", width: 390, height: 844 }, { name: "mobile-320", width: 320, height: 780 }]) {
     const context = await browser.newContext({ viewport: { width: spec.width, height: spec.height }, deviceScaleFactor: 1, hasTouch: spec.width < 500, isMobile: spec.width < 500 });
     await context.addInitScript(data => {
+      localStorage.setItem("anicca.dialogue.stageText.v1", "on");
       if (!localStorage.getItem("anicca_workspace_active_v1")) localStorage.setItem("anicca_workspace_v2", JSON.stringify(data));
     }, fixture);
     if (spec.width < 500) await context.addInitScript(({ width, height }) => {

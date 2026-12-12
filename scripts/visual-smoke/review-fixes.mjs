@@ -27,6 +27,7 @@ try {
     { name: "mobile", width: 390, height: 844, mobile: true }].filter(item => !process.env.ANICCA_QA_VIEWPORT || item.name === process.env.ANICCA_QA_VIEWPORT)) {
     const context = await browser.newContext({ viewport: { width: spec.width, height: spec.height }, isMobile: spec.mobile, hasTouch: spec.mobile });
     await context.addInitScript(data => {
+      localStorage.setItem("anicca.dialogue.stageText.v1", "on");
       localStorage.setItem("anicca_workspace_v2", JSON.stringify(data));
       window.__readingMotions = [];
       const animate = Element.prototype.animate;

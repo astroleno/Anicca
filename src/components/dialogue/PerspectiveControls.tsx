@@ -6,6 +6,7 @@ import type { AxisSuggestion, ThinkingSpace } from "@/features/perspectives/mode
 import { loadPerspectiveDraft, savePerspectiveDraft } from "@/lib/persist/perspectiveDraft";
 import type { SeedViewDirection } from "./liquid/space";
 import styles from "./PerspectivePanel.module.css";
+import { StageIcon } from "./StageIcon";
 
 const PerspectivePanel = dynamic(() => import("./PerspectivePanel").then(module => module.PerspectivePanel), { ssr: false });
 
@@ -35,8 +36,8 @@ export function PerspectiveControls(props: PerspectiveControlsProps) {
     <button ref={triggerRef} type="button" className={styles.trigger} aria-haspopup="dialog" aria-expanded={open}
       data-preserve-seed-reading
       aria-label="换个角度" aria-describedby={props.suggestions.length ? "perspective-new-suggestion" : undefined}
-      onClick={() => setOpen(true)} title={props.suggestions.length ? "有可补充的新视角" : "设置思考维度与观察角度"}>
-      换个角度{props.suggestions.length ? <><span className={styles.dot} aria-hidden="true" /><span className={styles.srOnly} id="perspective-new-suggestion">有新视角建议</span></> : null}
+      onClick={() => setOpen(true)} data-hint={props.suggestions.length ? "有新视角建议" : "换个角度"}>
+      <StageIcon name="perspective" />{props.suggestions.length ? <><span className={styles.dot} aria-hidden="true" /><span className={styles.srOnly} id="perspective-new-suggestion">有新视角建议</span></> : null}
     </button>
     {open ? <PerspectivePanel key={props.workspaceId} {...props} draft={draft} onDraftChange={changeDraft}
       onDiscardDraft={() => changeDraft(null)} onClose={() => {

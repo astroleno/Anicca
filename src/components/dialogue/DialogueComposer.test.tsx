@@ -36,6 +36,23 @@ it("shows elapsed time without inventing server progress and releases the timer"
   } finally { vi.useRealTimers(); }
 });
 
+it("keeps a single clock with the action until the quiet stage needs a longer wait message", () => {
+  vi.useFakeTimers();
+  try {
+    const { unmount } = render(<DialogueComposer quiet target={{ nodeId: null, label: "正 / 反", kind: "root", displayRole: "node" }}
+      value="" disabled pendingAction="synthesis" errorState={null} onChange={vi.fn()} onSubmit={vi.fn()} onCancel={vi.fn()} />);
+    const pending = screen.getByRole("button", { name: "合成中…" });
+    expect(pending).toContainElement(screen.getByLabelText("已用时间"));
+    expect(screen.getByPlaceholderText("继续写…")).toBeEnabled();
+    expect(screen.getByRole("button", { name: "取消" })).toBeEnabled();
+    act(() => vi.advanceTimersByTime(30000));
+    expect(pending).not.toContainElement(screen.getByLabelText("已用时间"));
+    expect(screen.getByLabelText("已用时间")).toHaveTextContent("30 秒");
+    expect(screen.getByText(/久一点/)).toBeInTheDocument();
+    unmount();
+  } finally { vi.useRealTimers(); }
+});
+
 it("fits wrapped writing after a width change without mutating height during resize delivery", () => {
   let resized: ResizeObserverCallback = () => {};
   const frames = new Map<number, FrameRequestCallback>(); let nextFrame = 0;

@@ -75,6 +75,7 @@ export async function runReadingContinuity(browser, { baseUrl, outputDir, setAct
       { name: "mobile", width: 390, height: 844, touch: true }]) {
       const context = await browser.newContext({ viewport: { width: spec.width, height: spec.height }, hasTouch: spec.touch, isMobile: spec.touch });
       await context.addInitScript(fixture => {
+        localStorage.setItem("anicca.dialogue.stageText.v1", "on");
         if (!localStorage.getItem("anicca_workspace_active_v1")) localStorage.setItem("anicca_workspace_v2", JSON.stringify(fixture));
         localStorage.setItem("anicca:seed-guide:v1", "done");
       }, thoughtFlowFixture);
@@ -229,6 +230,7 @@ async function runOrdinaryReading(browser, { baseUrl, outputDir, setActivePage }
     graph.nodes.synthesis = { id: "synthesis", kind: "assistant", branchType: "合", text: long, parents: ["positive", "negative"], children: [],
       createdAt: "2026-10-29T00:00:02Z", meta: { label: "共同检验", sourceNodeIds: ["positive", "negative"], summary: "让行动留下可判断的证据。" } };
     await context.addInitScript(data => {
+      localStorage.setItem("anicca.dialogue.stageText.v1", "on");
       localStorage.setItem("anicca_workspace_v2", JSON.stringify(data)); localStorage.setItem("anicca:seed-guide:v1", "done");
     }, fixture);
     if (spec.width < 500) await context.addInitScript(({ width, height }) => {

@@ -77,6 +77,7 @@ try {
       await page.goto(url, { waitUntil: "domcontentloaded" });
       assert.equal(page.url(), url);
       assert.match(await page.title(), /Anicca/);
+      await button("舞台文字").click();
       await page.getByTestId("dialogue-stage-node-root").click();
       await clickWindow(/^盲区/);
       await button(/^阅读正「让出的下一次/).click();

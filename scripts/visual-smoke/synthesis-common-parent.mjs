@@ -27,6 +27,7 @@ export const crossTopicFixture = {
 
 export async function loadSynthesisSnapshot(context, fixture) {
   await context.addInitScript(({ snapshot, date }) => {
+    localStorage.setItem("anicca.dialogue.stageText.v1", "on");
     localStorage.setItem("anicca_workspace_active_v1", snapshot.workspaceId);
     localStorage.setItem(`anicca_workspace_snapshot_v1:${snapshot.workspaceId}`, JSON.stringify(snapshot));
     localStorage.setItem("anicca_workspace_registry_v1", JSON.stringify({

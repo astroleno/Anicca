@@ -304,6 +304,12 @@ export async function runThoughtFlow(browser, { baseUrl, outputDir, setActivePag
       assert.equal(new URL(page.url()).origin, new URL(baseUrl).origin, "The requested domain stays in the address bar");
       assert.equal(new URL(page.url()).pathname, `${basePath}${entryPath}`); assert(await page.title());
       await waitForRenderer();
+      const stageText = page.getByRole("button", { name: "舞台文字", exact: true });
+      await stageText.waitFor();
+      assert.equal(await stageText.getAttribute("aria-pressed"), "false");
+      assert.equal(await page.locator("[data-seed-caption]:visible").count(), 0);
+      await activate(stageText);
+      assert.equal(await stageText.getAttribute("aria-pressed"), "true");
       const renderer = await page.locator('[data-testid="dialogue-metaball-canvas"]').evaluate(canvas => ({
         backend: canvas.dataset.rendererBackend, secureContext: window.isSecureContext
       }));

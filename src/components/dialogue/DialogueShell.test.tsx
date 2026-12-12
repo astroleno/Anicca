@@ -812,6 +812,7 @@ describe("DialogueShell", () => {
     expect(fetchMock.mock.calls[0][0]).toBe("/api/polarities");
     expect(pole.branchType).toBeUndefined();
     expect(screen.getByTestId(`dialogue-stage-node-${pole.id}`)).toHaveAttribute("data-expansion-kind", "polarity");
+    fireEvent.click(await screen.findByRole("button", { name: "舞台文字" }));
     expect(screen.getByTestId("dialogue-expansion-context")).toHaveTextContent("个体 ↔ 群体");
     fireEvent.click(screen.getByTestId(`dialogue-stage-node-${pole.id}`));
     fireEvent.click(await screen.findByRole("button", { name: "推演正反" }));
@@ -947,6 +948,29 @@ describe("DialogueShell", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
+  it("starts quiet, restores the full round on request, and remembers the choice without editing the graph", async () => {
+    const { thesisId } = seedPair();
+    useDialogueUiStore.setState({ focusedNodeId: thesisId });
+    seedActiveWorkspaceFromCurrentGraph();
+    const previous = structuredClone(branchGraphStore.getGraph());
+    const view = render(<DialogueShell />);
+    const toggle = await screen.findByRole("button", { name: "舞台文字" });
+    expect(toggle).toHaveAttribute("aria-pressed", "false");
+    expect(screen.queryByTestId("dialogue-expansion-context")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "推演正反" })).toHaveTextContent(/^正反$/);
+    expect(screen.getByTestId(`dialogue-stage-node-${thesisId}`)).toHaveAccessibleName(/继续/);
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "回看起点" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "推演正反" })).toHaveTextContent("推演正反");
+    fireEvent.click(toggle);
+    expect(screen.queryByTestId("dialogue-expansion-context")).not.toBeInTheDocument();
+    expect(branchGraphStore.getGraph()).toEqual(previous);
+    view.unmount();
+    render(<DialogueShell />);
+    expect(screen.getByRole("button", { name: "舞台文字" })).toHaveAttribute("aria-pressed", "false");
+  });
+
   it("exposes peer stage operations and keeps the same operations in reading", async () => {
     const user = userEvent.setup();
     const { rootUserId, thesisId } = seedPair();
@@ -1008,6 +1032,7 @@ describe("DialogueShell", () => {
     const { thesisId } = seedPair();
     useDialogueUiStore.setState({ focusedNodeId: thesisId }); seedActiveWorkspaceFromCurrentGraph();
     render(<DialogueShell />);
+    fireEvent.click(await screen.findByRole("button", { name: "舞台文字" }));
     expect(screen.getByTestId("dialogue-expansion-context")).toBeInTheDocument();
     expect(screen.queryByLabelText("探索提示")).not.toBeInTheDocument();
     await moreAction(userEvent.setup(), "操作提示");
@@ -1030,6 +1055,8 @@ describe("DialogueShell", () => {
     await waitFor(() => expect(screen.getByRole("button", { name: "更多" })).toHaveFocus());
     await user.tab({ shift: true });
     expect(screen.getByRole("button", { name: "演化全景" })).toHaveFocus();
+    await user.tab({ shift: true });
+    expect(screen.getByRole("button", { name: "舞台文字" })).toHaveFocus();
     await user.tab({ shift: true });
     expect(screen.getByRole("link", { name: "直接输入想法" })).toHaveFocus();
     await user.keyboard("{Enter}");
@@ -1437,6 +1464,7 @@ describe("DialogueShell", () => {
       expect(screen.queryByTestId("dialogue-panel-pending-branches")).not.toBeInTheDocument();
       expect(branchGraphStore.getGraph().entryIds).toHaveLength(1);
     });
+    fireEvent.click(await screen.findByRole("button", { name: "舞台文字" }));
     const result = within(await screen.findByTestId("dialogue-expansion-context"));
     expect(result.getByRole("button", { name: "阅读正「继续」" })).toBeInTheDocument();
     expect(result.getByRole("button", { name: "阅读反「暂停」" })).toBeInTheDocument();
@@ -1459,7 +1487,9 @@ describe("DialogueShell", () => {
     const response = createDeferred<Response>();
     const fetchMock = vi.fn(() => response.promise);
     vi.stubGlobal("fetch", fetchMock);
+    localStorage.setItem("anicca.dialogue.stageText.v1", "on");
     render(<DialogueShell />);
+    // The full view must not reveal a late reply over a new draft.
     const input = screen.getByRole("textbox", { name: "输入" });
     fireEvent.change(input, { target: { value: "这是一开始的问题" } });
     fireEvent.click(screen.getByRole("button", { name: "生成" }));
@@ -1508,6 +1538,7 @@ describe("DialogueShell", () => {
       fireEvent.click(screen.getByRole("button", { name: "生成" }));
     };
     submit("第一个独立的想法");
+    fireEvent.click(await screen.findByRole("button", { name: "舞台文字" }));
     const first = within(await screen.findByTestId("dialogue-expansion-context"));
     expect(first.getByRole("button", { name: "阅读反「质疑1」" })).toBeInTheDocument();
     const graph = branchGraphStore.getGraph();
@@ -2646,6 +2677,7 @@ describe("DialogueShell", () => {
       }
     });
     const [sourceId] = branchGraphStore.getGraph().nodes[thesisId].children;
+    fireEvent.click(await screen.findByRole("button", { name: "舞台文字" }));
     const result = within(await screen.findByTestId("dialogue-expansion-context"));
     expect(result.getByRole("button", { name: "阅读正「拆小」" })).toBeInTheDocument();
     expect(result.getByRole("button", { name: "阅读反「停一周」" })).toBeInTheDocument();
@@ -2684,6 +2716,7 @@ describe("DialogueShell", () => {
     const result = Object.values(branchGraphStore.getGraph().nodes).find(node => node.branchType === "合")!;
     expect(result.meta?.connectionInput).toBe("在同一作品里保留探索与收束的不同阶段。");
     expect(branchGraphStore.getGraph().deferredSyntheses?.[requestId].resolvedNodeId).toBe(result.id);
+    fireEvent.click(await screen.findByRole("button", { name: "舞台文字" }));
     await user.click(await screen.findByRole("button", { name: "阅读合" }));
     expect(await screen.findByLabelText("这一步的理解变化")).toHaveTextContent("把相斥的路线");
   });

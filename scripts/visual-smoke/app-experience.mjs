@@ -90,6 +90,7 @@ export async function runAppExperience(browser, { baseUrl, outputDir, setActiveP
       { name: "mobile", width: 390, height: 844, touch: true }]) {
       const context = await browser.newContext({ viewport: { width: spec.width, height: spec.height }, isMobile: spec.touch, hasTouch: spec.touch });
       await context.addInitScript(fixture => {
+        localStorage.setItem("anicca.dialogue.stageText.v1", "on");
         if (!localStorage.getItem("anicca_workspace_active_v1")) localStorage.setItem("anicca_workspace_v2", JSON.stringify(fixture));
         localStorage.setItem("anicca:seed-guide:v1", "done");
       }, thoughtFlowFixture);

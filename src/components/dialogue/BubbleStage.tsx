@@ -19,6 +19,7 @@ import { createPortal } from "react-dom";
 import type { DialogueMetaballRendererState } from "./DialogueMetaballLayer";
 import type { LiquidRendererMode, LiquidRendererStatus } from "./liquid/preference";
 import styles from "./DialogueShell.module.css";
+import { StageIcon } from "./StageIcon";
 import { StageField } from "./StageField";
 import { isJohari } from "./thinkingField";
 import { readingInvitations, type ReadingOrbit } from "./readingOrbit";
@@ -1065,7 +1066,9 @@ export function BubbleStage({
   const spaceControls = nodes.length > 0 && metaballRendererState !== "fallback" ? (
     <div className={styles.spaceControls}>
       <span className={styles.screenReaderOnly}>{stageGestureHint(isCoarsePointer)}</span>
-      <button type="button" onClick={resetView} disabled={!viewRotated} aria-label="复位三维视角">复位视角</button>
+      <button type="button" onClick={resetView} disabled={!viewRotated} aria-label="复位三维视角" data-hint="复位视角">
+        <StageIcon name="reset" />
+      </button>
     </div>
   ) : null;
   return (
@@ -1424,6 +1427,9 @@ export function BubbleStage({
                   ) : null}
                   {compactOrdinarySeed && ordinaryMarker ? <small className={styles.synthesisRole} data-ordinary-marker aria-hidden="true">{ordinaryMarker}</small> : null}
                   {isCommonParent ? <small className={styles.synthesisRole} data-common-parent-marker aria-hidden="true">起点</small> : null}
+                  {!compactSynthesis && !compactOrdinarySeed && !isCommonParent && ordinaryMarker ? (
+                    <small className={`${styles.synthesisRole} ${styles.quietMarker}`} aria-hidden="true">{ordinaryMarker}</small>
+                  ) : null}
                   <span className={styles.seedLabelLeader} data-seed-leader aria-hidden="true" hidden={!leader}
                     style={leader ? { width: leader.length, transform: `translate(${leader.x}px, ${leader.y}px) rotate(${leader.angle}deg)` } : undefined} />
                   <span className={styles.stageNodeInner} data-seed-caption
