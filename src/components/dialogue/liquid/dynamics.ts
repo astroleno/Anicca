@@ -87,7 +87,10 @@ export class SurfaceDynamics {
     if (Math.abs(drop.x)+Math.abs(drop.y)+Math.abs(drop.vx)+Math.abs(drop.vy) < .0001) drop.x = drop.y = drop.vx = drop.vy = 0;
     const age = drop.start === undefined ? 1 : Math.min(1, Math.max(0, (time-drop.start)/RIPPLE_SECONDS));
     const beat = Math.cos(time * (1.02 + .14*(node.windowTone || 0)) + drop.offset);
-    const breath = node.generating ? .034*Math.sin(time*2.7 + drop.offset) : .015*beat;
+    const breath = node.generating ? .034*Math.sin(time*2.7 + drop.offset)
+      : role === "thesis" ? .014*(1+beat)
+      : role === "antithesis" ? -.014*(1+beat)
+      : (role === "synthesis" ? .007 : .011)*beat;
     const recoil = .065*Math.sin(age*3*Math.PI)*Math.pow(1-age, 2);
     return { x: drop.x, y: drop.y, phase: drop.phase, age, scale: still ? 1 : 1 + breath*(1-contact*.8) + recoil };
   }

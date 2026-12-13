@@ -176,18 +176,21 @@ export async function runThoughtFlow(browser, { baseUrl, outputDir, setActivePag
           const title = caption.querySelector("strong");
           const hit = seed.querySelector("[data-seed-hit-area]");
           const bounds = rect(hit), label = rect(caption), style = getComputedStyle(caption);
+          const glyphs = document.createRange();
+          glyphs.selectNodeContents(title);
           const opacity = Number(style.opacity) * Number(getComputedStyle(seed).opacity);
           const marker = seed.querySelector("[data-synthesis-marker]");
           const body = seed.getBoundingClientRect(), role = marker?.getBoundingClientRect();
-          const attached = role && Math.hypot(role.x + role.width / 2 - body.x - body.width / 2,
-            role.y + role.height / 2 - body.y - body.height / 2) < body.width / 2;
+          const attached = role && caption.contains(marker) && Math.hypot(role.x + role.width / 2 - body.x - body.width / 2,
+            role.y + role.height / 2 - body.y - body.height / 2) >= body.width / 2;
           const hits = bounds => document.elementFromPoint((bounds.left + bounds.right) / 2, (bounds.top + bounds.bottom) / 2)
             ?.closest("[data-metaball-surface]") === seed;
           return { id, role: seed.dataset.sourceRole, relation: seed.dataset.metaballRelation, text: title.textContent,
             marker: (marker || caption.querySelector("small")).textContent,
             compact, attached,
             label, bounds, opacity, visible: style.visibility === "visible" && opacity > 0,
-            clipped: title.scrollWidth > title.clientWidth + 1, captionHit: hits(rect(title)), seedHit: hits(bounds) };
+            clipped: title.scrollWidth > title.clientWidth || glyphs.getBoundingClientRect().width > title.getBoundingClientRect().width + .1,
+            captionHit: hits(rect(title)), seedHit: hits(bounds) };
         });
       }, { synthesisId, sourceIds });
     };
@@ -307,6 +310,7 @@ export async function runThoughtFlow(browser, { baseUrl, outputDir, setActivePag
       const stageText = page.getByRole("button", { name: "舞台文字", exact: true });
       await stageText.waitFor();
       assert.equal(await stageText.getAttribute("aria-pressed"), "false");
+      assert.equal(await page.locator("[data-metaball-surface] small:visible").count(), 0, "Quiet seeds have no role markers");
       const titles = await page.locator("[data-seed-caption]:visible strong").evaluateAll(elements => elements.map(title => ({
         length: Array.from(new Intl.Segmenter("zh").segment(title.textContent)).length,
         wide: Boolean(title.closest('[data-short-title="wide"]'))
@@ -377,7 +381,7 @@ export async function runThoughtFlow(browser, { baseUrl, outputDir, setActivePag
       assert.equal(await panel.locator('details[open]').count(), 0, "The original quote remains available without repeating its whole history");
       await shot("response");
       await activate(page.getByRole("button", { name: "沿极性展开", exact: true }));
-      assert((await panel.innerText()).includes("围绕："));
+      assert((await panel.innerText()).includes("围绕「"));
       await activate(page.getByRole("radio", { name: /关切/ }));
       await shot("axis");
       await activate(page.getByRole("button", { name: "沿「关切」展开", exact: true }));

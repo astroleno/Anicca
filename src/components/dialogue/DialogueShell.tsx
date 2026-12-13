@@ -564,6 +564,7 @@ export function DialogueShell() {
   const [readingOpen, setReadingOpen] = useState(false);
   const [angleChoice, setAngleChoice] = useState<{ nodeId: string; current: boolean } | null>(null);
   const [polarityRequest, setPolarityRequest] = useState(0);
+  const [polarityAnchor, setPolarityAnchor] = useState<{ x: number; y: number }>();
   const [stageSelectionPending, setStageSelectionPending] = useState(false);
   useLayoutEffect(() => {
     // A direct stage request belongs to this reading session, never its result.
@@ -2370,7 +2371,8 @@ export function DialogueShell() {
           synthesisAction={relevantSynthesisAction}
           resolveSynthesisAction={resolveSeedPair}
           quiet={!stageText.shown && !readingOpen}
-          onPolarity={id => {
+          onPolarity={(id, anchor) => {
+            setPolarityAnchor(anchor);
             handleSelectNode(id, true);
             setPolarityRequest(value => value + 1);
           }}
@@ -2413,7 +2415,7 @@ export function DialogueShell() {
           <span title={seedLabel(graphSnapshot.graph, view.currentNode.id)}>对「{seedLabel(graphSnapshot.graph, view.currentNode.id)}」</span>
           <SeedPrimaryActions disabled={!view.currentNode.text?.trim()}
             onSplit={() => handleContinueFromCurrentNode(expansionIntent.frame)}
-            onPolarity={() => { setCombineSourceId(null); setPolarityRequest(value => value + 1); setReadingOpen(true); }}
+            onPolarity={() => { setCombineSourceId(null); setPolarityAnchor(undefined); setPolarityRequest(value => value + 1); setReadingOpen(true); }}
             onCombine={() => { setPolarityRequest(0); setCombineSourceId(focusedInstanceId || view.currentNode!.id); setSelectedPair(null); setReadingOpen(true); }} />
           {expansionIntent.differs ? <p className={styles.seedLensHint}>
             {expansionLens ? `从「${expansionLens}」继续` : expansionIntent.source === "seed" ? "沿用原入口，未限定极性" : "当前入口未限定极性"}
@@ -2481,7 +2483,7 @@ export function DialogueShell() {
               space={thinkingSpace}
               useCurrentAngle={useCurrentAngle}
               onUseCurrentAngleChange={current => setAngleChoice({ nodeId: view.currentNode!.id, current })}
-              polarityRequest={polarityRequest}
+              polarityRequest={polarityRequest} polarityAnchor={polarityAnchor}
               graph={graphSnapshot.graph} nodeId={seedConceptId(graphSnapshot.graph, seedInstances, combineSourceId) || view.currentNode.id}
               instances={seedInstances} instanceId={focusedInstanceId || view.currentNode.id}
               readingSatellites={readingOrbit?.row}

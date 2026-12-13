@@ -1455,7 +1455,7 @@ describe("DialogueShell", () => {
     await user.type(screen.getByLabelText("输入"), "这个方向还值得投入吗");
     await user.click(screen.getByRole("button", { name: "生成" }));
 
-    expect(screen.getByTestId("dialogue-stage-pending-branches")).toHaveTextContent("这个方向还值得投入吗");
+    expect(screen.getByTestId("dialogue-stage-pending-thesis")).toHaveAttribute("data-liquid-color-key", "这个方向还值得投入吗");
     expect(screen.getByTestId("dialogue-sidebar")).toHaveTextContent("正在生成正与反");
     expect(screen.getByTestId("dialogue-composer")).toHaveAttribute("aria-busy", "true");
 

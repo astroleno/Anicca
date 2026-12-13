@@ -515,7 +515,7 @@ describe("BubbleStage", () => {
       fireEvent.pointerUp(seed, touch);
       fireEvent.click(seed, { detail: 1 });
       act(() => vi.advanceTimersByTime(400));
-      expect(choose).toHaveBeenCalledExactlyOnceWith("a");
+      expect(choose).toHaveBeenCalledExactlyOnceWith("a", { x: 200, y: 150 });
       expect(read).not.toHaveBeenCalled();
       expect(split).not.toHaveBeenCalled();
     } finally { vi.useRealTimers(); }
@@ -1436,7 +1436,8 @@ describe("BubbleStage", () => {
 
     // Waiting is shown by the forming droplets alone; the composer carries the words.
     expect(screen.getByTestId("dialogue-stage-pending-branches")).not.toHaveTextContent("正在");
-    expect(screen.getByTestId("dialogue-stage-pending-thesis")).toHaveTextContent("正");
+    expect(screen.getByTestId("dialogue-stage-pending-branches")).toHaveTextContent(/^$/);
+    expect(screen.getByTestId("dialogue-stage-pending-thesis")).toHaveAttribute("data-metaball-role", "thesis");
     expect(screen.getByTestId("dialogue-stage-pending-branches").querySelector("svg")).toBeNull();
     expect(screen.getByTestId("dialogue-stage-pending-thesis")).toHaveAttribute(
       "data-metaball-role",
@@ -1460,7 +1461,7 @@ describe("BubbleStage", () => {
       />
     );
 
-    expect(screen.getByTestId("dialogue-stage-pending-branches")).toHaveTextContent("时间应该怎样被使用？");
+    expect(screen.getByTestId("dialogue-stage-pending-root")).toHaveAttribute("data-liquid-color-key", "时间应该怎样被使用？");
     expect(screen.getByTestId("dialogue-stage-pending-root")).toHaveAttribute(
       "data-metaball-surface",
       "empty-root"
@@ -1546,7 +1547,8 @@ describe("BubbleStage", () => {
       />
     );
 
-    expect(screen.getByTestId("dialogue-stage-pending-synthesis")).toHaveTextContent(/^合$/);
+    expect(screen.getByTestId("dialogue-stage-pending-synthesis")).toHaveTextContent(/^$/);
+    expect(screen.getByTestId("dialogue-stage-pending-synthesis-node")).toHaveAttribute("data-metaball-role", "synthesis");
     // The sources lean toward their 合 so the three can bridge; the 合 forms where they meet.
     expect(parseFloat(screen.getByTestId("dialogue-stage-node-thesis").style.left)).toBeCloseTo(28 + 22 * .4);
     expect(parseFloat(screen.getByTestId("dialogue-stage-node-antithesis").style.left)).toBeCloseTo(72 - 22 * .4);

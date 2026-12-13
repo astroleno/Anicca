@@ -14,10 +14,10 @@ describe("semantic synthesis colors", () => {
     const color = rgbToOklch(mixed);
     expect(mixed).toEqual(mixSemanticSeedColors(negative, positive));
     expect(color.lightness).toBeCloseTo((a.lightness + b.lightness) / 2, 7);
-    expect(color.chroma).toBeCloseTo(.0585, 7);
+    expect(color.chroma).toBeCloseTo(.0625, 7);
     expect(color.chroma).toBeLessThan(Math.max(a.chroma, b.chroma));
-    expect(color.hue).toBeCloseTo(315, 3);
-    expect(rgbToOklch(mixSemanticSeedColors(positive, semanticSeedColor("thesis", 3))).hue).toBeCloseTo(35, 3);
+    expect(color.hue).toBeCloseTo(324, 3);
+    expect(rgbToOklch(mixSemanticSeedColors(positive, semanticSeedColor("thesis", 3))).hue).toBeCloseTo(49, 3);
   });
 
   it("uses the colorful source hue for one near gray and hue zero for two", () => {

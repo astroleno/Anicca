@@ -99,7 +99,7 @@ it("distinguishes ordinary fission from axis expansion and leaves the global len
   fireEvent.click(screen.getByRole("button", { name: "沿极性展开" }));
   expect(onExpand).not.toHaveBeenCalled(); expect(onSplit).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole("radio", { name: /关切/ }));
-  expect(screen.getByText("其余角度保持：长远")).toBeInTheDocument();
+  expect(screen.getByText("保留「长远」视角")).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "沿「关切」展开" }));
   expect(onExpand).toHaveBeenCalledExactlyOnceWith("concern", space);
   expect(space.focus).toEqual({ horizon: 1 });
@@ -246,4 +246,19 @@ it("offers another local annotation or a deliberate synthesis of the earliest an
   expect(onReadTogether).toHaveBeenCalledWith(ids[0], ids[2]);
   rerender(reader(true));
   expect(action()).toBeDisabled();
+});
+
+it("opens the compact picker once per hold and returns to the full reader without expanding", () => {
+  const store = new BranchGraphStore(), id = store.createUserNode("等待回应");
+  const onExpand = vi.fn();
+  render(<SeedInspector graph={store.getGraph()} nodeId={id} combining={false} busy={false}
+    onClose={vi.fn()} onWrite={vi.fn()} onCombine={vi.fn()} onPick={vi.fn()} onSplit={vi.fn()}
+    onExpandPolarity={onExpand} polarityRequest={1} polarityAnchor={{ x: 300, y: 500 }} />);
+  const frame = screen.getByTestId("dialogue-panel").parentElement;
+  expect(frame).toHaveAttribute("data-near-seed", "true");
+  fireEvent.click(screen.getByRole("button", { name: "返回种子阅读" }));
+  fireEvent.click(screen.getByRole("button", { name: "沿极性展开" }));
+  expect(frame).not.toHaveAttribute("data-near-seed");
+  expect(frame?.style.translate).toBe("");
+  expect(onExpand).not.toHaveBeenCalled();
 });

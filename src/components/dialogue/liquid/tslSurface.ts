@@ -251,10 +251,11 @@ export function createLiquidSurface() {
     const linear = light(mix(tint, tone, fieldMix), normal, ray).toVar();
     const output = pow(linear.div(linear.add(1)), 1 / 2.2).toVar();
     const outputLuma = dot(output, vec3(.2126, .7152, .0722));
-    const pearl = mix(mix(vec3(outputLuma), output, .86), vec3(.94, .93, .96), .12);
+    const bodyTint = clamp(mix(vec3(outputLuma), output, 1.65), 0, 1);
+    const pearl = mix(bodyTint, vec3(.94, .93, .96), .12);
     output.assign(mix(output, pearl, presence.mul(dark.oneMinus())));
-    const darkBody = mix(pow(max(output, 0), .82), vec3(.48, .42, .58), .12)
-      .mul(float(1).sub(smoothstep(.25, .8, min(output.r, min(output.g, output.b))).mul(.65)));
+    const darkBody = mix(pow(bodyTint, .82), vec3(.48, .42, .58), .12)
+      .mul(float(1).sub(smoothstep(.25, .8, min(output.r, min(output.g, output.b))).mul(.51)));
     const finished = mix(output, mix(ground.add(output.mul(.12)), darkBody, presence), dark);
     return vec4(mix(ground, finished, attention), primary);
   }).setLayout({ name: "liquidShade", type: "vec4", inputs: [

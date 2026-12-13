@@ -15,10 +15,11 @@ let cachedFragmentSource: string | null = null;
 
 const finishColorSource = `vec3 aniccaFinishColor(vec3 outputColor, float presence) {
   float luma=dot(outputColor,vec3(.2126,.7152,.0722));
-  vec3 pearl=mix(mix(vec3(luma),outputColor,.86),vec3(.94,.93,.96),.12);
+  vec3 tint=clamp(mix(vec3(luma),outputColor,1.65),0.0,1.0);
+  vec3 pearl=mix(tint,vec3(.94,.93,.96),.12);
   outputColor=mix(outputColor,pearl,presence*(1.0-darkMode));
-  vec3 darkBody=mix(pow(max(outputColor,vec3(0.0)),vec3(.82)),vec3(.48,.42,.58),.12);
-  darkBody*=1.0-.65*smoothstep(.25,.8,min(outputColor.r,min(outputColor.g,outputColor.b)));
+  vec3 darkBody=mix(pow(tint,vec3(.82)),vec3(.48,.42,.58),.12);
+  darkBody*=1.0-.51*smoothstep(.25,.8,min(outputColor.r,min(outputColor.g,outputColor.b)));
   vec3 finished=mix(outputColor,mix(stageGround+outputColor*.12,darkBody,presence),darkMode);
   return mix(stageGround,finished,seedAttention);
 }`;

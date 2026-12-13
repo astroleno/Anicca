@@ -61,6 +61,9 @@ export function separateSeedLabels(
 export type SeedLabelOffset = { x: number; y: number; width?: number; hidden?: boolean };
 export type SeedLabelSurface = { id?: string; x: number; y: number; radius: number; hitRadius?: number };
 
+// offsetWidth and scrollWidth round independently. One fraction of a glyph
+// beyond the flex item can ellipsize the last two characters of a short title.
+const CAPTION_ROUNDING = 2;
 const SOURCE_CAPTION_PADDING = 4;
 export const MIN_STAGE_SEED_TARGET = 44;
 
@@ -68,7 +71,9 @@ export function compactSourceCaptionWidth(caption: HTMLElement) {
   // The one-line title keeps its full scroll width when packed to a smaller box.
   const textWidth = caption.querySelector("strong")?.scrollWidth || 0;
   const short = caption.hasAttribute("data-short-title");
-  return Math.min(short ? 124 : 84, Math.max(44, textWidth + SOURCE_CAPTION_PADDING + (short ? 2 : 0)));
+  const marker = caption.querySelector("small");
+  const prefix = marker ? marker.offsetWidth + 8 : 0;
+  return Math.min(short ? 124 : 108, Math.max(44, textWidth + prefix + SOURCE_CAPTION_PADDING + CAPTION_ROUNDING));
 }
 
 function captionSurfaceDistance(label: SeedLabelBox, surface: SeedLabelSurface, radius = surface.radius) {
@@ -80,14 +85,13 @@ function captionSurfaceDistance(label: SeedLabelBox, surface: SeedLabelSurface, 
 export function ordinaryCaptionWidth(caption: HTMLElement) {
   const title = caption.querySelector("strong");
   const instance = caption.querySelector("em");
-  const width = (title?.scrollWidth || 0) + 12 + (instance ? instance.offsetWidth + 4 : 0);
+  const marker = caption.querySelector("small");
+  const width = (title?.scrollWidth || 0) + 12 + CAPTION_ROUNDING + (marker ? marker.offsetWidth + 4 : 0) + (instance ? instance.offsetWidth + 4 : 0);
   const focus = caption.closest('[data-ordinary-tier="focus"]');
   const stageWidth = focus?.closest<HTMLElement>('[data-testid="dialogue-stage-track"]')?.clientWidth;
   if (caption.hasAttribute("data-short-title")) {
-    // scrollWidth is integral, while tracked Chinese type occupies fractional pixels.
-    // A small allowance keeps the last glyph from turning into a CSS ellipsis.
     const limit = caption.dataset.shortTitle === "wide" ? 196 : 146;
-    return Math.min(limit, Math.max(MIN_STAGE_SEED_TARGET, width + 2));
+    return Math.min(limit, Math.max(MIN_STAGE_SEED_TARGET, width));
   }
   const limit = stageWidth ? Math.min(176, stageWidth * .55) : 112;
   return Math.min(limit, Math.max(MIN_STAGE_SEED_TARGET, width));

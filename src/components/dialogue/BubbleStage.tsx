@@ -49,7 +49,7 @@ type BubbleStageProps = {
   onPrimaryAction?: (nodeId: string | null) => void;
   onSelectionPending?(pending: boolean): void;
   quiet?: boolean;
-  onPolarity?: (nodeId: string) => void;
+  onPolarity?: (nodeId: string, anchor?: { x: number; y: number }) => void;
   convergenceEventId?: string | null;
   eventNodeId?: string | null;
   arrivals?: { sourceId: string; firstId: string; secondId: string } | null;
@@ -927,7 +927,7 @@ export function BubbleStage({
       contactRef.current = null;
       resetArm();
       setGesture(null);
-      if (held && !cancelled && gesture.kind === "node") actionsRef.current.onPolarity?.(gesture.nodeId);
+      if (held && !cancelled && gesture.kind === "node") actionsRef.current.onPolarity?.(gesture.nodeId, { x: gesture.startClientX, y: gesture.startClientY });
     };
 
     const handlePointerUp = (event: PointerEvent) => finishPointer(event, false);
@@ -1201,6 +1201,7 @@ export function BubbleStage({
             data-space-pan-x="0"
             data-space-pan-y="0"
             data-liquid-partner={attractionPartnerId || undefined}
+            data-carrying={carryingSeed ? "true" : undefined}
             data-liquid-contact={synthesisCandidateId || undefined}
             data-liquid-armed={synthesisArmed ? "true" : undefined}
             data-label-inset-top={labelGeometry.insets.top}
@@ -1241,7 +1242,7 @@ export function BubbleStage({
             data-metaball-renderer={metaballRendererState}
           >
             {thinkingSpace && onAimThinking && nodes.length ? <StageField space={thinkingSpace} nodes={nodes}
-              carrying={carryingSeed}
+              carrying={carryingSeed && !quiet}
               hidden={viewRotated || Boolean(readingOrbit) || suspended || (metaballRendererState === "fallback" && !isJohari(thinkingSpace))}
               synthesisActive={synthesisActive || Boolean(synthesisResultId) || Boolean(deferredEncounterId)}
               onFocus={onAimThinking} /> : null}
@@ -1262,10 +1263,7 @@ export function BubbleStage({
                     data-metaball-relation="focus"
                     data-liquid-color-key={pendingBranchNodes.prompt}
                     aria-hidden="true"
-                  >
-                    <strong>{pendingBranchNodes.prompt}</strong>
-                    <small>想法</small>
-                  </div>
+                  />
                 ) : null}
                 <div
                   className={[styles.stagePendingGhost, styles.stagePendingThesis].join(" ")}
@@ -1279,9 +1277,7 @@ export function BubbleStage({
                   data-metaball-relation="child"
                   data-liquid-color-key={pendingBranchNodes.prompt}
                   aria-hidden="true"
-                >
-                  <strong>{pendingBranchNodes.axis?.negative || "正"}</strong>
-                </div>
+                />
                 <div
                   className={[styles.stagePendingGhost, styles.stagePendingAntithesis].join(" ")}
                   style={{ left: `${pendingBranchNodes.antithesis.x}%`, top: `${pendingBranchNodes.antithesis.y}%` }}
@@ -1294,9 +1290,7 @@ export function BubbleStage({
                   data-metaball-relation="child"
                   data-liquid-color-key={pendingBranchNodes.prompt}
                   aria-hidden="true"
-                >
-                  <strong>{pendingBranchNodes.axis?.positive || "反"}</strong>
-                </div>
+                />
               </div>
             ) : null}
             {pendingSynthesisMark ? (
@@ -1318,9 +1312,7 @@ export function BubbleStage({
                   data-seed-semantic-color={pendingSynthesisMark.thesis.node.semanticColor && pendingSynthesisMark.antithesis.node.semanticColor
                     ? mixSemanticSeedColors(pendingSynthesisMark.thesis.node.semanticColor, pendingSynthesisMark.antithesis.node.semanticColor).join(" ") : undefined}
                   aria-hidden="true"
-                >
-                  <strong>合</strong>
-                </div>
+                />
               </div>
             ) : null}
             {synthesisCandidateId ? (
@@ -1330,7 +1322,8 @@ export function BubbleStage({
                 style={{ left: `${synthesisLabelPositionRef.current.x}%`, top: `${synthesisLabelPositionRef.current.y}%`,
                   "--pair-caption-offset": `${synthesisLabelOffsetRef.current}px` } as CSSProperties}>
                 {synthesisLabelNodes.map(node => <span key={node.id}>
-                  <small>{polarityLabel(node.polarity) || node.branchType || "想法"}</small><strong>{quiet ? seedTitle(node.label) : node.label}</strong>
+                  {!quiet && <small>{polarityLabel(node.polarity) || node.branchType || "想法"}</small>}
+                  <strong>{quiet ? seedTitle(node.label) : node.label}</strong>
                 </span>)}
               </div>
               <p
@@ -1434,6 +1427,8 @@ export function BubbleStage({
                   ].join(" ")}
                   data-testid={`dialogue-stage-node-${node.id}`}
                   data-encounter-source={encounterSide}
+                  data-carried={carryingSeed && (isDragging || node.id === attractionPartnerId || node.id === synthesisCandidateId) ? "true" : undefined}
+                  data-arriving={arrivalOrigins?.[node.id] ? "true" : undefined}
                   data-event-state={node.id === eventNodeId ? "synthesis-reveal" : undefined}
                   data-display-role={node.displayRole}
                   data-metaball-surface={node.id}
@@ -1506,13 +1501,8 @@ export function BubbleStage({
                   <span id={`${descriptionPrefix}-${node.id}`} hidden>{[node.preview, node.summary].filter(Boolean).join("；")}</span>
                   <span className={styles.seedHitArea} data-seed-hit-area aria-hidden="true" />
                   <span className={styles.seedSourceGlow} aria-hidden="true" />
-                  {compactSynthesis && synthesisSize.tier !== "distant" ? (
-                    <small className={styles.synthesisRole} data-synthesis-marker aria-hidden="true">{marker}</small>
-                  ) : null}
-                  {compactOrdinarySeed && ordinaryMarker ? <small className={styles.synthesisRole} data-ordinary-marker aria-hidden="true">{ordinaryMarker}</small> : null}
-                  {isCommonParent ? <small className={styles.synthesisRole} data-common-parent-marker aria-hidden="true">起点</small> : null}
-                  {!compactSynthesis && !compactOrdinarySeed && !isCommonParent && ordinaryMarker ? (
-                    <small className={`${styles.synthesisRole} ${styles.quietMarker}`} aria-hidden="true">{ordinaryMarker}</small>
+                  {!quiet && isCommonParent && compactSynthesis ? (
+                    <small className={styles.parentCaption} data-common-parent-marker aria-hidden="true">起点</small>
                   ) : null}
                   <span className={styles.seedLabelLeader} data-seed-leader aria-hidden="true" hidden={!leader}
                     style={leader ? { width: leader.length, transform: `translate(${leader.x}px, ${leader.y}px) rotate(${leader.angle}deg)` } : undefined} />
@@ -1520,8 +1510,11 @@ export function BubbleStage({
                     data-short-title={quiet ? (wideTitle ? "wide" : "regular") : undefined}
                     data-polarity-caption={!quiet && pole && !compactOrdinarySeed ? "true" : undefined}
                     data-source-caption={node.sourceRole === "source" && node.instanceNumber ? "true" : undefined}>
+                    {!quiet && isCommonParent && !compactSynthesis ? <small data-common-parent-marker>起点</small> : null}
+                    {!quiet && compactSynthesis && synthesisSize.tier !== "distant" ? <small data-synthesis-marker>{marker}</small> : null}
+                    {!quiet && compactOrdinarySeed && ordinaryMarker ? <small data-ordinary-marker>{ordinaryMarker}</small> : null}
                     <strong>{quiet ? seedTitle(label, wideTitle ? 9 : 7) : label}</strong>
-                    {!quiet && !compactSynthesis && !compactOrdinarySeed && (node.sourceRole === "source" ? <small>来源{pole || node.branchType ? ` · ${pole || node.branchType}` : ""}</small>
+                    {!quiet && !isCommonParent && !compactSynthesis && !compactOrdinarySeed && (node.sourceRole === "source" ? <small>来源{pole || node.branchType ? ` · ${pole || node.branchType}` : ""}</small>
                       : pole || node.branchType ? <small>{pole || node.branchType}</small> : null)}
                     {node.instanceNumber ? <em className={styles.seedInstanceMark}>分身 {node.instanceNumber}</em> : null}
                   </span>

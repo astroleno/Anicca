@@ -115,3 +115,17 @@ it("distinguishes the four self-reported windows without assigning a window to n
   fake.axes[0].positive = "另一端";
   expect(seedColorPolarity(fake)?.windowTone).toBeUndefined();
 });
+
+it("lets the two branches breathe out and in without shifting their resting size in reduced motion", () => {
+  const life = new SurfaceDynamics();
+  life.begin([a, b], 1);
+  const scale = (node: DialogueMetaballNode, t: number, still = false) => life.sample(node, t, .04, [0, 0], 0, still).scale;
+  const times = [1, 2, 3, 4, 5, 6, 7];
+  const first = times.map(t => scale(a, t)), second = times.map(t => scale(b, t));
+  expect(Math.min(...first)).toBeGreaterThanOrEqual(1);
+  expect(Math.max(...first)).toBeGreaterThan(1.02);
+  expect(Math.max(...second)).toBeLessThanOrEqual(1);
+  expect(Math.min(...second)).toBeLessThan(.98);
+  expect(scale(a, 8, true)).toBe(1);
+  expect(scale(b, 8, true)).toBe(1);
+});

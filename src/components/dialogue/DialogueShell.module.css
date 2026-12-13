@@ -819,24 +819,6 @@
   pointer-events: none;
 }
 
-.stagePendingGhost strong {
-  position: relative;
-  z-index: 1;
-  max-width: 100%;
-  max-height: 3.6em;
-  overflow: hidden;
-  font-size: 0.82rem;
-  line-height: 1.2;
-  overflow-wrap: anywhere;
-}
-
-.stagePendingGhost small {
-  position: relative;
-  z-index: 1;
-  color: rgba(226, 239, 244, 0.68);
-  letter-spacing: 0.12em;
-}
-
 .stagePendingRoot {
   width: 138px;
   height: 138px;
@@ -845,21 +827,20 @@
 }
 
 .stagePendingThesis {
-  border-color: rgba(35, 217, 161, 0.26);
-  background: linear-gradient(155deg, rgba(35, 217, 161, 0.38), rgba(15, 92, 69, 0.3));
+  border-color: var(--line);
+  background: linear-gradient(155deg, #f5dac2b0, #dba580b0);
 }
 
 .stagePendingAntithesis {
-  border-color: rgba(241, 95, 124, 0.26);
-  background: linear-gradient(155deg, rgba(241, 95, 124, 0.38), rgba(104, 29, 56, 0.3));
+  border-color: var(--line);
+  background: linear-gradient(155deg, #d1e7f5b0, #87b6d6b0);
 }
 
 .stagePendingSynthesis {
   width: 108px;
   height: 74px;
   border-radius: 999px;
-  background: linear-gradient(150deg, rgba(241, 191, 88, 0.24), rgba(68, 49, 25, 0.24));
-  color: rgba(255, 236, 196, 0.92);
+  background: linear-gradient(150deg, #f1d8e9a8, #c09ec8b0);
 }
 
 .stagePendingCaption {
@@ -3885,9 +3866,7 @@
   padding: 0; -webkit-text-stroke: 0; text-shadow: none; opacity: 1;
 }
 .stagePendingGhost, .stagePendingRoot { opacity: .8; }
-.stagePendingGhost strong, .stagePendingGhost small, .stagePendingRoot strong, .stagePendingRoot small,
 .emptyStageBlob span, .emptyStageBlob small { color: #332b43; background: transparent; border-radius: 0; padding: 3px 6px; -webkit-text-stroke: 0; text-shadow: 0 1px 8px rgba(255,255,255,.9), 0 0 3px rgba(255,255,255,.95); opacity: 1; }
-.stagePendingGhost small { font-size: 12px; }
 .stagePendingCaption, .emptyStageHint { color: #51425e; -webkit-text-stroke: 0; text-shadow: 0 1px 8px rgba(255,255,255,.9), 0 0 3px rgba(255,255,255,.95); opacity: 1; }
 .stageMetaballCanvas[data-renderer-state="ready"] { opacity: 1; }
 .stageMetaballCanvas[data-renderer-state="fallback"] { visibility: hidden; }
@@ -3938,7 +3917,7 @@
 .stageNodeInner { position: absolute; top: calc(100% + 10px); left: 50%; display: flex; flex-direction: row; align-items: center; justify-content: center; width: max-content; min-width: 44px; max-width: 156px; height: 28px; min-height: 0; padding: 0 6px; overflow: visible; flex-shrink: 0; gap: 8px; transform: translate(calc(-50% + var(--stage-label-offset-x, 0px)), var(--stage-label-offset-y, 0px)); transition: opacity 180ms ease; }
 .stageTrack[data-metaball-renderer="ready"] .stageNodeDragging:focus-visible { outline: none; box-shadow: none; }
 /* The shared caption names both sources. Their centre glyphs would overlap. */
-.stageNode[data-label-handoff="true"] .synthesisRole,
+.stageNode[data-label-handoff="true"] .parentCaption,
 .stageNode[data-label-handoff="true"] .stageNodeInner { opacity: 0; visibility: hidden; transition: none; }
 .synthesisPairLabel { position: absolute; z-index: 18; display: grid; gap: 8px; width: 168px; transform: translate(-50%, var(--pair-caption-offset, 100px)); text-align: center; pointer-events: none; color: #40384c; text-shadow: none; }
 .synthesisPairLabel > span { display: flex; align-items: baseline; justify-content: center; gap: 8px; min-width: 0; }
@@ -4007,10 +3986,10 @@
 }
 .stageTrack[data-compact-synthesis] .stageNode[data-synthesis-tier="distant"] [data-seed-caption],
 .stageTrack[data-compact-synthesis] .seedLabelLeader { display: none; }
-.stageTrack[data-compact-synthesis] .stageNode[data-synthesis-tier] .stageNodeInner { max-width: 108px; }
+.stageTrack[data-compact-synthesis] .stageNode[data-synthesis-tier="focus"] .stageNodeInner { max-width: min(184px, 58vw); }
 .stageTrack[data-compact-synthesis] .stageNode[data-synthesis-tier="source"] .stageNodeInner {
   width: var(--source-caption-width, max-content);
-  max-width: 84px;
+  max-width: 108px;
   padding-inline: 2px;
 }
 .stageTrack[data-compact-synthesis] .stageNode[data-synthesis-tier="source"] .stageNodeInner strong {
@@ -4020,16 +3999,16 @@
 .stageTrack[data-compact-synthesis] .stageNode[data-synthesis-tier="source"] .seedInstanceMark {
   line-height: 12px;
 }
-.synthesisRole {
+.parentCaption {
   position: absolute;
-  inset: 50% auto auto 50%;
-  transform: translate(-50%, -50%);
-  color: var(--text);
-  font: 600 12px/1 var(--anicca-font-interface);
+  top: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  color: var(--caption-ink);
+  font: 12px/1.5 var(--anicca-font-literary);
   white-space: nowrap;
   pointer-events: none;
 }
-.shell[data-theme="dark"] .synthesisRole { color: var(--caption-ink); }
 .seedSourceGlow { position: absolute; inset: -12%; border-radius: 50%; pointer-events: none; opacity: 0; background: radial-gradient(ellipse, color-mix(in srgb, var(--muted) 12%, transparent) 10%, transparent 70%); transition: opacity 260ms ease; }
 .seedLabelLeader { position: absolute; left: 50%; top: 50%; height: 1px; background: var(--muted); opacity: .4; transform-origin: 0 50%; pointer-events: none; }
 .seedLabelLeader[hidden], .shell[data-reading="true"] .seedLabelLeader, .stageNode[data-label-handoff="true"] .seedLabelLeader { display: none; }
@@ -4135,9 +4114,12 @@
 .seedReadingBack:hover { text-decoration: underline; text-underline-offset: 4px; }
 .seedReadingContent .seedBody { overflow-y: auto; min-height: 28px; font-size: var(--type-body); line-height: 1.9; }
 .seedReadingContent .seedActions, .seedReadingContent .seedSources { flex-shrink: 0; }
-.seedReadingContent .seedActions { border: 0; margin-top: 24px; gap: 24px; justify-content: flex-start; }
-.seedReadingContent .seedActions button { flex: 0 0 auto; min-width: 48px; border-radius: 0; }
-.seedReadingContent .seedActions button:hover:not(:disabled) { background: transparent; text-decoration: underline; text-underline-offset: 5px; }
+.seedReadingContent .seedActions { border: 0; align-items: center; gap: 0; }
+.seedActions > details { min-width: 0; margin-right: auto; }
+.seedActions > details[open] { flex-basis: 100%; }
+.seedActions svg { width: 19px; height: 19px; stroke-width: 1.5; stroke: currentColor; fill: none; stroke-linejoin: round; stroke-linecap: round; }
+.seedReadingContent .seedActions > button { flex: 0 0 auto; min-width: 44px; border-radius: 0; }
+.seedReadingContent .seedActions > button:hover:not(:disabled) { background: transparent; text-decoration: underline; text-underline-offset: 5px; }
 .seedReadingContent .seedInspector, .seedPicker { overscroll-behavior: contain; touch-action: pan-y pinch-zoom; }
 .shell[data-reading="true"] .stageNodeInner { opacity: 0; }
 .stageCanvas { transition: opacity 300ms ease; }
@@ -4195,9 +4177,9 @@
 .seedResultReads button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .seedResultReads small { flex-shrink: 0; color: var(--muted); font-size: 11px; }
 .seedActions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; padding-top: 2px; border-top: 1px solid rgba(67,56,91,.1); }
-.seedActions button { min-height: 44px; flex: 1; padding: 8px 4px; border: 0; border-radius: 8px; background: transparent; color: #534760; box-shadow: none; font-size: 13px; font-weight: 500; }
-.seedActions button:hover:not(:disabled) { background: rgba(255,255,255,.44); }
-.seedActions button:focus-visible, .seedInspectorHeader button:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.seedActions > button { min-height: 44px; flex: 1; padding: 8px 4px; border: 0; border-radius: 8px; background: transparent; color: #534760; box-shadow: none; font-size: 13px; font-weight: 500; }
+.seedActions > button:hover:not(:disabled) { background: rgba(255,255,255,.44); }
+.seedActions > button:focus-visible, .seedInspectorHeader button:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 .seedSources { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; color: #766782; font-size: 12px; }
 .seedSources button { background: transparent; border: 0; padding: 10px 0; min-height: 44px; color: #584a70; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
 .seedContextHint { font-size: 13px; line-height: 1.7; margin: 0 0 16px; }
@@ -4246,14 +4228,13 @@
   .seedReadingContent .seedInspectorHeader > span { flex-shrink: 0; }
   .seedReadingContent .seedInspectorHeader h2 { min-width: 0; font-size: 20px; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .seedReadingContent .seedActions { margin-top: 6px; }
-  .seedReadingContent .seedActions button, .seedReadingContent .seedSources button { min-height: 32px; padding-top: 4px; padding-bottom: 4px; }
+  .seedReadingContent .seedActions > button, .seedReadingContent .seedSources button { min-height: 32px; padding-top: 4px; padding-bottom: 4px; }
 }
 
 @media (forced-colors: active) {
   .shell { --focus-ring: Highlight; }
   .stageMetaballCanvas { visibility: hidden; }
   .stageNodeInner strong, .stageNodeInner small,
-  .stagePendingGhost strong, .stagePendingGhost small,
   .emptyStageBlob span, .emptyStageBlob small,
   .stagePendingCaption, .emptyStageHint { -webkit-text-stroke: 0; text-shadow: none; }
   .synthesisPairLabel { color: CanvasText; text-shadow: none; }
@@ -4322,7 +4303,7 @@
 .shell .hero h1 { color: var(--brand-ink); }
 .shell :is(.workspaceBarGhostButton, .workspaceOverflowItem, .workspaceOverflowIdentity,
   .workspaceRenameForm, .seedReadingContent .seedInspector, .seedPicker button, .seedSearch,
-  .emptyStagePrompt, .composer textarea, .seedActions button) { color: var(--text); }
+  .emptyStagePrompt, .composer textarea, .seedActions > button) { color: var(--text); }
 .shell :is(.workspaceOverflowIdentity > span, .workspaceOverflowGroup h3, .themeControls legend,
   .seedGuide, .seedReadingBack, .seedSources, .seedSources button, .seedPicker small,
   .seedComposerTarget, .seedComposerTarget button, .seedInspectorHeader > span,
@@ -4347,27 +4328,26 @@
 .shell .composer[data-inline="true"] .errorPanel { padding: 8px 0; border: 0; border-radius: 0; background: transparent; }
 .shell :is(.seedReadingContent, .seedReadingContent .seedInspector) { color: var(--text); }
 .shell :is(.seedSearch, .seedActions) { border-color: var(--line); }
-.shell .seedActions button:hover:not(:disabled) { background: var(--dialogue-hover); }
+.shell .seedActions > button:hover:not(:disabled) { background: var(--dialogue-hover); }
 .shell .lineageDrawer .sidebar { color: var(--text); background: var(--dialogue-menu); border-color: var(--line); }
 .shell .synthesisBridgePreview { color: var(--muted); background: var(--dialogue-input); text-shadow: none; }
 .shell :is(.stageNodeInner, .synthesisPairLabel) { color: var(--seed-caption-ink, var(--caption-ink)); }
-.shell :is(.stagePendingCaption, .stagePendingGhost strong, .stagePendingGhost small,
-  .stagePendingRoot strong, .stagePendingRoot small) { color: var(--text); text-shadow: none; }
+.shell .stagePendingCaption { color: var(--text); text-shadow: none; }
 .shell .errorPanel { color: var(--dialogue-error); background: var(--dialogue-error-bg); border-color: var(--line); }
 .shell .errorPanel :is(h3, p, button) { color: inherit; }
 .shell .errorPanel button { background: transparent; }
 .shell[data-theme="dark"] .stageNode { border-color: var(--line); background: #393044; color: var(--text); text-shadow: none; }
 .shell[data-theme="dark"] .stageTrack[data-metaball-renderer="ready"] .stageNode { border-color: transparent; background: transparent; }
-.stageTrack[data-metaball-renderer="fallback"] .stageNode[data-seed-semantic-color]:is([data-metaball-role="synthesis"], [data-synthesis-tier="source"]) {
+.stageTrack[data-metaball-renderer="fallback"] .stageNode[data-seed-semantic-color] {
   --seed-fill: rgb(var(--seed-semantic-color));
   border-color: var(--line);
   background: linear-gradient(152deg, color-mix(in srgb, var(--seed-fill) 82%, white), var(--seed-fill));
 }
-.shell[data-theme="dark"] .stageTrack[data-metaball-renderer="fallback"] .stageNode[data-seed-semantic-color]:is([data-metaball-role="synthesis"], [data-synthesis-tier="source"]) {
+.shell[data-theme="dark"] .stageTrack[data-metaball-renderer="fallback"] .stageNode[data-seed-semantic-color] {
   background: linear-gradient(152deg, color-mix(in srgb, var(--seed-fill) 42%, #191620), color-mix(in srgb, var(--seed-fill) 23%, #191620));
 }
-.stageTrack[data-metaball-renderer="fallback"] .stageNode[data-seed-semantic-color]:is([data-metaball-role="synthesis"], [data-synthesis-tier="source"])::before,
-.stageTrack[data-metaball-renderer="fallback"] .stageNode[data-seed-semantic-color]:is([data-metaball-role="synthesis"], [data-synthesis-tier="source"])::after { background: none; }
+.stageTrack[data-metaball-renderer="fallback"] .stageNode[data-seed-semantic-color]::before,
+.stageTrack[data-metaball-renderer="fallback"] .stageNode[data-seed-semantic-color]::after { background: none; }
 .themeControls { margin: 14px 0 0; padding: 0 12px; border: 0; min-width: 0; }
 .themeControls legend { padding: 4px 0; font: 500 13px/1.5 var(--anicca-font-interface); }
 .themeControls > div { display: flex; gap: 2px; }
@@ -4448,7 +4428,7 @@
 .shell :is(.seedReadingToolbar, .seedReadingBack, .seedLensHint, .seedPerspective, .seedPolarityOrigin, .seedSources,
   .seedInstanceList, .seedComposerTarget, .generationProgress, .polarityPicker, .polarityPicker legend, .polarityPicker p,
   .polarityAxes small, .explorationContext, .seedResultReads small, .sourceContextBar, .seedGuide p, .seedGuideStart) { font-size: var(--type-note); font-weight: 400; letter-spacing: normal; }
-.shell :is(.seedActions button, .seedPicker button, .seedSources button) { font-size: var(--type-action); font-weight: 400; }
+.shell :is(.seedActions > button, .seedPicker button, .seedSources button) { font-size: var(--type-action); font-weight: 400; }
 .seedReadingContent .seedBody { font-size: var(--type-body); }
 .composer .composerActions button:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 .composerQuote { margin-inline: 0; }
@@ -4471,13 +4451,11 @@
 .shell[data-stage-text="quiet"]:not([data-reading]) {
   --seed-title: 15px;
   --seed-focus-title: 17px;
-  --seed-glyph: 14px;
 }
 @media (min-width: 641px) {
   .shell[data-stage-text="quiet"]:not([data-reading]) {
     --seed-title: 17px;
     --seed-focus-title: 19px;
-    --seed-glyph: 16px;
   }
 }
 .shell .stageTrack .stageNode .stageNodeInner[data-short-title] strong,
@@ -4491,17 +4469,12 @@
 .shell .stageTrack .stageNode:is([data-ordinary-tier="focus"], [data-synthesis-tier="focus"]) .stageNodeInner[data-short-title] strong {
   font-size: var(--seed-focus-title);
 }
-.shell[data-stage-text="quiet"]:not([data-reading]) .stageNode .synthesisRole {
-  font: 500 var(--seed-glyph)/1.3 var(--anicca-font-literary);
-  letter-spacing: .04em;
-  text-indent: .04em;
-}
 .shell[data-stage-text="quiet"] .synthesisPairLabel {
   width: max-content;
   max-width: min(184px, 62vw);
   gap: 5px;
 }
-.shell[data-stage-text="quiet"] .synthesisPairLabel small { opacity: .7; }
+
 .shell .stageTrack[data-compact-ordinary] .stageNode[data-ordinary-tier] .stageNodeInner[data-short-title] {
   height: 26px;
   max-width: 196px;
@@ -4518,13 +4491,19 @@
     --seed-focus-title: 16px;
   }
 }
-.quietMarker { display: none; }
-.shell[data-stage-text="quiet"]:not([data-reading]) .quietMarker {
-  display: block;
-  max-width: 90%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  line-height: 1.5;
+/* During a gesture let only the moving seed and its prospective partner speak. */
+.shell:not([data-reading]) .stageTrack[data-carrying] .stageNode:not([data-carried]) :is(.stageNodeInner, .parentCaption, .seedLabelLeader),
+.shell:not([data-reading]) .stageTrack .stageNode[data-liquid-pending] :is(.stageNodeInner, .parentCaption, .seedLabelLeader) {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 160ms ease;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .stageNode[data-arriving] [data-short-title] strong {
+    animation: titleArrive 440ms 160ms cubic-bezier(.22, 1, .36, 1) backwards;
+  }
+  .stageNode[data-arriving][data-metaball-role="antithesis"] [data-short-title] strong { animation-delay: 220ms; }
+  @keyframes titleArrive { from { opacity: 0; translate: 0 5px; } }
 }
 /* The nearest seeds keep their names. Distant labels return when targeted. */
 .shell[data-stage-text="quiet"]:not([data-reading]) .stageNode:is([data-ordinary-tier="distant"], [data-synthesis-tier="distant"]):not(:focus-visible, :hover, [data-seed-press]) :is(.stageNodeInner, .seedLabelLeader) {
@@ -4592,12 +4571,11 @@
 /* Keep smaller stage text legible. The source's size still keeps it secondary. */
 .shell:not([data-reading]) .stageTrack[data-compact-stage]:is([data-metaball-renderer="ready"], [data-compact-synthesis][data-metaball-renderer="fallback"]) .stageNode[data-source-role="source"][data-sublated="true"] { opacity: 1; }
 .shell:not([data-reading]) .stageTrack[data-compact-stage]:is([data-metaball-renderer="ready"], [data-compact-synthesis][data-metaball-renderer="fallback"]) .stageNode[data-source-role="source"][data-sublated="true"] [data-seed-caption] { opacity: .92; }
-/* Read first, then continue: one breath after the passage, the ways forward sit together;
-   the quieter bookkeeping (分身 · 继续写) follows them closely in a softer voice. */
+/* Leave a paragraph break before the reading actions. */
 .seedInspector:not([data-mode="polarity"]) .seedBody + .seedContinuation { margin: 28px 0 0; }
 .seedReadingContent .seedInspector:not([data-mode="polarity"]) .seedActions { margin-top: 4px; }
-.seedReadingContent .seedInspector:not([data-mode="polarity"]) .seedActions button:not(:disabled) { color: var(--muted); }
-.seedReadingContent .seedInspector:not([data-mode="polarity"]) .seedActions button:is(:hover, :focus-visible) { color: var(--text); }
+.seedReadingContent .seedInspector:not([data-mode="polarity"]) .seedActions > button:not(:disabled) { color: var(--muted); }
+.seedReadingContent .seedInspector:not([data-mode="polarity"]) .seedActions > button:is(:hover, :focus-visible) { color: var(--text); }
 
 /* Stage field: the laid-out thinking directions, drawn as light rather than as chart axes.
    Resting, it is barely there; while a seed is carried it rises so the placement reads. */
@@ -4686,8 +4664,8 @@
 .shell[data-reading="true"] .stageNode[data-reading-role="satellite"]:is(:hover, :focus-visible) .stageNodeInner { opacity: 1; }
 .stageNode[data-reading-role="satellite"] .stageNodeInner strong { font-size: 12px; }
 .stageNode[data-reading-role="satellite"] .stageNodeInner small { font-size: 11px; }
-.seedReadingContent .seedInspector { animation: readingArrive 300ms 140ms cubic-bezier(.22, 1, .36, 1) both; }
-@keyframes readingArrive { from { opacity: 0; filter: blur(6px); } to { opacity: 1; filter: none; } }
+.seedReadingContent .seedInspector { animation: readingArrive 340ms 70ms cubic-bezier(.22, 1, .36, 1) both; }
+@keyframes readingArrive { from { opacity: 0; translate: 0 8px; } }
 @media (max-width: 760px) {
   .stageNode[data-reading-role="main"] { --seed-diameter: min(300px, 76vw, var(--reading-main-max-diameter, 300px)); }
 }
@@ -4698,8 +4676,16 @@
   font: 12px/1.6 var(--anicca-font-interface); cursor: pointer; }
 .readingSatellites button:is(:hover, :focus-visible, :active) { color: var(--text); background: var(--dialogue-hover); }
 .readingSatellites button:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
-.readingSatelliteDrop { display: grid; flex: 0 0 18px; height: 18px; place-items: center; font-size: 10px;
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--muted) 25%, transparent), transparent); }
+.readingSatelliteDrop {
+  flex: 0 0 11px;
+  height: 11px;
+  margin-right: 4px;
+  border-radius: 50%;
+  background: radial-gradient(at 30% 24%, #fff8, transparent 58%), var(--drop, #bcbac4);
+}
+.readingSatelliteDrop[data-branch="正"] { --drop: #ddad88; }
+.readingSatelliteDrop[data-branch="反"] { --drop: #90b8d2; }
+.readingSatelliteDrop[data-branch="合"] { --drop: #c6a3c8; }
 .readingSatelliteLabel { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) {
   .seedReadingContent .seedInspector { animation: readingArriveReduced 160ms ease both; }
@@ -4708,7 +4694,6 @@
 /* Without the liquid renderer the main drop is a plain disc; keep it a ground for the text, not an object. */
 .stageTrack[data-metaball-renderer="fallback"] .stageNode[data-reading-role="main"] { box-shadow: none; opacity: .55; }
 /* A forming 合 is a full drop between its leaning sources, so the three bridge into one body while it forms. */
-.stagePendingGhost.stagePendingSynthesis strong { transform: scale(var(--forming-mark-scale, 1)); }
 .stagePendingGhost.stagePendingSynthesis { width: 148px; height: 148px; }
 @media (max-width: 760px) { .stagePendingGhost.stagePendingSynthesis { width: 96px; height: 96px; } }
 /* While reading in a Johari space, a region no thought has reached waits in its corner as a soft breathing wash. */
@@ -4721,3 +4706,49 @@
 .readingInvitation:hover, .readingInvitation:focus-visible, .readingInvitation[aria-pressed="true"] { opacity: 1; color: var(--text); }
 .readingInvitation:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .readingInvitation::before { animation: none; opacity: .5; } }
+
+/* The title and the passage share one reading column, even at phone widths. */
+.seedReadingContent .seedInspector[data-mode="read"] .seedInspectorHeader h2 {
+  margin: 10px 0 18px;
+  white-space: normal;
+  overflow: visible;
+  overflow-wrap: anywhere;
+  font: 500 clamp(23px, 5.9vw, 28px)/1.5 var(--anicca-font-literary);
+  letter-spacing: .065em;
+  text-wrap: pretty;
+}
+.seedReadingContent .seedInspector .seedBody {
+  font: 400 clamp(16px, 4.35vw, 18px)/1.95 var(--anicca-font-literary);
+  letter-spacing: .025em;
+  line-break: strict;
+}
+.seedReadingToolbar > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.seedReadingBack, .seedSentenceTrigger { min-width: 44px; }
+.seedReadingBack { text-align: right; }
+.seedReadingContent .seedInspectorFrame[data-near-seed] {
+  width: min(320px, 100%);
+  margin-inline: auto;
+  padding: 4px 18px 8px;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: color-mix(in srgb, var(--dialogue-menu) 92%, transparent);
+  backdrop-filter: blur(20px);
+  box-shadow: 0 12px 42px rgba(50, 38, 67, .08);
+}
+.seedInspectorFrame[data-near-seed] .seedInspectorHeader h2 {
+  margin: 0;
+  font: 500 21px/1.6 var(--anicca-font-literary);
+  letter-spacing: .05em;
+}
+.seedInspectorFrame[data-near-seed] .seedContinuation { margin-bottom: 0; }
+.seedInspectorFrame[data-near-seed] .polarityPicker { margin-top: 8px; padding: 4px 0 0; }
+.seedInspectorFrame[data-near-seed] .polarityAxes { margin: 0; gap: 0; }
+.seedInspectorFrame[data-near-seed] .polarityAxes label > span {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex: 1;
+}
+.seedInspectorFrame[data-near-seed] .polarityAxes small { text-align: right; }
+.seedInspectorFrame[data-near-seed] .polarityPickerActions { margin-top: 4px; border-top: 1px solid var(--line); }

@@ -396,9 +396,6 @@ export function DialogueMetaballLayer({ hostRef, onStateChange, rendererMode = "
             // Keep the logical box stable. Resizing it on every orbit frame
             // forces layout and Chromium's synthetic hover update before rAF.
             // The caption counter-scales so its text and spacing stay in pixels.
-            if (id === "pending-synthesis") {
-              element.style.setProperty("--forming-mark-scale", String(1 / Math.max(.5, offset.scale)));
-            }
             const scale = String(offset.scale);
             const transform = `translate(calc(-50% + var(--stage-node-drag-x, 0px)), calc(-50% + var(--stage-node-drag-y, 0px))) scale(${scale})`;
             if (element.style.translate !== translate) element.style.translate = translate;

@@ -1,12 +1,15 @@
 .entry { display: flex; justify-content: flex-end; margin: -4px 0 8px; }
 .entry button, .selection button { border: 0; background: transparent; color: var(--muted, #746c7c); font: 13px/1.7 var(--anicca-font-interface); min-height: 44px; padding: 6px 2px; cursor: pointer; }
 .entry button { min-height: 36px; }
-.sentences { display: grid; gap: 8px; }
+.sentences { display: grid; gap: 4px; }
 .sentences button { border: 0; border-radius: 12px; background: transparent; color: inherit; text-align: left; font: inherit; line-height: inherit; padding: 6px 8px; margin-inline: -8px; cursor: pointer; }
 .sentences button:hover { background: color-mix(in srgb, var(--muted, #746c7c) 7%, transparent); }
-.selection { padding: 8px 0 8px 14px; margin-block: 12px 20px; border-left: 1px solid var(--line, #d9d2df); }
+.selection { padding: 4px 0 0 14px;
+  margin-block: 14px 10px;
+  border-inline-start: 2px solid color-mix(in srgb, var(--muted, #746c7c) 42%, transparent); }
 .selection blockquote { margin: 0 0 4px; font: inherit; color: var(--text, #494151); overflow-wrap: anywhere; }
-.selection > div { display: flex; flex-wrap: wrap; gap: 4px 20px; }
+.selection > div { display: flex; flex-wrap: wrap; gap: 4px clamp(10px, 4vw, 20px); }
+.selection button { min-width: 44px; }
 .selection button:first-child { color: var(--text, #494151); }
 .entry button:focus-visible, .selection button:focus-visible, .sentences button:focus-visible { outline: 2px solid var(--focus-ring, #766286); outline-offset: 3px; border-radius: 6px; }
 .selection button:disabled, .entry button:disabled, .sentences button:disabled { opacity: .45; cursor: default; }

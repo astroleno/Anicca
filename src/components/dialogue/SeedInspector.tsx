@@ -22,7 +22,7 @@ import { resolveSeedExpansionFrame } from "@/features/perspectives/seedExpansion
 
 export type InquiryReadingReturn = Pick<PassageTarget, "sourceNodeId" | "quote" | "quoteStart">;
 
-export function SeedInspector({ graph, nodeId, instanceId = nodeId, instances = {}, space = defaultThinkingSpace(), combining, busy, activeDeferredId, onContinueDeferred, onClose, onSplit, onExpandPolarity, onWrite, onCombine, onReadTogether, onPick, onCreateInstance, onRemoveInstance, onExpandSources, onInquiry, inquiryTarget, inquiryComposer, inquiryReturn, onReturnToInquirySource, companionId, getReadingPosition, onRememberPosition, onReadingIntent, onReadNewResponse, readingSatellites, polarityRequest = 0, useCurrentAngle: controlledAngle, onUseCurrentAngleChange }: {
+export function SeedInspector({ graph, nodeId, instanceId = nodeId, instances = {}, space = defaultThinkingSpace(), combining, busy, activeDeferredId, onContinueDeferred, onClose, onSplit, onExpandPolarity, onWrite, onCombine, onReadTogether, onPick, onCreateInstance, onRemoveInstance, onExpandSources, onInquiry, inquiryTarget, inquiryComposer, inquiryReturn, onReturnToInquirySource, companionId, getReadingPosition, onRememberPosition, onReadingIntent, onReadNewResponse, readingSatellites, polarityRequest = 0, polarityAnchor, useCurrentAngle: controlledAngle, onUseCurrentAngleChange }: {
   graph: Graph; nodeId: string; combining: boolean; busy: boolean;
   instanceId?: string; instances?: SeedInstances;
   space?: ThinkingSpace;
@@ -37,12 +37,14 @@ export function SeedInspector({ graph, nodeId, instanceId = nodeId, instances = 
   getReadingPosition?(id: string): ReadingPosition | undefined; onRememberPosition?(id: string, position: ReadingPosition): void;
   onReadingIntent?(): void; onReadNewResponse?(): void;
   readingSatellites?: readonly DialogueStageNode[];
-  polarityRequest?: number;
+  polarityRequest?: number; polarityAnchor?: { x: number; y: number };
   useCurrentAngle?: boolean; onUseCurrentAngleChange?(current: boolean): void;
   onCreateInstance?(): void; onRemoveInstance?(): void; onExpandSources?(): void;
 }) {
   const [query, setQuery] = useState("");
-  const [polarityOpen, setPolarityOpen] = useState(false);
+  const [picker, setPolarityOpen] = useState<boolean | { x: number; y: number }>(false);
+  const polarityOpen = Boolean(picker);
+  const nearSeed = typeof picker === "object";
   const [axisId, setAxisId] = useState("");
   const [localUseCurrentAngle, setLocalUseCurrentAngle] = useState(false);
   const useCurrentAngle = controlledAngle ?? localUseCurrentAngle;
@@ -70,10 +72,36 @@ export function SeedInspector({ graph, nodeId, instanceId = nodeId, instances = 
   useLayoutEffect(() => {
     if (polarityRequest && polarityRequest !== lastPolarityRequest.current) {
       if (inspectorRef.current) readingPositionRef.current = captureReadingPosition(inspectorRef.current);
-      setPolarityOpen(true);
+      setPolarityOpen(polarityAnchor ?? true);
     }
     lastPolarityRequest.current = polarityRequest;
-  }, [polarityRequest]);
+  }, [polarityRequest, polarityAnchor]);
+  useLayoutEffect(() => {
+    const frame = inspectorRef.current?.parentElement;
+    const drawer = frame?.parentElement;
+    if (typeof picker !== "object" || !frame || !drawer) return;
+    // Measure the unanimated column. The drawer itself moves briefly as the seed opens.
+    const place = () => {
+      const half = frame.offsetHeight / 2;
+      const room = Math.max(0, (drawer.offsetHeight - frame.offsetHeight) / 2);
+      const above = picker.y - drawer.offsetTop;
+      const side = above >= frame.offsetHeight + 12 ? -1 : 1;
+      const y = above - drawer.offsetHeight / 2 + side * (half + 12);
+      const edge = Math.max(0, (window.innerWidth - frame.offsetWidth) / 2 - 16);
+      const x = picker.x - window.innerWidth / 2;
+      frame.style.translate = Math.max(-edge, Math.min(edge, x)) + "px " + Math.max(-room, Math.min(room, y)) + "px";
+    };
+    place();
+    const observer = typeof ResizeObserver === "function" ? new ResizeObserver(place) : null;
+    observer?.observe(frame);
+    observer?.observe(drawer);
+    window.addEventListener("resize", place);
+    return () => {
+      frame.style.removeProperty("translate");
+      observer?.disconnect();
+      window.removeEventListener("resize", place);
+    };
+  }, [picker]);
   useLayoutEffect(() => {
     const panel = inspectorRef.current;
     if (!panel) return;
@@ -174,12 +202,21 @@ export function SeedInspector({ graph, nodeId, instanceId = nodeId, instances = 
   const continuationText = (novelty?.status !== "unchecked" && novelty?.status !== "revisit" ? readUnderstandingChange(node.meta?.change) : undefined)
     || node.meta?.summary || seedLabel(graph, nodeId);
   const expansionControls = <div className={styles.seedContinuation} aria-label="接着这个想法展开">
-    {polarityOpen ? <p className={styles.seedExpansionAnchor}>围绕：{continuationText}</p> :
+    {polarityOpen ? (!nearSeed && <p className={styles.seedExpansionAnchor}>围绕「{continuationText}」</p>) :
       <SeedPrimaryActions disabled={busy || !node.text?.trim()} onSplit={() => onSplit(expansionFrame)} onCombine={onCombine}
         polarityRef={polarityButtonRef} polarityOpen={polarityOpen}
         onPolarity={onExpandPolarity ? () => { if (inspectorRef.current) readingPositionRef.current = captureReadingPosition(inspectorRef.current); setPolarityOpen(true); } : undefined} />}
-    {!polarityOpen && node.text?.trim() ? <WindowStudy graph={graph} nodeId={nodeId} frame={expansionFrame}
-      busy={busy} onPick={onPick} onSplit={onSplit} /> : null}
+    {!polarityOpen ? <div className={styles.seedActions}>
+      {node.text?.trim() ? <WindowStudy graph={graph} nodeId={nodeId} frame={expansionFrame}
+        busy={busy} onPick={onPick} onSplit={onSplit} /> : null}
+      {onCreateInstance ? <button type="button" aria-label="分身" title="分身" disabled={busy || !node.text?.trim()} onClick={onCreateInstance}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="12" r="6.5" /><circle cx="15" cy="12" r="6.5" /></svg>
+      </button> : null}
+      <button type="button" aria-label="继续写" title="继续写" disabled={busy} onClick={onWrite}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7M10 14l.6-3 8-8a1.7 1.7 0 0 1 2.4 2.4l-8 8Z" /></svg>
+      </button>
+      {instanceId !== nodeId && onRemoveInstance ? <button type="button" disabled={busy} onClick={onRemoveInstance}>收起这个分身</button> : null}
+    </div> : null}
     {capturedFrame && (continuationLens || frameDiffers) ? <p className={styles.seedLensHint}>
       {continuationLens ? `从「${continuationLens}」继续` : useCurrentAngle ? "当前入口未限定极性" : "沿用原来的入口，未限定极性"}
       {frameDiffers ? <button type="button" disabled={busy} onClick={() => setUseCurrentAngle(!useCurrentAngle)}>
@@ -187,23 +224,24 @@ export function SeedInspector({ graph, nodeId, instanceId = nodeId, instances = 
     </p> : null}
     {!expansionFrame.axes.length ? <p className={styles.seedLensHint}>在「换个角度」中添加维度，就可以沿两端展开。</p> : null}
     {polarityOpen && chosenAxis && onExpandPolarity ? <fieldset id="seed-polarity-picker" className={styles.polarityPicker}>
-      <legend>沿哪条维度展开</legend>
+      <legend className={nearSeed ? styles.screenReaderOnly : undefined}>沿哪条维度展开</legend>
       <div className={styles.polarityAxes}>{expansionFrame.axes.map(axis => <label key={axis.id}>
         <input type="radio" name="seed-polarity-axis" value={axis.id} checked={chosenAxis.id === axis.id}
           onChange={() => setAxisId(axis.id)} />
         <span>{axis.label}<small>{axis.negative} <span aria-hidden="true">↔</span> {axis.positive}</small></span>
       </label>)}</div>
-      <p>从「{chosenAxis.negative}」和「{chosenAxis.positive}」分别看这个想法，两端都能继续推演正反。</p>
-      <p>{otherAngles ? `其余角度保持：${otherAngles}` : "其余维度不限定观察入口。"}</p>
+      {!nearSeed && <p>从「{chosenAxis.negative}」和「{chosenAxis.positive}」分别看这个想法，两端都能继续推演正反。</p>}
+      {(otherAngles || !nearSeed) && <p>{otherAngles ? `保留「${otherAngles}」视角` : "其余维度不限定观察入口。"}</p>}
       {chosenAxis.evidence === "self-report" ? <p>两端作为待确认的假设探索，不推断谁已经知道什么。</p> : null}
       <div className={styles.polarityPickerActions}>
-        <button type="button" onClick={() => setPolarityOpen(false)}>收起选择</button>
+        {nearSeed ? <button type="button" onClick={onClose}>取消</button>
+          : <button type="button" onClick={() => setPolarityOpen(false)}>收起选择</button>}
         <button type="button" disabled={busy} onClick={() => onExpandPolarity(chosenAxis.id, expansionFrame)}>沿「{chosenAxis.label}」展开</button>
       </div>
     </fieldset> : null}
   </div>;
   return (
-    <div className={styles.seedInspectorFrame}
+    <div className={styles.seedInspectorFrame} data-near-seed={nearSeed || undefined}
       onKeyDown={event => {
         if (event.nativeEvent.isComposing || event.key !== "Escape" || !polarityOpen) return;
         event.preventDefault();
@@ -213,19 +251,19 @@ export function SeedInspector({ graph, nodeId, instanceId = nodeId, instances = 
       <div className={styles.seedReadingToolbar}>
         {onReadNewResponse ? <button type="button" className={styles.seedNewResponse} onClick={onReadNewResponse}
           aria-label="阅读新回应">新回应已保存 · 阅读</button>
-          : <span>{polarityOpen ? `从「${seedLabel(graph, nodeId)}」继续` : combining ? "组合" : activeEncounter ? "暂不融合" : note ? "我的批注" : inquiry ? inquiryLabel(inquiry.intent) : origin ? "极性视角" : node.branchType || "想法"}</span>}
+          : <span>{polarityOpen ? (nearSeed ? seedLabel(graph, nodeId) : `从「${seedLabel(graph, nodeId)}」继续`) : combining ? "组合" : activeEncounter ? "暂不融合" : note ? "我的批注" : inquiry ? inquiryLabel(inquiry.intent) : origin ? "极性视角" : node.branchType || "想法"}</span>}
         {!polarityOpen && !combining && !activeEncounter && onInquiry && node.text?.trim() ? <button type="button"
-          className={styles.seedSentenceTrigger} disabled={busy} aria-expanded={choosingSentence}
-          onClick={() => { onReadingIntent?.(); setSelectionRequest(value => value + 1); }}>{choosingSentence ? "返回全文" : inquiryTarget?.intent === "note" ? "换一句批注" : inquiryTarget ? "换一句追问" : "选句追问或批注"}</button> : null}
+          className={styles.seedSentenceTrigger} aria-label={!choosingSentence && !inquiryTarget ? "选句追问或批注" : undefined} disabled={busy} aria-expanded={choosingSentence}
+          onClick={() => { onReadingIntent?.(); setSelectionRequest(value => value + 1); }}>{choosingSentence ? "返回全文" : inquiryTarget?.intent === "note" ? "换一句批注" : inquiryTarget ? "换一句追问" : "选句"}</button> : null}
         <button type="button" data-reading-return className={styles.seedReadingBack} aria-label={polarityOpen ? "返回种子阅读" : "返回种子，收起阅读"}
-          onClick={polarityOpen ? () => setPolarityOpen(false) : onClose}>{polarityOpen ? "返回阅读" : "返回种子"}</button>
+          onClick={polarityOpen ? () => setPolarityOpen(false) : onClose}>{polarityOpen ? "返回阅读" : "返回"}</button>
       </div>
       {readingSatellites?.length && !polarityOpen && !combining && !activeEncounter && !choosingSentence && !inquiryComposer ? (
         <div className={styles.readingSatellites} role="group" aria-label="相关种子">
           {readingSatellites.map(satellite => (
             <button key={satellite.id} type="button" data-reading-role="satellite" aria-label={`读「${satellite.label}」`}
               onClick={() => onPick(satellite.id)}>
-              <span className={styles.readingSatelliteDrop} aria-hidden="true">{satellite.branchType}</span>
+              <span className={styles.readingSatelliteDrop} data-branch={satellite.branchType} aria-hidden="true" />
               <span className={styles.readingSatelliteLabel}>{satellite.label}</span>
             </button>
           ))}
@@ -334,11 +372,6 @@ export function SeedInspector({ graph, nodeId, instanceId = nodeId, instances = 
               </button>)}
             </div>
           </details> : null}
-          {!selecting ? <div className={styles.seedActions}>
-            {onCreateInstance ? <button className={styles.secondaryButton} type="button" disabled={busy || !node.text?.trim()} onClick={onCreateInstance}>分身</button> : null}
-            <button className={styles.secondaryButton} type="button" disabled={busy} onClick={onWrite}>继续写</button>
-            {instanceId !== nodeId && onRemoveInstance ? <button className={styles.secondaryButton} type="button" disabled={busy} onClick={onRemoveInstance}>收起这个分身</button> : null}
-          </div> : null}
         </>
       )}
     </section>

@@ -80,8 +80,8 @@ export function seedColorPolarity(perspective: SeedPerspective | undefined): See
 /** Low-chroma anchors preserve the established sketch palette. */
 function seedPaletteColor(role: string, generation: number): [number, number, number] {
   const palettes: Record<string, [number, number, number]> = {
-    thesis: [.82, .065, 35], antithesis: [.81, .052, 235], synthesis: [.82, .052, 160],
-    user: [.85, .03, 300], growth: [.82, .045, 284], pending: [.86, .014, 305], neutral: [.83, .018, 284]
+    thesis: [.84, .067, 49], antithesis: [.815, .058, 239], synthesis: [.83, .052, 324],
+    user: [.86, .012, 280], growth: [.82, .045, 284], pending: [.86, .014, 305], neutral: [.83, .018, 284]
   };
   const [base, chroma, hue] = palettes[role] || palettes.neutral;
   const lightness = base + Math.min(5, Math.max(0, Number.isFinite(generation) ? generation : 0)) * .009;
