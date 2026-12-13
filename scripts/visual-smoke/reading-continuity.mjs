@@ -108,7 +108,14 @@ export async function runReadingContinuity(browser, { baseUrl, outputDir, setAct
           await overview.getByRole("textbox", { name: "搜索想法或极性" }).fill(text);
           await overview.getByRole("button").filter({ hasText: text }).click();
           await overview.getByRole("button", { name: "进入种子", exact: true }).click();
-        } else await root.locator("[data-seed-caption]").click();
+        } else {
+          const caption = root.locator("[data-seed-caption]");
+          // Compact stages intentionally omit a distant ancestor's caption.
+          if (spec.touch && await root.getAttribute("data-ordinary-tier") === "distant") {
+            assert(!await caption.isVisible());
+            await root.tap();
+          } else await caption.click();
+        }
         await page.waitForFunction(() => document.querySelector('#dialogue-reading-drawer[data-open="true"]')
           && getComputedStyle(document.querySelector("#dialogue-reading-drawer")).opacity === "1");
       };
@@ -190,7 +197,14 @@ export async function runReadingContinuity(browser, { baseUrl, outputDir, setAct
         const original = await state(page);
         await moreAction("新建工作区"); const existing = await note("workspace-b-created"); await close();
         await moreAction(original.workspaceTitle); await moreAction("重命名工作区");
-        await page.getByRole("textbox", { name: "工作区名称", exact: true }).fill("A 尚未提交的标题");
+        const rename = page.getByRole("textbox", { name: "工作区名称", exact: true });
+        await rename.fill("A 尚未提交的标题");
+        const inView = await rename.evaluate(input => {
+          const form = input.form.getBoundingClientRect();
+          const menu = document.querySelector('[data-testid="dialogue-more-button"]').getBoundingClientRect();
+          return form.left >= 0 && form.right <= innerWidth && menu.right <= innerWidth && menu.bottom <= form.top;
+        });
+        assert(inView, "The title editor fits below the navigation without pushing More off screen");
         await moreAction(existing.workspaceTitle);
         assert.equal((await note("rename-existing-switch", true)).rename, undefined);
         await moreAction("重命名工作区");
