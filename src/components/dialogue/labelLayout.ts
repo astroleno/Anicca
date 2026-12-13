@@ -67,7 +67,8 @@ export const MIN_STAGE_SEED_TARGET = 44;
 export function compactSourceCaptionWidth(caption: HTMLElement) {
   // The one-line title keeps its full scroll width when packed to a smaller box.
   const textWidth = caption.querySelector("strong")?.scrollWidth || 0;
-  return Math.min(84, Math.max(44, textWidth + SOURCE_CAPTION_PADDING));
+  const short = caption.hasAttribute("data-short-title");
+  return Math.min(short ? 124 : 84, Math.max(44, textWidth + SOURCE_CAPTION_PADDING + (short ? 2 : 0)));
 }
 
 function captionSurfaceDistance(label: SeedLabelBox, surface: SeedLabelSurface, radius = surface.radius) {
@@ -82,6 +83,12 @@ export function ordinaryCaptionWidth(caption: HTMLElement) {
   const width = (title?.scrollWidth || 0) + 12 + (instance ? instance.offsetWidth + 4 : 0);
   const focus = caption.closest('[data-ordinary-tier="focus"]');
   const stageWidth = focus?.closest<HTMLElement>('[data-testid="dialogue-stage-track"]')?.clientWidth;
+  if (caption.hasAttribute("data-short-title")) {
+    // scrollWidth is integral, while tracked Chinese type occupies fractional pixels.
+    // A small allowance keeps the last glyph from turning into a CSS ellipsis.
+    const limit = caption.dataset.shortTitle === "wide" ? 196 : 146;
+    return Math.min(limit, Math.max(MIN_STAGE_SEED_TARGET, width + 2));
+  }
   const limit = stageWidth ? Math.min(176, stageWidth * .55) : 112;
   return Math.min(limit, Math.max(MIN_STAGE_SEED_TARGET, width));
 }
@@ -163,10 +170,13 @@ function layoutOwnedSeedLabels(
         // well inside the actual source's side of the stage.
         const halfDistance = side ? (x - midpoint) * side : Infinity;
         const lostWidth = label.width - captionWidth;
+        // Preserve a line of clear space under each seed. Compress it only when
+        // a neighbour or viewport edge makes the natural centred anchor unusable.
+        const spacing = Math.abs(own - 11);
         const score = label.followSource && owner
-          ? own * 3 + Math.abs(x - owner.x) * 2 + movement * .4
+          ? spacing * 2 + Math.abs(x - owner.x) * 2 + movement
             + Math.max(0, 16 - halfDistance) * 10 + Math.max(0, own - titleHeight) * 80 + (lostWidth ? 200 + lostWidth * 4 : 0)
-          : label.followSeed ? own * 3 + movement * .4 + lostWidth * 2 + (wrong ? 80 : 0) : movement;
+          : label.followSeed ? spacing * 2 + movement + Math.abs(x - label.x) + lostWidth * 3 + (wrong ? 80 : 0) : movement;
         ranked.push({ box, score });
       }
     }

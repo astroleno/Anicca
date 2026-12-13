@@ -1330,7 +1330,7 @@ export function BubbleStage({
                 style={{ left: `${synthesisLabelPositionRef.current.x}%`, top: `${synthesisLabelPositionRef.current.y}%`,
                   "--pair-caption-offset": `${synthesisLabelOffsetRef.current}px` } as CSSProperties}>
                 {synthesisLabelNodes.map(node => <span key={node.id}>
-                  <small>{polarityLabel(node.polarity) || node.branchType || "想法"}</small><strong>{node.label}</strong>
+                  <small>{polarityLabel(node.polarity) || node.branchType || "想法"}</small><strong>{quiet ? seedTitle(node.label) : node.label}</strong>
                 </span>)}
               </div>
               <p
@@ -1392,6 +1392,7 @@ export function BubbleStage({
                     : node.originNodeIds);
               const orbitRole = readingOrbit?.places[node.id]?.role;
               const ordinaryTier = ordinaryStage ? node.ordinaryTier : undefined;
+              const wideTitle = (node.kind === "user" && node.sourceRole !== "source") || node.sourceRole === "result";
               const ordinaryAttention = ordinaryTier === "distant" && node.readingAttention !== undefined
                 ? node.readingAttention : ordinaryTier ? ORDINARY_ATTENTION[ordinaryTier] : undefined;
               const encounterSide = deferredSourceIds ? (deferredSourceIds[0] === node.id ? -1 : 1) : undefined;
@@ -1516,9 +1517,10 @@ export function BubbleStage({
                   <span className={styles.seedLabelLeader} data-seed-leader aria-hidden="true" hidden={!leader}
                     style={leader ? { width: leader.length, transform: `translate(${leader.x}px, ${leader.y}px) rotate(${leader.angle}deg)` } : undefined} />
                   <span className={styles.stageNodeInner} data-seed-caption
-                    data-polarity-caption={pole && !compactOrdinarySeed ? "true" : undefined}
+                    data-short-title={quiet ? (wideTitle ? "wide" : "regular") : undefined}
+                    data-polarity-caption={!quiet && pole && !compactOrdinarySeed ? "true" : undefined}
                     data-source-caption={node.sourceRole === "source" && node.instanceNumber ? "true" : undefined}>
-                    <strong>{quiet ? seedTitle(label) : label}</strong>
+                    <strong>{quiet ? seedTitle(label, wideTitle ? 9 : 7) : label}</strong>
                     {!quiet && !compactSynthesis && !compactOrdinarySeed && (node.sourceRole === "source" ? <small>来源{pole || node.branchType ? ` · ${pole || node.branchType}` : ""}</small>
                       : pole || node.branchType ? <small>{pole || node.branchType}</small> : null)}
                     {node.instanceNumber ? <em className={styles.seedInstanceMark}>分身 {node.instanceNumber}</em> : null}

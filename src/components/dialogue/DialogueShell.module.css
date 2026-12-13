@@ -4467,6 +4467,57 @@
   .appNavigation { left: calc(12px + var(--safe-left)); right: calc(12px + var(--safe-right)); gap: 4px; }
 }
 
+/* A shared type scale for the selected seed and its neighbouring ideas. */
+.shell[data-stage-text="quiet"]:not([data-reading]) {
+  --seed-title: 15px;
+  --seed-focus-title: 17px;
+  --seed-glyph: 14px;
+}
+@media (min-width: 641px) {
+  .shell[data-stage-text="quiet"]:not([data-reading]) {
+    --seed-title: 17px;
+    --seed-focus-title: 19px;
+    --seed-glyph: 16px;
+  }
+}
+.shell .stageTrack .stageNode .stageNodeInner[data-short-title] strong,
+.shell[data-stage-text="quiet"] .synthesisPairLabel strong {
+  font: 500 var(--seed-title)/1.5 var(--anicca-font-literary);
+  letter-spacing: .065em;
+  text-indent: .065em;
+  text-decoration: none;
+  -webkit-font-smoothing: antialiased;
+}
+.shell .stageTrack .stageNode:is([data-ordinary-tier="focus"], [data-synthesis-tier="focus"]) .stageNodeInner[data-short-title] strong {
+  font-size: var(--seed-focus-title);
+}
+.shell[data-stage-text="quiet"]:not([data-reading]) .stageNode .synthesisRole {
+  font: 500 var(--seed-glyph)/1.3 var(--anicca-font-literary);
+  letter-spacing: .04em;
+  text-indent: .04em;
+}
+.shell[data-stage-text="quiet"] .synthesisPairLabel {
+  width: max-content;
+  max-width: min(184px, 62vw);
+  gap: 5px;
+}
+.shell[data-stage-text="quiet"] .synthesisPairLabel small { opacity: .7; }
+.shell .stageTrack[data-compact-ordinary] .stageNode[data-ordinary-tier] .stageNodeInner[data-short-title] {
+  height: 26px;
+  max-width: 196px;
+}
+.shell .stageTrack[data-compact-synthesis] .stageNode[data-synthesis-tier="source"] .stageNodeInner[data-short-title] {
+  max-width: 124px;
+}
+.shell .stageTrack .stageNode[data-metaball-surface] .stageNodeInner[data-short-title="wide"] {
+  max-width: 204px;
+}
+@media (max-width: 360px) {
+  .shell[data-stage-text="quiet"]:not([data-reading]) {
+    --seed-title: 14px;
+    --seed-focus-title: 16px;
+  }
+}
 .quietMarker { display: none; }
 .shell[data-stage-text="quiet"]:not([data-reading]) .quietMarker {
   display: block;

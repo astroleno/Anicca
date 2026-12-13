@@ -62,3 +62,20 @@ it("lets a synthesis grow just below the pair it came from", () => {
     expect(placed.thesis).toEqual(saved.thesis);
   }
 });
+
+it("balances a new pair around its source without moving saved or spatial positions", () => {
+  const nodes = [seed("root", 50, 30), seed("yes", 25, 70, ["root"]), seed("no", 75, 70, ["root"])];
+  const scene = arrangeSeedScene(nodes);
+  for (const compact of [true, false]) {
+    const { root, yes, no } = placeSeeds(scene, {}, compact);
+    expect(root.x).toBe(50);
+    expect(yes.y).toBe(no.y);
+    expect(yes.y - root.y).toBeGreaterThan(35);
+    expect(yes.x + no.x).toBe(100);
+    const custom = { ...yes, x: 19, y: 57 };
+    expect(placeSeeds(scene, { yes: custom }, compact).yes).toEqual(custom);
+  }
+  const placed = arrangeSeedScene([nodes[0], { ...nodes[1], spatialCoordinates: { x: -.8, y: .8 } }, nodes[2]]);
+  expect(placed[1].seedY).toBe(30);
+  expect(placed[1].compactSeedY).toBe(30);
+});

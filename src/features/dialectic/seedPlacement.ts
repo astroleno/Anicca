@@ -1,12 +1,12 @@
 import type { StagePoint } from "@/types/anicca";
 import type { DialogueStageNode } from "./sceneProjection";
 
-// Offset clusters leave a reading lane between seeds without arranging them as a menu.
+// The opening pair shares a baseline. Larger clusters stagger to leave reading lanes.
 // These are starting points only: saved positions always win, including after resize.
 function initialPosition(index: number, count: number, compact: boolean): StagePoint {
   const points = count <= 3
     ? count === 1 ? [[50, 42]] : count === 2 ? [[32, 43], [69, 55]]
-      : compact ? [[48, 27], [28, 57], [72, 65]] : [[48, 28], [34, 57], [66, 65]]
+      : compact ? [[50, 31], [27, 71], [73, 71]] : [[50, 31], [35, 69], [65, 69]]
     : compact
       ? count <= 6 ? [[28, 17], [72, 25], [26, 45], [73, 52], [30, 73], [72, 81]]
         : [[28, 14], [72, 19], [26, 36], [73, 41], [29, 58], [71, 63], [27, 79], [73, 84]]

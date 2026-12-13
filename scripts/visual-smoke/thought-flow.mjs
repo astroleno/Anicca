@@ -307,8 +307,11 @@ export async function runThoughtFlow(browser, { baseUrl, outputDir, setActivePag
       const stageText = page.getByRole("button", { name: "舞台文字", exact: true });
       await stageText.waitFor();
       assert.equal(await stageText.getAttribute("aria-pressed"), "false");
-      const titles = await page.locator("[data-seed-caption]:visible strong").allTextContents();
-      assert(titles.length > 0 && titles.every(title => title.length > 0 && title.length <= 7), "Quiet seeds have short titles");
+      const titles = await page.locator("[data-seed-caption]:visible strong").evaluateAll(elements => elements.map(title => ({
+        length: Array.from(new Intl.Segmenter("zh").segment(title.textContent)).length,
+        wide: Boolean(title.closest('[data-short-title="wide"]'))
+      })));
+      assert(titles.length > 0 && titles.every(title => title.length > 0 && title.length <= (title.wide ? 9 : 7)), "Quiet seeds have short titles");
       assert.equal(await page.getByTestId("dialogue-stage-primary-actions").count(), 0);
       await activate(stageText);
       assert.equal(await stageText.getAttribute("aria-pressed"), "true");

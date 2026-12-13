@@ -181,3 +181,16 @@ it("keeps viable ordinary title anchors when two saved seed positions coincide",
   expect(Math.abs(offsets.c.x)).toBeLessThan(10);
   expect(Math.abs(offsets.c.y)).toBeLessThan(15);
 });
+
+it("keeps clear centred baselines instead of pressing labels against an unobstructed pair", () => {
+  const surfaces = [{ id: "yes", x: 86, y: 180, radius: 33 }, { id: "no", x: 234, y: 180, radius: 33 }];
+  const labels = surfaces.map(({ id, x, y, radius }) => ({
+    id, x, y: y + radius + 23, width: 126, height: 26, titleHeight: 22, titleWidth: 112, followSeed: true
+  }));
+  const offsets = layoutSeedLabels(labels, 320, 360, surfaces);
+  for (const offset of Object.values(offsets)) {
+    expect(offset.x).toBe(0);
+    expect(Math.abs(offset.y)).toBeLessThanOrEqual(2);
+    expect(offset.width).toBe(126);
+  }
+});
