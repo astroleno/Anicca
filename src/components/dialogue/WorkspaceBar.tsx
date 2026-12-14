@@ -103,12 +103,9 @@ export function WorkspaceBar({
       return;
     }
 
-    const frame = window.requestAnimationFrame(() => {
-      renameInputRef.current?.focus();
-      renameInputRef.current?.select();
-    });
-
-    return () => window.cancelAnimationFrame(frame);
+    // Selecting a frame later can select the first character already typed.
+    renameInputRef.current?.focus();
+    renameInputRef.current?.select();
   }, [renaming]);
 
   const closeOverflowActions = () => {

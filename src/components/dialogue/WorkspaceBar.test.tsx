@@ -140,7 +140,10 @@ describe("WorkspaceBar", () => {
     await user.click(screen.getByRole("button", { name: "更多" }));
     expect(screen.queryByRole("menu")).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "重命名工作区" }));
-    await user.clear(screen.getByLabelText("工作区名称"));
+    const field = screen.getByRole("textbox", { name: "工作区名称" }) as HTMLInputElement;
+    expect(field).toHaveFocus();
+    expect([field.selectionStart, field.selectionEnd]).toEqual([0, field.value.length]);
+    await user.clear(field);
     await user.type(screen.getByLabelText("工作区名称"), "Renamed Workspace");
     await user.click(screen.getByRole("button", { name: "保存工作区名称" }));
 

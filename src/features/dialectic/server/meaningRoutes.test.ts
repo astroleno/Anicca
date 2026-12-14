@@ -99,6 +99,31 @@ it("repairs additions to an experience using user text, not a fictional scene fr
   expect(generate).toHaveBeenCalledTimes(5);
 });
 
+it.each(["text", "summary"] as const)("repairs invented personal history in an approved reflection %s", async field => {
+  const invented = "你一直以为认路只靠记住路名。";
+  const draft = { ...reflection, [field]: field === "text" ? reflection.text + invented : invented };
+  generate.mockResolvedValueOnce(respond({ synthesis: reflection, reflectionAnchor: "熟悉的地方" }))
+    .mockResolvedValueOnce(respond({ synthesis: draft }))
+    .mockResolvedValueOnce(respond({ synthesis: meaningCheck }))
+    .mockResolvedValueOnce(respond({ synthesis: reflection }))
+    .mockResolvedValueOnce(respond({ synthesis: meaningCheck }));
+  const result = await synthesisPost(request({ contextMessages: [...material, { role: "assistant", content: invented }] }));
+  expect((await result.json()).synthesis[field]).toBe(reflection[field]);
+  expect(generate.mock.calls[3][0].input).toContain("尚未核对到原文依据");
+  expect(generate).toHaveBeenCalledTimes(5);
+});
+
+it.each(["如果你一直以为认路只靠记住路名。", "你一直以为认路只靠记住路名。"])("preserves a conditional or user-reported memory: %s", async sentence => {
+  const contextMessages = sentence.startsWith("如果") ? material : [...material, { role: "user", content: "我一直以为认路只靠记住路名。" }];
+  const draft = { ...reflection, text: reflection.text + sentence };
+  generate.mockResolvedValueOnce(respond({ synthesis: reflection, reflectionAnchor: "熟悉的地方" }))
+    .mockResolvedValueOnce(respond({ synthesis: draft }))
+    .mockResolvedValueOnce(respond({ synthesis: meaningCheck }));
+  const result = await synthesisPost(request({ contextMessages }));
+  expect((await result.json()).synthesis.text).toBe(draft.text);
+  expect(generate).toHaveBeenCalledTimes(3);
+});
+
 it("does not deliver a repeated factual rejection even if the prose check passed without a self-report lens", async () => {
   const invalid = { ...meaningCheck, hypothesesSafe: false, issues: ["添加了原文没有写的反应。"] };
   generate.mockResolvedValueOnce(respond({ synthesis: reflection, reflectionAnchor: "熟悉的地方" }))

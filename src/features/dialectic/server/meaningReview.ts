@@ -357,7 +357,10 @@ async function review<T extends Record<string, Draft>>(input: ReviewInput<T>) {
       contentIssues.push(...reflectionIssues(`${draft.text}。${draft.summary}`, userMaterial));
     }
     if (item?.hypothesesSafe !== true || !failures || failures.length) issues.push(`${key}: ${failures?.join("；") || "假设语气未核对通过"}`);
-    issues.push(...unsupportedPersonalClaims(`${draft.text}。${draft.summary}`, userMaterial, item?.personalEvidence).map(quote => `${key}: 下句尚未核对到原文依据：${quote}。若用户已明确提供，保留事实并归因转述或引用用户原文；否则仅将该处改成条件假设。不要把已提供的反馈降成假设，也不要补写其他经历。`));
+    // The prose reviewer can approve a plausible but invented memory.
+    // Check anchored readings even when no self-report axis was selected.
+    const claimIssues = synthesisReview && input.reflectionAnchor ? contentIssues : issues;
+    claimIssues.push(...unsupportedPersonalClaims(`${draft.text}。${draft.summary}`, userMaterial, item?.personalEvidence).map(quote => `${key}: 下句尚未核对到原文依据：${quote}。若用户已明确提供，保留事实并归因转述或引用用户原文；否则仅将该处改成条件假设。不要把已提供的反馈降成假设，也不要补写其他经历。`));
     const change = record(item?.change);
     // The same audit must establish newness as well as quote grounding. A
     // verified revisit of either parent must not retain a conflicting change.
