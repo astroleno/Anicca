@@ -5,6 +5,7 @@ export type SeedLabelBox = {
   width: number;
   height: number;
   followSource?: boolean;
+  wrapSourceTitle?: boolean;
   followSeed?: boolean;
   ordinaryTier?: "focus" | "direct" | "distant";
   titleWidth?: number;
@@ -68,7 +69,7 @@ const SOURCE_CAPTION_PADDING = 4;
 export const MIN_STAGE_SEED_TARGET = 44;
 
 export function compactSourceCaptionWidth(caption: HTMLElement) {
-  // The one-line title keeps its full scroll width when packed to a smaller box.
+  // Measure the intrinsic text box, including a two-line source title.
   const textWidth = caption.querySelector("strong")?.scrollWidth || 0;
   const short = caption.hasAttribute("data-short-title");
   const marker = caption.querySelector("small");
@@ -104,6 +105,7 @@ export function seedTitleGeometry(caption: HTMLElement, ordinary = false) {
   const titleWidth = Math.min(title.scrollWidth, title.offsetWidth + width - caption.offsetWidth);
   return {
     titleWidth,
+    wrapSourceTitle: caption.hasAttribute("data-wrap-source-title"),
     titleHeight: title.offsetHeight,
     titleOffsetX: title.offsetLeft + (title.offsetWidth - caption.offsetWidth) / 2,
     titleOffsetY: title.offsetTop + (title.offsetHeight - caption.offsetHeight) / 2
@@ -128,7 +130,9 @@ function layoutOwnedSeedLabels(
     const midpoint = owner && peer ? (owner.x + peer.x) / 2 : 0;
     const side = owner && peer ? Math.sign(owner.x - peer.x) : 0;
     const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
-    const widths = label.ordinaryTier !== "focus" && (label.followSource || label.followSeed)
+    // A wrapped title has already traded width for height. Compressing it
+    // again would invalidate the measured box and can leave one glyph per row.
+    const widths = label.ordinaryTier !== "focus" && !label.wrapSourceTitle && (label.followSource || label.followSeed)
       ? new Set([label.width, Math.max(44, label.width - 12), Math.max(44, label.width - 24), 44])
       : [label.width];
     const ranked: { box: SeedLabelBox; score: number }[] = [];

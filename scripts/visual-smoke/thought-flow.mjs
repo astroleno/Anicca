@@ -29,8 +29,9 @@ export function thoughtFlowResponseFor(endpoint, body, sequence) {
     };
   }
   if (endpoint === "/api/branches") return { ...result,
-    thesis: pack(`延续${sequence}`, "沿着可以重新协商的条件推进，让每次尝试留下讨论用途与维护方式的机会。", "把可修改的约定带入每次尝试的过程。", "正"),
-    antithesis: pack(`检视${sequence}`, "还需要质疑谁有机会重新协商。如果只有活动组织者能决定，未参与的人可能只能承担结果。", "指出重新协商仍依赖参与机会如何分配。", "反") };
+    // Exercise full source captions alongside their markers, including the eight-character limit.
+    thesis: pack(sequence === 3 ? "保留协商空间" : `延续${sequence}`, "沿着可以重新协商的条件推进，让每次尝试留下讨论用途与维护方式的机会。", "把可修改的约定带入每次尝试的过程。", "正"),
+    antithesis: pack(sequence === 3 ? "检视共同参与机会" : `检视${sequence}`, "还需要质疑谁有机会重新协商。如果只有活动组织者能决定，未参与的人可能只能承担结果。", "指出重新协商仍依赖参与机会如何分配。", "反") };
   return { ...result, synthesis: pack("共同改写约定",
     "把花园的开放性理解为共同改写约定的能力。活动参与者与受到影响的人都可以说出需要保留或调整的部分，用途的变化与维护责任因此一起被讨论，也保留不同意和暂缓的空间。",
     "把开放性转向共同改写约定，让用途与维护责任一起被讨论。", "合") };
@@ -218,7 +219,7 @@ export async function runThoughtFlow(browser, { baseUrl, outputDir, setActivePag
             ?.closest("[data-metaball-surface]") === seed;
           return { id, role: seed.dataset.sourceRole, relation: seed.dataset.metaballRelation, text: title.textContent,
             marker: (marker || caption.querySelector("small")).textContent,
-            compact, attached,
+            compact, attached, titleLines: Math.round(title.offsetHeight / parseFloat(getComputedStyle(title).lineHeight)),
             label, bounds, opacity, visible: style.visibility === "visible" && opacity > 0,
             clipped: title.scrollWidth > title.clientWidth || glyphs.getBoundingClientRect().width > title.getBoundingClientRect().width + .1,
             captionHit: hits(rect(title)), seedHit: hits(bounds) };
@@ -278,7 +279,10 @@ export async function runThoughtFlow(browser, { baseUrl, outputDir, setActivePag
         const { branchType, meta } = graph.nodes[seed.id];
         assert.equal(seed.text, meta.label);
         assert.equal(seed.marker, index === 0 || seed.compact ? branchType : `来源 · ${branchType}`);
-        if (seed.compact) assert(seed.attached);
+        if (seed.compact) {
+          assert(seed.attached);
+          assert(seed.titleLines <= 2, `A compact title fits within two lines: ${JSON.stringify(seed)}`);
+        }
         assert(seed.visible && !seed.clipped && seed.captionHit && seed.seedHit && fits(seed.label) && fits(seed.bounds),
           `Synthesis and both sources have readable captions and unobstructed targets at ${spec.width}: ${JSON.stringify(sourceLayout)}`);
         if (spec.width < 500 && !fallback) assert(seed.opacity >= .8, `The ${seed.role} caption should stay legible on a narrow stage`);

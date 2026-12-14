@@ -4003,11 +4003,28 @@
 }
 .stageTrack[data-compact-synthesis] .stageNode[data-synthesis-tier="distant"] [data-seed-caption],
 .stageTrack[data-compact-synthesis] .seedLabelLeader { display: none; }
+/* A full source marker, gap and padding leave too little of the default
+   156px for up to eight Chinese characters. Let the label packer measure both. */
+.stageTrack:not([data-compact-synthesis]) .stageNode[data-synthesis-tier="source"] .stageNodeInner {
+  max-width: 208px;
+}
 .stageTrack[data-compact-synthesis] .stageNode[data-synthesis-tier="focus"] .stageNodeInner { max-width: min(184px, 58vw); }
 .stageTrack[data-compact-synthesis] .stageNode[data-synthesis-tier="source"] .stageNodeInner {
   width: var(--source-caption-width, max-content);
   max-width: 108px;
   padding-inline: 2px;
+}
+/* Keep the source title beside its marker even when the neighbouring
+   seed leaves only a narrow slot. The packer reads the resulting height. */
+.stageNodeInner[data-wrap-source-title] {
+  height: auto;
+  min-height: 28px;
+}
+.stageNodeInner[data-wrap-source-title] strong {
+  flex-shrink: 0;
+  max-width: 4.125em;
+  white-space: normal;
+  text-wrap: balance;
 }
 .stageTrack[data-compact-synthesis] .stageNode[data-synthesis-tier="source"] .stageNodeInner strong {
   font-size: 13px;

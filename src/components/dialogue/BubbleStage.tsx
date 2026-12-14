@@ -524,6 +524,7 @@ export function BubbleStage({
       current.insets.top === insets.top && current.insets.bottom === insets.bottom &&
       Object.keys(current.labels).length === Object.keys(labels).length &&
       Object.entries(labels).every(([id, size]) => current.labels[id]?.width === size.width && current.labels[id]?.height === size.height
+        && current.labels[id]?.wrapSourceTitle === size.wrapSourceTitle
         && current.labels[id]?.titleWidth === size.titleWidth && current.labels[id]?.titleOffsetX === size.titleOffsetX
         && current.labels[id]?.titleHeight === size.titleHeight && current.labels[id]?.titleOffsetY === size.titleOffsetY
         && current.labels[id]?.anchorOffsetY === size.anchorOffsetY && current.labels[id]?.surfaceRadius === size.surfaceRadius)
@@ -1509,6 +1510,7 @@ export function BubbleStage({
                   <span className={styles.stageNodeInner} data-seed-caption
                     data-short-title={quiet ? (wideTitle ? "wide" : "regular") : undefined}
                     data-polarity-caption={!quiet && pole && !compactOrdinarySeed ? "true" : undefined}
+                    data-wrap-source-title={!quiet && compactSynthesis && node.sourceRole === "source" && Array.from(label).length <= 8 ? "true" : undefined}
                     data-source-caption={node.sourceRole === "source" && node.instanceNumber ? "true" : undefined}>
                     {!quiet && isCommonParent && !compactSynthesis ? <small data-common-parent-marker>起点</small> : null}
                     {!quiet && compactSynthesis && synthesisSize.tier !== "distant" ? <small data-synthesis-marker>{marker}</small> : null}
