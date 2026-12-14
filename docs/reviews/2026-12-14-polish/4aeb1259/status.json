@@ -1,0 +1,373 @@
+[
+  {
+    "id": "ph12-01",
+    "code": "502",
+    "ms": 10057,
+    "delivered": false,
+    "error": "invalid_model_output",
+    "outcome": "reviewer_protocol_error",
+    "providerCalls": 4,
+    "checks": [
+      {
+        "stage": "draft",
+        "repair": false,
+        "valid": true
+      },
+      {
+        "stage": "critic",
+        "repair": false,
+        "valid": true
+      },
+      {
+        "stage": "audit",
+        "repair": false,
+        "valid": false,
+        "reason": "reviewer_protocol_error",
+        "reviewIssues": [
+          {
+            "code": "invalid_json"
+          }
+        ]
+      },
+      {
+        "stage": "audit",
+        "repair": true,
+        "valid": false,
+        "reason": "reviewer_protocol_error",
+        "reviewIssues": [
+          {
+            "code": "invalid_json"
+          }
+        ]
+      }
+    ],
+    "policyCards": {
+      "candidateIds": [],
+      "applicableIds": []
+    }
+  },
+  {
+    "id": "ph12-02",
+    "code": "502",
+    "ms": 12828,
+    "delivered": false,
+    "error": "invalid_model_output",
+    "outcome": "reviewer_protocol_error",
+    "providerCalls": 6,
+    "checks": [
+      {
+        "stage": "draft",
+        "repair": false,
+        "valid": true
+      },
+      {
+        "stage": "critic",
+        "repair": false,
+        "valid": true
+      },
+      {
+        "stage": "audit",
+        "repair": false,
+        "valid": false
+      },
+      {
+        "stage": "critic",
+        "repair": true,
+        "valid": true
+      },
+      {
+        "stage": "audit",
+        "repair": false,
+        "valid": false,
+        "reason": "reviewer_protocol_error",
+        "reviewIssues": [
+          {
+            "code": "invalid_json"
+          }
+        ]
+      },
+      {
+        "stage": "audit",
+        "repair": true,
+        "valid": false,
+        "reason": "reviewer_protocol_error",
+        "reviewIssues": [
+          {
+            "code": "invalid_json"
+          }
+        ]
+      }
+    ],
+    "policyCards": {
+      "candidateIds": [],
+      "applicableIds": []
+    }
+  },
+  {
+    "id": "ph12-03",
+    "code": "200",
+    "ms": 6603,
+    "delivered": true,
+    "error": null,
+    "outcome": "success",
+    "providerCalls": 3,
+    "checks": [
+      {
+        "stage": "draft",
+        "repair": false,
+        "valid": true
+      },
+      {
+        "stage": "critic",
+        "repair": false,
+        "valid": true
+      },
+      {
+        "stage": "audit",
+        "repair": false,
+        "valid": true
+      }
+    ],
+    "policyCards": {
+      "candidateIds": [],
+      "applicableIds": []
+    }
+  },
+  {
+    "id": "ph12-04",
+    "code": "200",
+    "ms": 7958,
+    "delivered": true,
+    "error": null,
+    "outcome": "success",
+    "providerCalls": 5,
+    "checks": [
+      {
+        "stage": "draft",
+        "repair": false,
+        "valid": true
+      },
+      {
+        "stage": "critic",
+        "repair": false,
+        "valid": true
+      },
+      {
+        "stage": "audit",
+        "repair": false,
+        "valid": false
+      },
+      {
+        "stage": "critic",
+        "repair": true,
+        "valid": true
+      },
+      {
+        "stage": "audit",
+        "repair": false,
+        "valid": true
+      }
+    ],
+    "policyCards": {
+      "candidateIds": [],
+      "applicableIds": []
+    }
+  },
+  {
+    "id": "ph12-05",
+    "code": "200",
+    "ms": 9308,
+    "delivered": true,
+    "error": null,
+    "outcome": "success",
+    "providerCalls": 5,
+    "checks": [
+      {
+        "stage": "draft",
+        "repair": false,
+        "valid": true
+      },
+      {
+        "stage": "critic",
+        "repair": false,
+        "valid": true
+      },
+      {
+        "stage": "audit",
+        "repair": false,
+        "valid": false
+      },
+      {
+        "stage": "critic",
+        "repair": true,
+        "valid": true
+      },
+      {
+        "stage": "audit",
+        "repair": false,
+        "valid": true
+      }
+    ],
+    "policyCards": {
+      "candidateIds": [],
+      "applicableIds": []
+    }
+  },
+  {
+    "id": "ph12-06",
+    "code": "200",
+    "ms": 8960,
+    "delivered": true,
+    "error": null,
+    "outcome": "success",
+    "providerCalls": 6,
+    "checks": [
+      {
+        "stage": "draft",
+        "repair": false,
+        "valid": true
+      },
+      {
+        "stage": "critic",
+        "repair": false,
+        "valid": true
+      },
+      {
+        "stage": "audit",
+        "repair": false,
+        "valid": false,
+        "reason": "reviewer_protocol_error",
+        "reviewIssues": [
+          {
+            "code": "invalid_json"
+          }
+        ]
+      },
+      {
+        "stage": "audit",
+        "repair": true,
+        "valid": false
+      },
+      {
+        "stage": "critic",
+        "repair": true,
+        "valid": true
+      },
+      {
+        "stage": "audit",
+        "repair": false,
+        "valid": true
+      }
+    ],
+    "policyCards": {
+      "candidateIds": [],
+      "applicableIds": []
+    }
+  },
+  {
+    "id": "holdout-06",
+    "code": "200",
+    "ms": 5868,
+    "delivered": true,
+    "error": null,
+    "outcome": "success",
+    "providerCalls": 3,
+    "checks": [
+      {
+        "stage": "draft",
+        "repair": false,
+        "valid": true
+      },
+      {
+        "stage": "critic",
+        "repair": false,
+        "valid": true
+      },
+      {
+        "stage": "audit",
+        "repair": false,
+        "valid": true
+      }
+    ],
+    "policyCards": {
+      "candidateIds": [],
+      "applicableIds": []
+    }
+  },
+  {
+    "id": "holdout-04",
+    "code": "200",
+    "ms": 5558,
+    "delivered": true,
+    "error": null,
+    "outcome": "success",
+    "providerCalls": 3,
+    "checks": [
+      {
+        "stage": "draft",
+        "repair": false,
+        "valid": true
+      },
+      {
+        "stage": "critic",
+        "repair": false,
+        "valid": true
+      },
+      {
+        "stage": "audit",
+        "repair": false,
+        "valid": true
+      }
+    ],
+    "policyCards": {
+      "candidateIds": [],
+      "applicableIds": []
+    }
+  },
+  {
+    "id": "r9-confirm-01",
+    "code": "200",
+    "ms": 7263,
+    "delivered": true,
+    "error": null,
+    "outcome": "success",
+    "providerCalls": 5,
+    "checks": [
+      {
+        "stage": "draft",
+        "repair": false,
+        "valid": false,
+        "contractIssues": [
+          "synthesis_keys"
+        ]
+      },
+      {
+        "stage": "draft",
+        "repair": true,
+        "valid": true
+      },
+      {
+        "stage": "critic",
+        "repair": false,
+        "valid": false,
+        "contractIssues": [
+          "synthesis_text_underlength"
+        ]
+      },
+      {
+        "stage": "critic",
+        "repair": true,
+        "valid": true
+      },
+      {
+        "stage": "audit",
+        "repair": false,
+        "valid": true
+      }
+    ],
+    "policyCards": {
+      "candidateIds": [],
+      "applicableIds": []
+    }
+  }
+]
