@@ -336,10 +336,24 @@ describe("formatting a revised reading", () => {
     expect(generate).toHaveBeenCalledTimes(4);
   });
 
-  it("never takes a second format repair if the first critic output required one", async () => {
-    for (const response of [draft, incomplete, original, reject, incomplete]) generate.mockResolvedValueOnce(response);
+  it.each([true, false])("can use the draft's spare repair after two different critic outputs omit keys (anchored: %s)", async anchored => {
+    const reading = anchored ? reflection : synthesis;
+    const missing = respond({ synthesis: { ...reading, stance: undefined } });
+    const good = respond({ synthesis: reading });
+    for (const response of [anchored ? draft : good, missing, good, reject, missing, good, respond({ synthesis: meaningCheck })]) {
+      generate.mockResolvedValueOnce(response);
+    }
+    const response = await post();
+    expect(response.status).toBe(200);
+    expect((await response.json()).synthesis.text).toBe(reading.text);
+    expect(generate).toHaveBeenCalledTimes(7);
+    expect(generate.mock.calls[6][0].input).toContain(reading.text);
+  });
+
+  it("stops when the draft and critic have both used their format repairs", async () => {
+    for (const response of [incomplete, draft, incomplete, original, reject, incomplete]) generate.mockResolvedValueOnce(response);
     expect((await post()).status).toBe(502);
-    expect(generate).toHaveBeenCalledTimes(5);
+    expect(generate).toHaveBeenCalledTimes(6);
   });
 
   it("does not ship text that fails the second review or grant a second rewrite", async () => {
