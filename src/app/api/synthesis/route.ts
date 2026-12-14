@@ -323,7 +323,7 @@ export async function POST(req: NextRequest) {
             input: [prompt, thinkingSpacePrompt(perspective, "synthesis", context.meaning),
               context.meaning ? reflectiveReading("synthesis", perspective, context.views, context.rereading) : "",
               `必须修复以下审校问题：${issues.join("；")}`,
-              context.reflectionAnchor ? "以用户原话为准。删掉越界的推测，勿把它们改写为假设再逐一讨论。若审校意见与原话冲突，按原话写。保留有根据的发现，短到两三句也可以。" : ""
+              context.reflectionAnchor ? "回到用户原话逐项改正，前一版和审校意见都不能补充事实。删掉越界的推测，不改写成假设。若删去后只剩复述，从两段中各找一处有据的观察，写清放在一起怎样改变了对原句的理解。检查摘要和标题里是否还留着旧判断。" : ""
             ].filter(Boolean).join("\n\n") }, true, 12000, "prose");
           const repaired = analyzeSynthesisOutput(perspectiveEnvelope(repairedOutput.text, perspective).content,
             [rootInput, connectionInput, userHistory], { requireContract: true, meaning: context.meaning, reflectionAnchor: context.reflectionAnchor });

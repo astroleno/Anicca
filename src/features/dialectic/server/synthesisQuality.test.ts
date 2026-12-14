@@ -1,4 +1,4 @@
-import { analyzeSynthesisOutput, findUnsupportedSynthesisQuantities, buildSynthesisContractRepairPrompt, buildSynthesisCriticPrompt, buildSynthesisDraftPrompt, buildSynthesisExpansionPrompt, buildSynthesisFinalPrompt, parseSynthesisAudit } from "./synthesisQuality";
+import { analyzeSynthesisOutput, findUnsupportedSynthesisQuantities, buildSynthesisContractRepairPrompt, buildSynthesisCriticPrompt, buildSynthesisDraftPrompt, buildSynthesisExpansionPrompt, buildSynthesisFinalPrompt, buildSynthesisAuditPrompt, parseSynthesisAudit } from "./synthesisQuality";
 import { OPEN_REFLECTION_PROSE_RULE } from "./meaningReview";
 import { retrieveDialecticPolicyCards } from "./policyCards";
 
@@ -192,4 +192,40 @@ it("compacts only adjacent repeated paragraphs in synthesis prompts, retaining t
     expect(prompt.lastIndexOf(clause)).toBeGreaterThan(prompt.indexOf(correction));
   }
   expect(context.userHistory).toBe(userHistory);
+});
+
+it("separates a source's unsupported staging from the author's observation before rewriting", () => {
+  const thesis = { text: "朋友伸手拿走了照片。照片让相聚有了凭据。", stance: "正" as const, label: "照片", summary: "凭据" };
+  const antithesis = { text: "相聚时的迟疑也许比照片更难忘。", stance: "反" as const, label: "迟疑", summary: "迟疑" };
+  const context = { sourceMode: "seeds" as const, rootInput: thesis.text, thesis, antithesis, meaning: true,
+    userHistory: "我把照片递给朋友时忽然有些迟疑。", reflectionAnchor: "有些迟疑", contextMessages: "", cards: [] };
+  const draft = { ...thesis, stance: "合" as const };
+  const prompt = buildSynthesisCriticPrompt(context, draft);
+  expect(prompt).toContain("“朋友伸手”给人物增加了原话未说明的动作");
+  expect(prompt).toContain(JSON.stringify([thesis.text, antithesis.text]));
+  expect(prompt).toContain(context.userHistory);
+  expect(buildSynthesisCriticPrompt({ ...context, userHistory: context.userHistory + "朋友伸手拿走了照片。" }, draft))
+    .not.toContain("增加了原话未说明的动作");
+});
+
+it("preserves the full record for grounding while compacting a repeated root or connection for the writer", () => {
+  const line = "潮水退后远处的灯火一直没灭。";
+  const later = "后来才知道是反光。";
+  const input = [...Array(12).fill(line), later].join("\r\n\r\n");
+  const source = { text: "灯光与反光", stance: "正" as const, label: "灯光", summary: "反光" };
+  const base = { thesis: source, antithesis: { ...source, stance: "反" as const }, meaning: true,
+    contextMessages: "", cards: [] };
+  for (const ctx of [{ ...base, rootInput: input }, { ...base, sourceMode: "seeds" as const, rootInput: "灯光", connectionInput: input }]) {
+    const anchored = { ...ctx, reflectionAnchor: "后来才知道" };
+    for (const prompt of [buildSynthesisDraftPrompt(ctx), buildSynthesisCriticPrompt(anchored, { ...source, stance: "合" }),
+      buildSynthesisContractRepairPrompt(anchored, "{}", ["label"])]) {
+      expect(prompt.split(line)).toHaveLength(2);
+      expect(prompt).toContain("连续出现 12 次");
+      expect(prompt.indexOf(later)).toBeGreaterThan(prompt.indexOf(line));
+    }
+    const audit = buildSynthesisAuditPrompt(ctx, { ...source, stance: "合" });
+    expect(audit).toContain(input);
+    expect(audit).not.toContain("连续出现 12 次");
+    expect("connectionInput" in ctx ? ctx.connectionInput : ctx.rootInput).toBe(input);
+  }
 });
