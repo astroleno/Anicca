@@ -1,3 +1,5 @@
+> 历史方案，保留当时的任务状态。当前交付范围与验收结果见[项目记录](reviews/2026-12-14-verification.md)。
+
 # Metaball 交互与语义落地 TODO 计划
 
 > 依据 `docs/Metaball_Interaction_Spec.md` 与近期讨论整理的实施清单（优先级从高到低）。
