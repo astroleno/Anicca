@@ -89,6 +89,9 @@ it("restores both complete sources for one prose repair after drafting from shor
   expect(repair).toContain(JSON.stringify(sources.map(source => source.text)));
   expect(repair).toContain("熟悉的地方");
   expect(repair).toContain("保留上下句自然承接的指代和时序");
+  expect(repair).toContain("两种理解都绕不开的细节");
+  expect(repair).toContain("只交付对原句的细读");
+  expect(generate.mock.calls[4][0].input).toContain("正文与摘要中的施事和受事");
   expect(repair.slice(repair.indexOf(issue))).toContain("text、summary、label、stance、change");
   expect(repair).toContain("仍按 deferred 格式单独返回");
   expect(generate.mock.calls[4][0].input).toContain(reflection.text);
@@ -300,4 +303,53 @@ it("keeps complete notes through review and repairs a false choice without reord
   }
   for (const index of [2, 4]) expect(generate.mock.calls[index][0].input).toContain("若只是换成二选一的问句");
   expect(generate.mock.calls[3][0].input).toContain(issue);
+});
+
+describe("formatting a revised reading", () => {
+  const reject = respond({ synthesis: { prose: { pass: false, issues: ["解释他为何能走却讲不清"] } } });
+  const draft = respond({ synthesis: reflection, reflectionAnchor: "熟悉的地方" });
+  const original = respond({ synthesis: { ...reflection, text: reflection.text + "他不愿说。" } });
+  const incomplete = respond({ synthesis: { ...reflection, stance: undefined } });
+  const formatted = respond({ synthesis: reflection });
+  const post = () => synthesisPost(request({ contextMessages: material, perspective: defaultThinkingSpace() }));
+
+  it("uses the unused critic format repair after revision and audits the result before delivery", async () => {
+    for (const response of [draft, original, reject, incomplete, formatted, respond({ synthesis: meaningCheck })]) {
+      generate.mockResolvedValueOnce(response);
+    }
+    const response = await post();
+    expect(response.status).toBe(200);
+    expect((await response.json()).synthesis.text).toBe(reflection.text);
+    expect(generate).toHaveBeenCalledTimes(6);
+    expect(generate.mock.calls[4][0].input).toContain(reflection.text);
+    expect(generate.mock.calls[4][0].input).not.toContain("他不愿说");
+    expect(generate.mock.calls[5][0].input).toContain(reflection.text);
+    const trace = JSON.parse(vi.mocked(console.info).mock.calls.at(-1)![0].slice("anicca.generation ".length));
+    expect(trace.calls.map((call: { repairKind?: string }) => call.repairKind).filter(Boolean)).toEqual(["prose", "contract"]);
+  });
+
+  it.each([ { ...incomplete, truncated: true }, respond({ synthesis: { label: "没有正文" } }) ])
+  ("does not ask a formatter to invent missing text or finish a truncated answer", async output => {
+    for (const response of [draft, original, reject, output]) generate.mockResolvedValueOnce(response);
+    expect((await post()).status).toBe(502);
+    expect(generate).toHaveBeenCalledTimes(4);
+  });
+
+  it("never takes a second format repair if the first critic output required one", async () => {
+    for (const response of [draft, incomplete, original, reject, incomplete]) generate.mockResolvedValueOnce(response);
+    expect((await post()).status).toBe(502);
+    expect(generate).toHaveBeenCalledTimes(5);
+  });
+
+  it("does not ship text that fails the second review or grant a second rewrite", async () => {
+    for (const response of [draft, original, reject, incomplete, formatted, reject]) generate.mockResolvedValueOnce(response);
+    expect((await post()).status).toBe(502);
+    expect(generate).toHaveBeenCalledTimes(6);
+  });
+
+  it("rejects a different reading substituted by the formatter", async () => {
+    for (const response of [draft, original, reject, incomplete, original]) generate.mockResolvedValueOnce(response);
+    expect((await post()).status).toBe(502);
+    expect(generate).toHaveBeenCalledTimes(5);
+  });
 });
