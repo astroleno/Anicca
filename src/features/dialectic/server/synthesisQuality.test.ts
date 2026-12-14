@@ -160,3 +160,17 @@ it.each([
 ])("rejects a structured audit missing-clause list with %s", (_, missingClauses) => {
   expect(parseSynthesisAudit(JSON.stringify({ audit: { ...capturedAudit, missingClauses } }), capturedAuditCards)).toBeNull();
 });
+
+it.each([false, true])("keeps both qualifications when rereading opposite poles (reverse=%s)", reverse => {
+  const a = { stance: "正" as const, text: "知道哪条路近，也要看河水是否上涨。", summary: "看河水", label: "近路" };
+  const b = { stance: "反" as const, text: "绕远到桥边，也得确认桥是否通行。", summary: "看桥", label: "绕远" };
+  const [thesis, antithesis] = reverse ? [b, a] : [a, b];
+  const context = { sourceMode: "seeds" as const, rootInput: "generated context", userHistory: "我想走近路。",
+    meaning: true, reflectionAnchor: "走近路", reflectionFragments: [thesis.text.slice(0, 4), antithesis.text.slice(0, 4)] as [string, string],
+    thesis, antithesis, cards: [], contextMessages: "" };
+  const prompt = buildSynthesisCriticPrompt(context, { ...a, stance: "合" });
+  expect(prompt).toContain(JSON.stringify([thesis.text, antithesis.text]));
+  expect(prompt).toContain("我想走近路");
+  expect(prompt).not.toContain(context.rootInput);
+  expect(prompt).not.toContain(JSON.stringify(context.reflectionFragments));
+});
