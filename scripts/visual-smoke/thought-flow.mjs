@@ -95,7 +95,6 @@ export async function runThoughtFlow(browser, { baseUrl, outputDir, setActivePag
       window.__thoughtFlowResizeHeight = next => { viewport.height = next; events.dispatchEvent(new Event("resize")); };
     }, spec);
     const page = await context.newPage(); setActivePage(page);
-    page.setDefaultTimeout(30_000);
     const errors = [], calls = [], prefix = `thought-flow-${live ? "live-" : ""}${spec.name}`;
     page.on("pageerror", error => errors.push(error.message));
     page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });

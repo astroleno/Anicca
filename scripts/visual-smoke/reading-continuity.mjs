@@ -69,17 +69,22 @@ async function settleScroll(page) {
 
 /** Controlled responses verify attention and workspace ownership, with no provider calls. */
 export async function runReadingContinuity(browser, { baseUrl, outputDir, setActivePage }) {
+  // CPU-rendered CI runs each long workspace journey separately from ordinary reading.
+  // Unfiltered runs still exercise every viewport in one browser.
+  const part = process.env.DIALOGUE_SMOKE_READING_PART || "all";
+  assert(["all", "desktop", "mobile", "ordinary"].includes(part), "Unknown reading test group");
   const results = []; await mkdir(outputDir, { recursive: true });
   try {
     for (const spec of [{ name: "desktop", width: 1440, height: 900, touch: false },
       { name: "mobile", width: 390, height: 844, touch: true }]) {
+      if (part !== "all" && part !== spec.name) continue;
       const context = await browser.newContext({ viewport: { width: spec.width, height: spec.height }, hasTouch: spec.touch, isMobile: spec.touch });
       await context.addInitScript(fixture => {
         localStorage.setItem("anicca.dialogue.stageText.v1", "on");
         if (!localStorage.getItem("anicca_workspace_active_v1")) localStorage.setItem("anicca_workspace_v2", JSON.stringify(fixture));
         localStorage.setItem("anicca:seed-guide:v1", "done");
       }, thoughtFlowFixture);
-      const page = await context.newPage(); setActivePage(page); page.setDefaultTimeout(30_000);
+      const page = await context.newPage(); setActivePage(page);
       const result = { name: spec.name, passed: false, states: [], calls: [], errors: [] }; results.push(result);
       page.on("pageerror", error => result.errors.push(error.message));
       let release, held;
@@ -222,7 +227,10 @@ export async function runReadingContinuity(browser, { baseUrl, outputDir, setAct
         result.failure = String(error); await page.screenshot({ path: path.join(outputDir, `reading-${spec.name}-failure.png`) }).catch(() => {}); throw error;
       } finally { release?.(); await context.close(); setActivePage(null); }
     }
-    results.push(...await runOrdinaryReading(browser, { baseUrl, outputDir, setActivePage }));
+    if (part === "all" || part === "ordinary") {
+      results.push(...await runOrdinaryReading(browser, { baseUrl, outputDir, setActivePage }));
+    }
+    assert.equal(results.length, part === "all" ? 6 : part === "ordinary" ? 4 : 1);
     return { name: "reading-continuity", results };
   } finally { await writeFile(path.join(outputDir, "reading-continuity.json"), `${JSON.stringify({ baseUrl, results }, null, 2)}\n`); }
 }
@@ -254,7 +262,7 @@ async function runOrdinaryReading(browser, { baseUrl, outputDir, setActivePage }
       Object.defineProperty(window, "visualViewport", { configurable: true, value: viewport });
       window.__setReaderKeyboard = open => { viewport.height = open ? height - 230 : height; events.dispatchEvent(new Event("resize")); };
     }, spec);
-    const page = await context.newPage(); setActivePage(page); page.setDefaultTimeout(30_000);
+    const page = await context.newPage(); setActivePage(page);
     const errors = []; page.on("pageerror", error => errors.push(error.message));
     const result = { name: `ordinary-${spec.name}`, passed: false, errors }; results.push(result);
     try {

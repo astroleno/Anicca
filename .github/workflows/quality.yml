@@ -48,31 +48,44 @@ jobs:
     timeout-minutes: 35
     strategy:
       fail-fast: false
-      max-parallel: 2
+      max-parallel: 4
       matrix:
         include:
-          - group: layouts
-            viewports: ""
-            scenarios: none
-          - group: rendering
-            viewports: none
-            scenarios: metaball-fusion-separation,metaball-reduced-motion,metaball-webgl-fallback,seed-recovery-and-touch,canvas-lifecycle
-          - group: app-experience
-            viewports: none
-            scenarios: app-experience
-          - group: reading-continuity
+          - group: reading-desktop
             viewports: none
             scenarios: reading-continuity
+            reading: desktop
+          - group: reading-ordinary
+            viewports: none
+            scenarios: reading-continuity
+            reading: ordinary
+          - group: thought-flow
+            viewports: none
+            scenarios: thought-flow
+          - group: flow-continuity
+            viewports: none
+            scenarios: flow-continuity
+          - group: reading-mobile
+            viewports: none
+            scenarios: reading-continuity
+            reading: mobile
           - group: surface-controls
             viewports: none
             scenarios: liquid-surface,surface-controls
-          - group: thought-flow
+          - group: layouts
+            viewports: ""
+            scenarios: none
+          - group: app-experience
             viewports: none
-            scenarios: flow-continuity,thought-flow
+            scenarios: app-experience
+          - group: rendering
+            viewports: none
+            scenarios: metaball-fusion-separation,metaball-reduced-motion,metaball-webgl-fallback,seed-recovery-and-touch,canvas-lifecycle
     env:
       NEXT_PUBLIC_BASE_PATH: /Anicca
       DIALOGUE_SMOKE_BASE_URL: http://127.0.0.1:3211/Anicca
       DIALOGUE_SMOKE_VIEWPORT_FILTER: ${{ matrix.viewports }}
+      DIALOGUE_SMOKE_READING_PART: ${{ matrix.reading }}
       DIALOGUE_SMOKE_SCENARIO_FILTER: ${{ matrix.scenarios }}
     steps:
       - name: Check out repository
