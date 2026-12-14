@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { generateText, type GenerateTextOptions, type TokenUsage } from "@/lib/openai/generateText";
 import { DIALECTIC_POLICY_CARD_VERSION, type DialecticPolicyCard } from "./policyCards";
 
-export const DIALECTIC_PROMPT_VERSION = "seed-flow-2026-12-14-synthesis-revision";
+export const DIALECTIC_PROMPT_VERSION = "seed-flow-2026-12-14-synthesis-scope";
 
 const synthesisContractIssues = [
   "synthesis_json", "synthesis_root_keys", "synthesis_keys", "synthesis_field_types", "synthesis_text_empty",

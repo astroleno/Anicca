@@ -38,6 +38,12 @@ it("shares the exploratory prose rules across meaning-version synthesis writers 
   const result = { ...source, stance: "合" as const, text: "旁人听到的回声会改变作者理解停顿的方式。".repeat(6) };
   const audit = { route: "third_mechanism" as const, checks: [], unsupportedClaims: [], missingClauses: [], verdict: "repair" as const };
 
+  const disposal = { ...baseContext, meaning: true, sourceMode: "seeds" as const, rootInput: "生成的来源建议报废旧机器" };
+  const rule = "完整核验一个子集仍只覆盖这个子集";
+  expect(buildSynthesisCriticPrompt(disposal, result)).not.toContain(rule);
+  const request = { ...disposal, userHistory: "仓库已盘点了一个区，可以报废全部设备吗？" };
+  expect(buildSynthesisDraftPrompt(request)).toContain(rule);
+  expect(buildSynthesisCriticPrompt(request, result)).toContain(rule);
   for (const meaning of [true, false]) {
     const context = { ...baseContext, meaning };
     const draft = { synthesis: result };

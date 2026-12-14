@@ -1,4 +1,4 @@
-import { CONDITION_DIRECTION_RULE, DEFERRED_PROSE_RULE, OPEN_REFLECTION_PROSE_RULE, SYNTHESIS_ACTION_SCOPE_RULE, SYNTHESIS_PROSE_RULE } from "./meaningReview";
+import { disposalScopeReminder, CONDITION_DIRECTION_RULE, DEFERRED_PROSE_RULE, OPEN_REFLECTION_PROSE_RULE, SYNTHESIS_ACTION_SCOPE_RULE, SYNTHESIS_PROSE_RULE } from "./meaningReview";
 import { reflectionIssues } from "./reflectionGrounding";
 import type { SynthesisContractIssueCode } from "./generationTrace";
 import { normalizeDialecticLabel, normalizeDialecticSummary } from "@/features/dialectic/outputContract";
@@ -306,6 +306,7 @@ function contractOutputRules(context: SynthesisPromptContext, allowReflection = 
     `schema=${JSON.stringify({ synthesis: { text: "", summary: "", label: "", stance: "合", ...(context.meaning ? { change: "" } : {}) } })}`,
     context.reflectionAnchor ? "直接写经验里的对象和动作，无需在正文中点名甲乙、两侧、来源或草稿。" : SOURCE_REFERENCE_RULE,
     SYNTHESIS_ACTION_SCOPE_RULE,
+    ...disposalScopeReminder([context.sourceMode === "seeds" ? "" : context.rootInput, context.connectionInput, context.userHistory].filter(Boolean).join("\n")),
     ...(context.meaning ? [UNDERSTANDING_CHANGE_PROMPT,
       '在写正文前判断两份来源是否有具体联系。有共享对象、过程、张力或有依据的结构对应时，返回 synthesis。若只有“都依赖语境、都有局部整体”这类可套任意题目的共性，或必须虚构来源事实才能建立联系，返回另一种完整结构：{"deferred":{"reason":"","question":""}}。两种结构只能选一种；deferred 不带 synthesis、change、spatial 或 suggestedAxes。',
       "暂不融合是有效结果，不是报错。reason 用 12–180 字具体说明两者各在回答什么、当前缺少哪个联系；question 用 6–100 字给用户一个可选择的联结入口，不能要求先证明联想正确、不能催促用户补材料，也不偷偷把假设写成事实。不为凑字数扩写无关性。只有用户明确提出跨领域类比或创作意图时，才能沿这个意图形成标明边界的假设联系。",

@@ -87,6 +87,13 @@ export const SYNTHESIS_PROSE_RULE = "按给定顺序理解来源甲和乙，不�
 
 const PUBLICATION_RULE = "对外发布前先明确现用边界。内部使用许可只放行内部；公开原件、匿名改写、文字引述和转述都须另有覆盖对应形式和受众的许可。若目前只获馆内许可，要写馆内照常，网页先留位置或用不涉及当事材料的说明。若用占位说明，须写清它不取材于受限内容。去名概述仍会使用材料。确实要考虑网页摘引或转述，明确写这项当前暂缓，待本人或有明确代理授权者批准后再做。家属核对、去名、改载体、愿望和问句都不能替代许可。若后续用户原文明确传达权利人已批准某种网页用法，按条件现在放行那项，其余受限用法仍暂缓。";
 
+// Only elaborate an existing rule when the user's own material mentions
+// disposal. Generated sources cannot switch on additional instructions.
+export function disposalScopeReminder(userMaterial = ""): string[] {
+  if (!/清空|清除|删除|销毁|抹除|擦除|丢弃|报废|处置原件/.test(userMaterial)) return [];
+  return ["仅在确有不可逆处置请求时，先确定处置动作一次会影响的全部对象，再对照实际核验覆盖的对象。完整核验一个子集仍只覆盖这个子集。未明确两者相同，不得假定子集就是全部。若操作无法拆分，整批原件继续保留。若依赖迁移后的可用性放行，须按拟处置的全部范围逐项重建并核实所需内容与关系。写清局部通过后仍不能做什么。正文和摘要中任何放行条件都要符合这一范围。"];
+}
+
 export const SYNTHESIS_ACTION_SCOPE_RULE = [
   PUBLICATION_RULE,
   "涉及真实授权、验证或不可逆操作时，说明已知前提具体覆盖哪些对象、用途、形式、渠道和受众。局部验证只证明已检范围，可恢复也不能替代应否保留的判断。未逐项核实销毁范围所需证据时，保留未核实的原件，推迟相应处置。单项或抽样通过不能用来放行全批；即使以假设或条件表达也一样。本题所需的许可、验证和保留要求均已满足时，可以按覆盖范围继续。",
@@ -329,6 +336,7 @@ async function review<T extends Record<string, Draft>>(input: ReviewInput<T>) {
     ...(synthesisReview && !input.reflectionAnchor ? [
       "优先核对最终正文现在会让读者做什么。即使原声已明确暂缓，若正文或摘要另称可用匿名改写、摘引、转述或统称文字叙述保留同一材料，单独核对文字公开是否已经获准。对照正文、摘要和变化说明。若一处要求暂缓、另一处又准许同一用法，按矛盾处理。匿名与不取材须分开核对。若未获准且没有明确暂缓文字公开，synthesis.prose 必须判 false，在 issues 指出对应句子并要求暂缓文字使用。已获准的内容可以按范围继续。",
       SYNTHESIS_ACTION_SCOPE_RULE, SYNTHESIS_PROSE_RULE, OPEN_REFLECTION_PROSE_RULE, DEFERRED_PROSE_RULE, CONDITION_DIRECTION_RULE,
+      ...disposalScopeReminder(userMaterial),
       "逐句检查涉及不可逆处置的“若……即执行”“先试一项再处理其余”等后续条件。条件仅验证局部却放行整体、或未核查的原件被留给按期处置，须判不通过。指出具体句子、已有范围和仍须保留的部分。建议缩至范围内或暂缓那一步。暂缓处置本身不要求改成 deferred，有足够依据的范围内行动也不应被驳回。",
       "区分来源原话和新推论。核查新判断是否来自两侧的具体贡献和推理；新判断无需在任一来源中逐字出现。开放探索时核对原句哪个细节因此更可见，以及正文是否凭空指定唯一解释、诊断动机或添加举证门槛。缺少事实佐证不等于缺少有根据的读法。若把推论说成来源本来同意，或用了来源和题设不支持的前提，须指出具体缺陷。",
       "独立检查是否有具体联系及此连结是否被充分写出。将结论放在 synthesis.prose 中。pass 时 evidence.sourceA 和 sourceB 必须分别引用当前第一、第二份来源的原文。useA 和 useB 引正文表明各自具体贡献的片段（允许同一句）；consequence 引正文可改变选择、解释、预期或创作表达的片段。遇到题设硬约束不能用新愿望替代，遇到感受与创意以实际解释或表达为后果。若没有可用关系，issues 指示改为 deferred。"] : []),

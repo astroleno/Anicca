@@ -251,6 +251,18 @@ it("requires a full verdict after explicit provider truncation, even if the part
   expect(lastTrace().checks[0]).toMatchObject({ reviewIssues: [{ code: "output_truncated" }] });
 });
 
+it("checks the scope of an irreversible action against the user request on both review passes", async () => {
+  const issue = "部分核对不能覆盖整批处置";
+  generate.mockResolvedValueOnce(synthesisReview({ pass: false, issues: [issue] }))
+    .mockResolvedValueOnce(synthesisReview({ pass: false, issues: [issue] }));
+  const repair = vi.fn().mockResolvedValue({ ...candidate, outputText: "revised" });
+  const result = await finalizeSynthesisMeaning({ ...synthesisInput(), userMaterial: "已经核对过一个区，能报废全部设备吗？" }, candidate, repair);
+  expect(result).toBeFalsy();
+  expect(repair).toHaveBeenCalledTimes(1);
+  expect(generate).toHaveBeenCalledTimes(2);
+  for (const [args] of generate.mock.calls) expect(args.input).toContain("完整核验一个子集仍只覆盖这个子集");
+});
+
 it("routes a substantive rejection with multiple defects to prose repair and rechecks the changed text", async () => {
   const issues = ["第二段没有说明等待为何还能成立。", "最后一句把离别的后果写成相反方向。"];
   const updated = { synthesis: { ...synthesis, text: synthesis.text.replace("不可回头", "暂时不能回头") }, outputText: "updated" };
