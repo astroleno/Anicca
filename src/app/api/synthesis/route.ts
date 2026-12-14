@@ -313,9 +313,11 @@ export async function POST(req: NextRequest) {
       return finalizeSynthesisMeaning<SynthesisResult>(meaningInput, candidate, stage === "critic" || context.meaning
         ? async (issues, previous) => {
           const previousDraft = "deferred" in previous ? previous.deferred : previous.synthesis;
+          // The audit sees the full sources. A missing qualification may have
+          // been cut from a draft excerpt, so restore it for the single repair.
           const prompt = finalContext
             ? `${buildSynthesisFinalPrompt(context, "synthesis" in previous ? previous.synthesis : finalContext.original, finalContext.audit)}\n待修正输出：${JSON.stringify(previousDraft)}`
-            : [buildSynthesisCriticPrompt(context, previousDraft),
+            : [buildSynthesisCriticPrompt({ ...context, reflectionFragments: undefined }, previousDraft),
               context.reflectionAnchor ? `需修正的上一版：${JSON.stringify(previousDraft)}` : ""].filter(Boolean).join("\n\n");
           const repairedOutput = await trace!.generate(stage, { client, maxOutputTokens: perspective ? 1800 : 1400,
             input: [prompt, thinkingSpacePrompt(perspective, "synthesis", context.meaning),

@@ -73,16 +73,22 @@ it.each(["假标题", "事后才学会", "纸上的路标", "识路与传路", "
   expect(generate.mock.calls[1][0].input).toContain("180–320");
 });
 
-it("keeps source review and the short form through a bounded prose rewrite", async () => {
+it("restores both complete sources for one prose repair after drafting from short excerpts", async () => {
   const issue = "写清是谁在指路";
-  generate.mockResolvedValueOnce(respond({ synthesis: reflection, reflectionAnchor: "熟悉的地方" }))
+  const excerpts = ["凭转角", "讲不清路"];
+  generate.mockResolvedValueOnce(respond({ synthesis: reflection, reflectionAnchor: "熟悉的地方", reflectionFragments: excerpts }))
     .mockResolvedValueOnce(respond({ synthesis: { ...reflection, text: reflection.text + "换了人。" } }))
     .mockResolvedValueOnce(respond({ synthesis: { prose: { pass: false, issues: [issue] } } }))
     .mockResolvedValueOnce(respond({ synthesis: reflection }))
     .mockResolvedValueOnce(respond({ synthesis: meaningCheck }));
   const result = await synthesisPost(request({ contextMessages: material }));
   expect((await result.json()).synthesis.text).toBe(reflection.text);
-  expect(generate.mock.calls[3][0].input).toContain(issue);
+  expect(generate.mock.calls[1][0].input).toContain(JSON.stringify(excerpts));
+  const repair = generate.mock.calls[3][0].input;
+  expect(repair).toContain(issue);
+  expect(repair).toContain(JSON.stringify(sources.map(source => source.text)));
+  expect(repair).toContain("熟悉的地方");
+  expect(generate.mock.calls[4][0].input).toContain(reflection.text);
   expect(generate).toHaveBeenCalledTimes(5);
 });
 
