@@ -146,6 +146,8 @@ it("repairs an invented source-count requirement before independent review", asy
   expect(generate.mock.calls[2][0].input).toContain("正文指代当前来源时称‘甲乙’或‘两侧’");
   expect(generate.mock.calls[3][0].input).toContain(valid.text);
   expect(generate.mock.calls[3][0].input).not.toContain("最低份数");
+  expect(generate.mock.calls[3][0].input).toContain("匿名与不取材须分开核对");
+  expect(generate.mock.calls[3][0].input).toContain("另一处又准许同一用法");
   expect(generate).toHaveBeenCalledTimes(4);
 });
 

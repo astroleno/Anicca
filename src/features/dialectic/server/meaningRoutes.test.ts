@@ -88,6 +88,9 @@ it("restores both complete sources for one prose repair after drafting from shor
   expect(repair).toContain(issue);
   expect(repair).toContain(JSON.stringify(sources.map(source => source.text)));
   expect(repair).toContain("熟悉的地方");
+  expect(repair).toContain("保留上下句自然承接的指代和时序");
+  expect(repair.slice(repair.indexOf(issue))).toContain("text、summary、label、stance、change");
+  expect(repair).toContain("仍按 deferred 格式单独返回");
   expect(generate.mock.calls[4][0].input).toContain(reflection.text);
   expect(generate).toHaveBeenCalledTimes(5);
 });
