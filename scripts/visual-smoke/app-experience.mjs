@@ -26,6 +26,7 @@ async function snapshot(page) {
       reading: document.querySelector("#dialogue-reading-drawer")?.dataset.open === "true",
       mode: panel?.dataset.mode, scrollTop: panel?.scrollTop,
       menu: document.querySelector('[data-testid="dialogue-more-button"]')?.getAttribute("aria-expanded") === "true",
+      focusTestId: document.activeElement?.getAttribute("data-testid"),
       focusId: document.activeElement?.id, focusText: document.activeElement?.textContent?.trim() };
   });
 }
@@ -111,7 +112,9 @@ export async function runAppExperience(browser, { baseUrl, outputDir, setActiveP
         await page.waitForFunction(() => document.activeElement?.textContent?.trim() === "重命名工作区");
         await page.keyboard.press("Escape"); const menuClosed = await note("menu-only-closed");
         assert(menuClosed.reading && !menuClosed.menu); assert.equal(menuClosed.scrollTop, 650);
-        assert.equal(menuClosed.focusText, "更多");
+        // The trigger has an accessible name but contains only an SVG icon.
+        assert(await more.evaluate(button => button === document.activeElement),
+          `Escape returns focus to the More button: ${JSON.stringify(menuClosed)}`);
         await page.screenshot({ path: path.join(outputDir, `app-${spec.name}-after-menu-escape.png`) });
         await page.keyboard.press("Escape"); await page.locator("#dialogue-reading-drawer").waitFor({ state: "hidden" });
 
