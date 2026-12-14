@@ -284,3 +284,49 @@ it("does not accept a numbered range that exceeds the exact quote limit", async 
   value.trace.finish("reviewer_protocol_error");
   expect(lastTrace().checks[0]).toMatchObject({ reviewIssues: [{ code: "evidence_too_long", field: "sourceA" }] });
 });
+
+it("uses a single parseable audit example and requests a complete repair after broken JSON", async () => {
+  const value = synthesisInput();
+  const invalid = '{"synthesis":{"issues":["错把"听见"写成回答"]}}';
+  const valid = synthesisReview(prose(passEvidence));
+  generate.mockResolvedValueOnce({ text: invalid })
+    .mockResolvedValueOnce({ text: " \n" + valid.text + "\t" });
+  const repair = vi.fn();
+  const output = await finalizeSynthesisMeaning(value, candidate, repair);
+  expect(output).toMatchObject({ synthesis: { text: synthesis.text } });
+  const [first, second] = generate.mock.calls.map(([args]) => args.input as string);
+  expect(first).not.toContain('"change":null 或');
+  const shape = JSON.parse(first.split("\n").find(line => line.startsWith("完整结构示意="))!.slice("完整结构示意=".length));
+  expect(shape.synthesis.prose.evidence.sourceA).toEqual({ unit: expect.any(String) });
+  expect(second.slice(first.length)).toContain("转义");
+  expect(second).not.toContain(invalid);
+  expect(repair).not.toHaveBeenCalled();
+  expect(generate).toHaveBeenCalledTimes(2);
+});
+
+it.each([
+  ["empty_json", "  "],
+  ["invalid_json_root", "[]"],
+  ["invalid_json", '{"synthesis":{},"x":}'],
+  ["invalid_json", '{"synthesis":{}}{"synthesis":{}}'],
+  ["duplicate_json_key", synthesisReview(prose(passEvidence)).text.replace('"pass":true', '"pass":false,"p\\u0061ss":true')],
+  ["duplicate_json_key", synthesisReview(prose(passEvidence)).text.replace('"synthesis":', '"synthesis":{},"synthesis":')]
+])("keeps ambiguous or malformed reviewer output closed with safe trace code %s", async (code, text) => {
+  const value = synthesisInput();
+  const repair = vi.fn();
+  generate.mockResolvedValue({ text });
+  await expect(finalizeSynthesisMeaning(value, candidate, repair)).rejects.toBeInstanceOf(ReviewerProtocolError);
+  value.trace.finish("reviewer_protocol_error");
+  expect(repair).not.toHaveBeenCalled();
+  expect(generate).toHaveBeenCalledTimes(2);
+  expect(lastTrace().checks.map((check: { reviewIssues: unknown[] }) => check.reviewIssues)).toEqual([[{ code }], [{ code }]]);
+});
+
+it("does not mistake JSON-like text inside a quoted string for duplicate fields", async () => {
+  const value = synthesisInput();
+  const response = { synthesis: { ...verified, change: null, label: '「}」', prose: prose(passEvidence),
+    personalEvidence: [{ claim: '{"pass":false,"pass":true}', userEvidence: '这样说过吗？' }] } };
+  generate.mockResolvedValueOnce(respond(response));
+  expect(await finalizeSynthesisMeaning(value, candidate)).toMatchObject({ synthesis: { text: synthesis.text } });
+  expect(generate).toHaveBeenCalledOnce();
+});

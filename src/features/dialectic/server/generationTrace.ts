@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { generateText, type GenerateTextOptions, type TokenUsage } from "@/lib/openai/generateText";
 import { DIALECTIC_POLICY_CARD_VERSION, type DialecticPolicyCard } from "./policyCards";
 
-export const DIALECTIC_PROMPT_VERSION = "seed-flow-2026-12-14-synthesis-grounding";
+export const DIALECTIC_PROMPT_VERSION = "seed-flow-2026-12-14-synthesis-review-json";
 
 const synthesisContractIssues = [
   "synthesis_json", "synthesis_root_keys", "synthesis_keys", "synthesis_field_types", "synthesis_text_empty",
@@ -12,7 +12,7 @@ const synthesisContractIssues = [
 export type SynthesisContractIssueCode = typeof synthesisContractIssues[number];
 
 const reviewProtocolCodes = [
-  "output_truncated", "invalid_json", "invalid_verdict", "missing_evidence", "invalid_evidence",
+  "output_truncated", "empty_json", "invalid_json_root", "duplicate_json_key", "invalid_json", "invalid_verdict", "missing_evidence", "invalid_evidence",
   "evidence_too_short", "evidence_too_long", "wrong_evidence_owner", "unmatched_evidence",
   "unknown_evidence_unit", "invalid_evidence_range"
 ] as const;
