@@ -36,6 +36,37 @@ export function thoughtFlowResponseFor(endpoint, body, sequence) {
     "把开放性转向共同改写约定，让用途与维护责任一起被讨论。", "合") };
 }
 
+// An unsuccessful generation cannot add a node. Surface the failing call
+// while preserving its response in the same evidence bundle as successes.
+export function liveGenerationMonitor() {
+  const { promise: failure, resolve } = Promise.withResolvers();
+  return {
+    async forward(route, call) {
+      const start = Date.now();
+      try {
+        const response = await route.fetch({ timeout: 180_000 });
+        call.status = response.status();
+        call.response = await response.json().catch(() => null);
+        await route.fulfill({ response });
+        if (call.status !== 200 || !call.response) {
+          const details = [call.response?.error, call.response?.details].filter(Boolean).join(" – ");
+          resolve(new Error(`${call.endpoint} HTTP ${call.status}: ${details || "invalid response"}`));
+        }
+      } catch (error) {
+        resolve(new Error(`${call.endpoint}: ${error.message}`));
+        await route.abort().catch(() => {});
+      } finally {
+        call.elapsedMs = Date.now() - start;
+      }
+    },
+    async wait(pending) {
+      const result = await Promise.race([pending, failure]);
+      if (result instanceof Error) throw result;
+      return result;
+    }
+  };
+}
+
 /** The same UI journey can use controlled responses in CI or the configured API locally. */
 export async function runThoughtFlow(browser, { baseUrl, outputDir, setActivePage,
   live = false, fallback = false, blindDir, dragPersistence = false, entryPath = "/dialogue",
@@ -67,6 +98,7 @@ export async function runThoughtFlow(browser, { baseUrl, outputDir, setActivePag
     const errors = [], calls = [], prefix = `thought-flow-${live ? "live-" : ""}${spec.name}`;
     page.on("pageerror", error => errors.push(error.message));
     page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
+    const monitor = liveGenerationMonitor();
     let sequence = 0;
     const endpoints = new Set(["/api/inquiry", "/api/polarities", "/api/branches", "/api/synthesis"]);
     await page.route("**/api/**", async route => {
@@ -75,9 +107,7 @@ export async function runThoughtFlow(browser, { baseUrl, outputDir, setActivePag
       const input = route.request().postDataJSON(), started = Date.now();
       const call = { endpoint, input, status: null, elapsedMs: null, response: null }; calls.push(call);
       if (live) {
-        const response = await route.fetch({ timeout: 180_000 });
-        call.status = response.status(); call.response = await response.json(); call.elapsedMs = Date.now() - started;
-        await route.fulfill({ response });
+        await monitor.forward(route, call);
       } else {
         call.status = 200; call.response = thoughtFlowResponseFor(endpoint, input, ++sequence); call.elapsedMs = Date.now() - started;
         await route.fulfill({ json: call.response });
@@ -89,10 +119,11 @@ export async function runThoughtFlow(browser, { baseUrl, outputDir, setActivePag
     const reading = page.locator('#dialogue-reading-drawer[data-open="true"]');
     const waitForRenderer = () => page.locator(`[data-testid="dialogue-stage-track"][data-metaball-renderer="${fallback ? "fallback" : "ready"}"]`).waitFor();
     const snapshot = () => page.evaluate(() => JSON.parse(localStorage.getItem(`anicca_workspace_snapshot_v1:${localStorage.getItem("anicca_workspace_active_v1")}`)));
-    const waitCount = count => page.waitForFunction(expected => {
+    const waitForGraph = (predicate, arg) => monitor.wait(page.waitForFunction(predicate, arg, { timeout: live ? 180_000 : 30_000 }));
+    const waitCount = count => waitForGraph(expected => {
       const saved = JSON.parse(localStorage.getItem(`anicca_workspace_snapshot_v1:${localStorage.getItem("anicca_workspace_active_v1")}`) || "null");
       return Object.keys(saved?.graph.nodes || {}).length === expected;
-    }, count, { timeout: live ? 180_000 : 30_000 });
+    }, count);
     const shot = async name => {
       await page.waitForFunction(() => {
         const drawer = document.getElementById("dialogue-reading-drawer");
@@ -408,10 +439,10 @@ export async function runThoughtFlow(browser, { baseUrl, outputDir, setActivePag
       assert((await choices.getByRole("button").first().innerText()).includes(antithesis.meta.label));
       await shot("pair-after-refresh");
       await activate(choices.getByRole("button").first());
-      await page.waitForFunction(() => {
+      await waitForGraph(() => {
         const data = JSON.parse(localStorage.getItem(`anicca_workspace_snapshot_v1:${localStorage.getItem("anicca_workspace_active_v1")}`));
         return Object.values(data.graph.nodes).some(node => node.branchType === "合") || Object.keys(data.graph.deferredSyntheses || {}).length;
-      }, undefined, { timeout: live ? 180_000 : 30_000 });
+      });
       graph = (await snapshot()).graph;
       if (!Object.values(graph.nodes).some(node => node.branchType === "合")) {
         await activate(page.getByRole("button", { name: "补充联系", exact: true }));
