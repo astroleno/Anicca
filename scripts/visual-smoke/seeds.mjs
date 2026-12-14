@@ -85,12 +85,19 @@ export async function runSeedViewport(browser, viewport, { baseUrl, outputDir, s
     await reveal(id);
     await page.getByTestId(`dialogue-stage-node-${id}`).click();
     await page.getByRole("button", { name: "推演正反", exact: true }).waitFor();
-    await page.waitForFunction(() => getComputedStyle(document.getElementById("dialogue-reading-drawer")).opacity === "1");
+    // The reading panel slides in after its drawer. A full-height panel can
+    // cross the drawer edge during that transition with the keyboard open.
+    await page.waitForFunction(() => {
+      const drawer = document.getElementById("dialogue-reading-drawer");
+      const panel = drawer?.querySelector('[data-testid="dialogue-panel"]');
+      return panel && getComputedStyle(drawer).opacity === "1" && getComputedStyle(panel).opacity === "1"
+        && panel.getAnimations().every(animation => animation.playState === "finished");
+    });
     const reading = await page.locator("#dialogue-reading-drawer").boundingBox();
     const composer = await page.getByTestId("dialogue-composer").boundingBox();
     const content = await page.getByTestId("dialogue-panel").boundingBox();
     assert(reading && content && reading.height > 80 && content.y >= reading.y && content.y + content.height <= reading.y + reading.height + 1,
-      "Reading content stays within the available stage area");
+      `Reading content stays within the available stage area: ${JSON.stringify({ reading, content })}`);
     assert(composer && reading.y + reading.height <= composer.y - 8, "Reading leaves the composer accessible");
   };
   const close = () => page.getByRole("button", { name: "返回种子，收起阅读" }).click();

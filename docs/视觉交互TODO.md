@@ -1,3 +1,5 @@
+> 历史计划。保留早期设计与任务记录，当前进度见[收尾核验](reviews/2026-12-14-verification.md)。
+
 ### 视觉交互 TODO（Metaball + 种子/fork/merge）
 
 > 目标：以 Metaball（隐式场/平滑并集近似）实现“液态融合”的核心体验，并提供三提示词操作：正 / 反 / 合（无“止”）。保留现有 Shader Park 风格（fbm 着色、呼吸、交互平滑）。

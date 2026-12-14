@@ -43,6 +43,7 @@ function resetWorkspace(focusedNodeId: string | null = null) {
     stageLayouts: {},
     stagePreview: null,
     seedInstances: {},
+    thinkingSpace: defaultThinkingSpace(),
     errorState: null,
     pendingAction: null,
     pending: {
@@ -51,6 +52,7 @@ function resetWorkspace(focusedNodeId: string | null = null) {
     }
   });
   localStorage.clear();
+  sessionStorage.clear();
 }
 
 function buildRegistryGraph(nodeId: string, text: string) {

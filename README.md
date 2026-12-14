@@ -1,6 +1,6 @@
 # 无相 Anicca
 
-[![Quality](https://github.com/astroleno/Anicca/actions/workflows/quality.yml/badge.svg)](https://github.com/astroleno/Anicca/actions/workflows/quality.yml)
+[公网入口](https://aitoshuu.art/Anicca) · [发布说明](deploy/README.md) · [收尾核验](docs/reviews/2026-12-14-verification.md)
 
 > 当前主线入口：`/dialogue`
 
@@ -10,7 +10,9 @@
 
 视觉实验集中在 `/labs`，旧的 `/newframe`、`/raymarching`、`/liquid`、`/mochi` 地址会跳转到对应实验页。
 
-当前集成状态（2026-10-01）：
+## 当前集成状态（2026-12-14）
+
+主线支持重读、选句批注、跨时间合读和乔哈里视窗。工作区保存在浏览器里。已打开的页面可以在生成服务不可用时保存想法和批注。推演、追问和合读需要可用的模型服务。切换域名前，请在原浏览器导出工作区。
 
 - `0.1.0` release tag 已指向 mainline closeout `14acf489`。
 - Phase 2 workspace registry + import/export + create/rename/switch + telemetry 已关闭。
@@ -23,7 +25,7 @@
 - 等待时由正在成形的液滴表达，输入框上方保留真实已用时间，可阅读、继续写和取消；失败可重试原操作，结果保留后来写的草稿。界面不主动弹出教程：空舞台是一颗呼吸的种子，随输入微微鼓起；探索提示只在“更多”中按需打开。
 - 触屏长按液滴后拖动；两颗靠近时互相牵引、连出液桥，稍停后释放会调用模型，移开取消。桌面单击就地阅读、双击裂变；已有种子位置持久化，新种子靠近来源落位，合落在两颗来源中点下方，来源随之略微退后。画面不再包含鼠标跟随球。
 - Roundtable 已作为 opt-in sidecar 并入对话场，具备持久化、深挖、错误恢复与 stale-response 防护。
-- GitHub Actions 已覆盖 lint、双 TypeScript、全量 Vitest、production build 与 Chromium visual smoke。
+- 发布前分别核对工程检查、真实模型正文和移动真机体验。各项结果见[收尾核验](docs/reviews/2026-12-14-verification.md)。
 
 ---
 
@@ -339,11 +341,11 @@ npm run dev
 
 本地开发服务运行时，可用 `ANICCA_NEXT_DIST_DIR=.cache/next-seed-qa npm run build` 独立构建，再使用相同的 `ANICCA_NEXT_DIST_DIR` 配合 `DIALOGUE_SMOKE_SERVER_MODE=start` 跑视觉验收，避免共享 `.next`。当前视觉脚本以拦截 API 的方式覆盖 9 组桌面/触屏/手机/键盘视口、任意种子组合、直接裂变、持久化，以及液态融合、reduced-motion、WebGL fallback、失败重试/触屏长按、实验画布资源生命周期这 5 项专项检查，不调用真实模型。
 
-GitHub Actions 会在每个 pull request 和 `main` push 上运行双通道门禁：一条执行 lint、生产/测试 TypeScript、全量 Vitest 与 production build；另一条在 Chromium 中执行 production dialogue visual smoke，并保留 14 天视觉证据。
+[Quality 工作流](https://github.com/astroleno/Anicca/actions/workflows/quality.yml)配置了 PR 和 `main` 推送检查。12 月 14 日复核时工作流处于手动停用状态。以最新一次运行记录为准。本地运行 `npm run check` 覆盖 lint、生产和测试类型检查及全量 Vitest。部署构建使用 `npm run build:deploy`。
 
 主线 rollout 关注的人工检查项：
 
-- `/` 是否正确跳到 `/dialogue`
+- `/Anicca` 和 `/Anicca/dialogue` 是否直接呈现同一个工作区，旧域名的 `/Anicca/dialogue` 是否仍可在原域打开
 - `/newframe` 是否有清晰的 legacy handoff
 - desktop / tablet / 320–430px mobile 下常驻输入、按需面板和触控目标是否仍可操作
 - stale response 是否被丢弃
