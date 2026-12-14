@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { generateText, type GenerateTextOptions, type TokenUsage } from "@/lib/openai/generateText";
 import { DIALECTIC_POLICY_CARD_VERSION, type DialecticPolicyCard } from "./policyCards";
 
-export const DIALECTIC_PROMPT_VERSION = "seed-flow-2026-12-14-full-source-repair";
+export const DIALECTIC_PROMPT_VERSION = "seed-flow-2026-12-14-synthesis-json";
 
 const synthesisContractIssues = [
   "synthesis_json", "synthesis_root_keys", "synthesis_keys", "synthesis_field_types", "synthesis_text_empty",
@@ -57,7 +57,14 @@ export function createGenerationTrace(endpoint: "branches" | "synthesis" | "pola
       calls.push(call);
       const callStarted = performance.now();
       try {
-        const result = await generateText({ ...options, model, signal: callSignal, onProviderCall() { call.providerCalls += 1; } });
+        // Synthesis repairs also return objects, including expansion's { addition }.
+        // Select by contract, never by keywords in the user's material.
+        const deepSeekJsonObject = endpoint === "synthesis" && ["draft", "critic", "audit", "final"].includes(stage)
+          && options.deepSeekJsonObject !== false;
+        const result = await generateText({
+          ...options, model, signal: callSignal, deepSeekJsonObject,
+          onProviderCall() { call.providerCalls += 1; }
+        });
         callSignal.throwIfAborted();
         signal.throwIfAborted();
         call.outcome = "success";

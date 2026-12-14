@@ -73,6 +73,7 @@ describe("generateText", () => {
       generateText({
         client,
         model: "gemini-3.1-flash-lite-preview",
+        deepSeekJsonObject: true,
         input: "hello",
         maxOutputTokens: 32
       })
@@ -80,6 +81,7 @@ describe("generateText", () => {
 
     expect(client.responses.create).not.toHaveBeenCalled();
     expect(client.chat.completions.create).toHaveBeenCalledTimes(1);
+    expect(client.chat.completions.create.mock.calls[0][0]).not.toHaveProperty("response_format");
   });
 
   it("disables provider thinking for DeepSeek dialectic output", async () => {
@@ -107,6 +109,17 @@ describe("generateText", () => {
       expect.objectContaining({ thinking: { type: "disabled" } })
     );
     expect(client.responses.create).not.toHaveBeenCalled();
+    expect(client.chat.completions.create.mock.calls[0][0]).not.toHaveProperty("response_format");
+  });
+
+  it("does not retry a rejected DeepSeek JSON request as unrestricted text", async () => {
+    const create = vi.fn().mockRejectedValue(new Error("unsupported response_format"));
+    const client = { chat: { completions: { create } } } as unknown as OpenAI;
+    await expect(generateText({
+      client, model: "deepseek-v4-flash", input: "只返回 JSON", maxOutputTokens: 32, deepSeekJsonObject: true
+    })).rejects.toThrow("unsupported response_format");
+    expect(create).toHaveBeenCalledOnce();
+    expect(create.mock.calls[0][0].response_format).toEqual({ type: "json_object" });
   });
 
   it("falls back to chat completions when responses are unsupported", async () => {

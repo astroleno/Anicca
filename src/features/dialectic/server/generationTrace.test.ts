@@ -31,6 +31,32 @@ it("records stage durations, repairs and usage without retaining content", async
   expect(create.mock.calls[0][1]).toEqual({ signal: abort.signal });
 });
 
+it("requests one JSON object per DeepSeek synthesis stage, including contract and protocol repairs", async () => {
+  const chat = vi.fn().mockResolvedValue({ choices: [{ message: { content: "{}" } }] });
+  const trace = createGenerationTrace("synthesis", "deepseek-v4-flash", new AbortController().signal);
+  const options = { client: clientWith(vi.fn(), chat), input: "只返回 JSON 对象", maxOutputTokens: 50 };
+  for (const stage of ["draft", "critic", "audit", "final"] as const) await trace.generate(stage, options);
+  await trace.generate("critic", { ...options, input: '补写时只返回 JSON {"addition":"追加段落"}' }, true, undefined, "contract");
+  await trace.generate("audit", options, true, undefined, "reviewer_protocol");
+  expect(chat).toHaveBeenCalledTimes(6);
+  for (const [request] of chat.mock.calls) {
+    expect(request).toMatchObject({ thinking: { type: "disabled" }, response_format: { type: "json_object" } });
+  }
+});
+
+it("leaves other routes and explicit plain text free of synthesis response constraints", async () => {
+  const chat = vi.fn().mockResolvedValue({ choices: [{ message: { content: "text" } }] });
+  const signal = new AbortController().signal;
+  const options = { client: clientWith(vi.fn(), chat), input: "讨论 JSON", maxOutputTokens: 50 };
+  for (const endpoint of ["branches", "polarities", "inquiry"] as const) {
+    await createGenerationTrace(endpoint, "deepseek-v4-flash", signal).generate("audit", options);
+  }
+  await createGenerationTrace("synthesis", "deepseek-v4-flash", signal)
+    .generate("final", { ...options, input: "只补写一段纯文本", deepSeekJsonObject: false });
+  expect(chat).toHaveBeenCalledTimes(4);
+  for (const [request] of chat.mock.calls) expect(request).not.toHaveProperty("response_format");
+});
+
 it("counts transport fallback and preserves unknown usage", async () => {
   const log = vi.spyOn(console, "info").mockImplementation(() => {});
   const trace = createGenerationTrace("branches", "gpt-test", new AbortController().signal);

@@ -10,6 +10,7 @@ export type GenerateTextOptions = {
   input: string;
   maxOutputTokens: number;
   temperature?: number;
+  deepSeekJsonObject?: boolean;
   client?: OpenAI;
   signal?: AbortSignal;
   onProviderCall?: (transport: OpenAiTransport) => void;
@@ -106,7 +107,8 @@ async function generateViaChatCompletions(
   input: string,
   maxOutputTokens: number,
   temperature?: number,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  deepSeekJsonObject?: boolean
 ) {
   const request: OpenAI.Chat.Completions.ChatCompletionCreateParamsNonStreaming & {
     thinking?: { type: "disabled" };
@@ -123,6 +125,7 @@ async function generateViaChatCompletions(
   };
   if (model.trim().toLowerCase().startsWith("deepseek-")) {
     request.thinking = { type: "disabled" };
+    if (deepSeekJsonObject) request.response_format = { type: "json_object" };
   }
 
   const response = await client.chat.completions.create(request, ...(signal ? [{ signal }] : []));
@@ -140,6 +143,7 @@ export async function generateText({
   input,
   maxOutputTokens,
   temperature,
+  deepSeekJsonObject,
   client,
   signal,
   onProviderCall
@@ -152,7 +156,7 @@ export async function generateText({
 
   if (prefersChatCompletions(model)) {
     observe("chat_completions");
-    return generateViaChatCompletions(resolvedClient, model, input, maxOutputTokens, temperature, signal);
+    return generateViaChatCompletions(resolvedClient, model, input, maxOutputTokens, temperature, signal, deepSeekJsonObject);
   }
 
   try {
@@ -164,6 +168,6 @@ export async function generateText({
     }
 
     observe("chat_completions");
-    return generateViaChatCompletions(resolvedClient, model, input, maxOutputTokens, temperature, signal);
+    return generateViaChatCompletions(resolvedClient, model, input, maxOutputTokens, temperature, signal, deepSeekJsonObject);
   }
 }
