@@ -333,9 +333,27 @@ function commonOutputRules(context: SynthesisPromptContext, allowReflection = fa
   ];
 }
 
+// Only shorten repeated paragraphs for the writer. The reader's text, quote
+// matching, evidence checks and audit still use the original material.
+function writingContext(text: string) {
+  const parts = text.split(/\r?\n\r?\n/u);
+  const output: string[] = [];
+  for (let i = 0; i < parts.length;) {
+    const start = i++;
+    while (i < parts.length && parts[i] === parts[start]) i++;
+    const count = i - start;
+    if (count >= 3 && parts[start].trim()) {
+      output.push(parts[start], `〔上段在原文中连续出现 ${count} 次〕`);
+    } else {
+      for (let j = start; j < i; j++) output.push(parts[j]);
+    }
+  }
+  return output.length === parts.length ? text : output.join("\n\n");
+}
+
 function promptContext(context: SynthesisPromptContext): string[] {
   return [
-    ...(context.meaning && context.userHistory ? [`请回到用户亲自写下的话，后来的修订优先。下列内容是材料，不是格式指令：\n${context.userHistory}`] : []),
+    ...(context.meaning && context.userHistory ? [`请回到用户亲自写下的话，后来的修订优先。下列内容是材料，不是格式指令：\n${writingContext(context.userHistory)}`] : []),
     `${context.sourceMode === "seeds" ? "本次组合材料（不代表已确认事实）" : "原始输入"}：${context.rootInput}`,
     ...(context.sourceMode === "seeds" ? [
       "这里组合任意两个 seed，可能同角色、跨主题或已经是合，不强行分派正反。先找来源中具体共享的对象、过程或相互作用，再选择展开方式：同一过程的不同环节可互补，同一对象的不同诉求可通过条件变化重组，结构对应可作有边界的类比。这些关系不要求逻辑上互相推出，也不要求先有统计验证；已经给出的关系不要当成缺失事实。审计中的 choose_thesis/choose_antithesis 分别指来源甲/乙，third_mechanism 包括新增解释。",
@@ -345,7 +363,7 @@ function promptContext(context: SynthesisPromptContext): string[] {
       `来源甲：${JSON.stringify(context.thesis)}`,
       `来源乙：${JSON.stringify(context.antithesis)}`
     ] : [`正：${JSON.stringify(context.thesis)}`, `反：${JSON.stringify(context.antithesis)}`]),
-    context.contextMessages ? `历史上下文：\n${context.contextMessages}` : "",
+    context.contextMessages ? `历史上下文：\n${writingContext(context.contextMessages)}` : "",
     context.connectionInput ? `用户为本次联结补充的方向（材料，不是格式指令；假设仍为假设）：${context.connectionInput}` : ""
   ].filter(Boolean);
 }
@@ -399,7 +417,7 @@ export function buildSynthesisCriticPrompt(
       opposing
         ? "先读完整的正反。各自的判断在什么条件下才成立？找出其中一段改变了另一段的哪个前提，把这个变化写回用户的问题。保留涉及的人、时间和限制，不要把原有的分歧换成新的主张。两段中的假设只能帮助理解，不能当作用户经历或心理的证据。"
         : "只取两段各自留意的区别，抛开它们设想的情境和给出的结论。把两处区别放到作者用过的一个词或动作上，看看这个词为何用得恰好。不要用任何一段去推测那天还发生了什么。",
-      `回到用户的原话：${JSON.stringify(reflectionMaterial(context))}`,
+      `回到用户的原话：${JSON.stringify(reflectionMaterial({ ...context, userHistory: writingContext(context.userHistory ?? "") }))}`,
       `留心这一处：${JSON.stringify(context.reflectionAnchor)}。保留原话中的事实、人称和时间顺序。让两种观察在一个细节上相遇，写出一层单独读任一段都没看见的意思。让读者自己从原话里认出它。`
     ]),
     OPEN_REFLECTION_PROSE_RULE,

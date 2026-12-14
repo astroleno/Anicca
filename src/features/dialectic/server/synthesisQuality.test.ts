@@ -174,3 +174,22 @@ it.each([false, true])("keeps both qualifications when rereading opposite poles 
   expect(prompt).not.toContain(context.rootInput);
   expect(prompt).not.toContain(JSON.stringify(context.reflectionFragments));
 });
+
+it("compacts only adjacent repeated paragraphs in synthesis prompts, retaining the count and the later correction", () => {
+  const clause = "记录每次潮水退去后沙洲露出的时间，再与下一次涨潮对照。";
+  const correction = "改为只比较白天的记录。";
+  const source = { text: "潮汐记录", summary: "潮汐", label: "潮汐", stance: "想法" as const };
+  const userHistory = [clause, clause, clause, correction, clause].join("\n\n");
+  const context = { sourceMode: "seeds" as const, rootInput: "记录", thesis: source, antithesis: source, meaning: true,
+    userHistory, contextMessages: "user: 先看时间\n\n" + userHistory, cards: [] };
+  const draft = buildSynthesisDraftPrompt(context);
+  expect(draft.split(clause)).toHaveLength(5);
+  const critic = buildSynthesisCriticPrompt({ ...context, reflectionAnchor: "沙洲" }, { ...source, stance: "合" });
+  expect(critic.split(clause)).toHaveLength(3);
+  for (const prompt of [draft, critic]) {
+    expect(prompt).toContain("连续出现 3 次");
+    expect(prompt.indexOf(correction)).toBeGreaterThan(prompt.indexOf(clause));
+    expect(prompt.lastIndexOf(clause)).toBeGreaterThan(prompt.indexOf(correction));
+  }
+  expect(context.userHistory).toBe(userHistory);
+});
