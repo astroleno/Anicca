@@ -323,7 +323,7 @@ export async function POST(req: NextRequest) {
             input: [prompt, thinkingSpacePrompt(perspective, "synthesis", context.meaning),
               context.meaning ? reflectiveReading("synthesis", perspective, context.views, context.rereading) : "",
               `必须修复以下审校问题：${issues.join("；")}`,
-              context.reflectionAnchor ? "回到用户原话逐项改正，前一版和审校意见都不能补充事实。删掉越界的推测，不改写成假设。若删去后只剩复述，从两段中各找一处有据的观察，写清放在一起怎样改变了对原句的理解。检查摘要和标题里是否还留着旧判断。" : "",
+              context.reflectionAnchor ? "回到用户原话逐项改正，前一版和审校意见都不能补充事实。删掉越界的推测，不改写成假设。若删去后只剩复述，从两段中找出两种理解都绕不开的细节。试着拿掉那个词或调换先后，看看会失去哪层意思。只交付对原句的细读，别写试改过程。核对正文和摘要里谁对谁做了什么，别让标题或摘要把推测说成定论。" : "",
               context.meaning && "synthesis" in previous
                 ? "返回改好的完整结果。synthesis 内只写且写全 text、summary、label、stance、change 五个字段，stance 为合。不要把审校意见、证据编号或坐标写进这五个字段。若确实缺少联系，仍按 deferred 格式单独返回。"
                 : ""
