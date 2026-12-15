@@ -235,3 +235,11 @@ it("preserves the full record for grounding while compacting a repeated root or 
     expect("connectionInput" in ctx ? ctx.connectionInput : ctx.rootInput).toBe(input);
   }
 });
+
+it("counts two explicitly named conditions without authorizing invented quantities", () => {
+  const pair = "“说出来”和“被接住”是两个条件";
+  expect(findUnsupportedSynthesisQuantities("", pair)).toEqual([]);
+  expect(findUnsupportedSynthesisQuantities("", pair + "，需要两个月和两个人。")).toEqual(["两个"]);
+  expect(findUnsupportedSynthesisQuantities("", "先满足两个条件，才能行动。")).toEqual(["两个"]);
+  expect(findUnsupportedSynthesisQuantities("", "“说出来”和“说出来”是两个条件")).toEqual(["两个"]);
+});

@@ -342,3 +342,22 @@ it("does not mistake JSON-like text inside a quoted string for duplicate fields"
   expect(await finalizeSynthesisMeaning(value, candidate)).toMatchObject({ synthesis: { text: synthesis.text } });
   expect(generate).toHaveBeenCalledOnce();
 });
+
+it("verifies complete evidence when only the synthesis review's outer brace is missing", async () => {
+  generate.mockResolvedValueOnce({ text: synthesisReview(prose(passEvidence)).text.slice(0, -1) });
+  const result = await finalizeSynthesisMeaning(synthesisInput(), candidate);
+  expect(result).toMatchObject({ synthesis: { text: synthesis.text } });
+  expect(generate).toHaveBeenCalledOnce();
+});
+
+it.each([
+  { text: synthesisReview(prose(passEvidence)).text.slice(0, -1), truncated: true },
+  { text: synthesisReview(prose(passEvidence)).text.slice(0, -2) },
+  { text: synthesisReview(prose(passEvidence)).text.slice(0, -1).replace('"pass":true', '"pass":false,"pass":true') },
+  { text: synthesisReview(prose({ ...passEvidence, useA: { unit: "B1" } })).text.slice(0, -1) },
+  respond({ synthesis: { ...verified }, prose: prose(passEvidence) })
+])("never infers missing evidence or trusts misplaced approval %#", async broken => {
+  generate.mockResolvedValue(broken);
+  await expect(finalizeSynthesisMeaning(synthesisInput(), candidate)).rejects.toBeInstanceOf(ReviewerProtocolError);
+  expect(generate).toHaveBeenCalledTimes(2);
+});

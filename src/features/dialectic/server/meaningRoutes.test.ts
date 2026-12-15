@@ -368,3 +368,63 @@ describe("formatting a revised reading", () => {
     expect(generate).toHaveBeenCalledTimes(5);
   });
 });
+
+describe("synthesis after a long discussion", () => {
+  const long = { role: "user", content: "熟悉的地方也会讲不清路。" + "沿路那些不知名字的标记，自己经过时从未留意。".repeat(18) };
+  const post = () => synthesisPost(request({ contextMessages: [long, ...material], perspective: defaultThinkingSpace() }));
+  const hinted = respond({ synthesis: reflection, reflectionAnchor: "熟悉的地方" });
+  const full = respond({ synthesis });
+  const ok = respond({ synthesis: meaningCheck });
+
+  it("does not let a phrase in a long source switch the whole discussion to a short reading", async () => {
+    for (const reply of [hinted, full, ok]) generate.mockResolvedValueOnce(reply);
+    expect((await post()).status).toBe(200);
+    expect(generate.mock.calls[0][0].input).not.toContain("reflectionAnchor");
+    expect(generate.mock.calls[1][0].input).toContain("180–320");
+    expect(generate.mock.calls[1][0].input).not.toContain("60–100");
+    expect(generate.mock.calls[2][0].input).toContain(sources[1].text);
+  });
+
+  it("requires complete prose even if a draft proposed a valid quotation", async () => {
+    for (const reply of [hinted, respond({ synthesis: reflection }), respond({ synthesis: reflection })]) generate.mockResolvedValueOnce(reply);
+    expect((await post()).status).toBe(502);
+    expect(generate.mock.calls[2][0].input).not.toContain("完整结构示意");
+  });
+
+  it("keeps checking invented experiences even without a short-reading anchor", async () => {
+    const unsafe = respond({ synthesis: { ...meaningCheck, hypothesesSafe: false, issues: ["虚构了问路者的情绪"] } });
+    for (const reply of [full, full, unsafe, full, unsafe]) generate.mockResolvedValueOnce(reply);
+    expect((await post()).status).toBe(502);
+    expect(generate.mock.calls[3][0].input).toContain("虚构了问路者的情绪");
+  });
+
+  it("moves unambiguous misplaced coordinates without a rewrite, then audits the unchanged text", async () => {
+    const misplaced = respond({ synthesis: { ...synthesis, spatial: { synthesis: { scale: 0.6 } } } });
+    for (const reply of [full, misplaced, ok]) generate.mockResolvedValueOnce(reply);
+    const response = await post();
+    expect(response.status).toBe(200);
+    expect((await response.json()).synthesis).toMatchObject({ text, perspective: {
+      axes: expect.arrayContaining([expect.objectContaining({ id: "scale", value: 0.6, source: "model" })])
+    } });
+    expect(generate.mock.calls[2][0].input).toContain("完整结构示意");
+  });
+
+  it.each([
+    { synthesis: { ...synthesis, spatial: { synthesis: { scale: 0.6 } } }, spatial: { synthesis: { scale: 0 } } },
+    { synthesis: { ...synthesis, spatial: { synthesis: { scale: "0.6" } } } },
+    { synthesis: { ...synthesis, spatial: { synthesis: { scale: 0.6 } }, extra: "no" } }
+  ])("still rejects conflicting coordinates and malformed fields %#", async bad => {
+    for (const reply of [full, respond(bad), respond(bad)]) generate.mockResolvedValueOnce(reply);
+    expect((await post()).status).toBe(502);
+    expect(generate).toHaveBeenCalledTimes(3);
+  });
+
+  it("uses an unambiguous misplaced rejection to repair the prose, never as approval", async () => {
+    const issue = "两侧说的是能否提前辨认，而非动作先后";
+    const misplaced = respond({ synthesis: { ...meaningCheck, prose: undefined }, prose: { pass: false, issues: [issue] } });
+    for (const reply of [full, full, misplaced, full, ok]) generate.mockResolvedValueOnce(reply);
+    expect((await post()).status).toBe(200);
+    expect(generate.mock.calls[3][0].input).toContain(issue);
+    expect(generate.mock.calls[4][0].input).toContain("完整结构示意");
+  });
+});

@@ -21,6 +21,7 @@ type ReviewContext = {
   trace: GenerationTrace; client: OpenAI; signal: AbortSignal;
   synthesisPolicyChecks?: readonly DialecticRuleCheck[];
   reflectionAnchor?: string;
+  extendedDiscussion?: boolean;
 };
 type ReviewInput<T> = ReviewContext & { results: T; prose?: "branches" | "synthesis" };
 const record = (value: unknown): Record<string, unknown> | null =>
@@ -261,12 +262,24 @@ async function auditProse(context: ReviewContext, prompt: string, maxOutputToken
       client, temperature: 0, maxOutputTokens, input: retry ? `${prompt}\n\n${correction}` : prompt
     }, retry, 10000, retry ? "reviewer_protocol" : undefined);
     signal.throwIfAborted();
-    const reply = response.truncated ? { code: "output_truncated" as const } : parseReviewReply(response.text);
+    let reply = response.truncated ? { code: "output_truncated" as const } : parseReviewReply(response.text);
+    // Some complete verdicts omit only the envelope's last brace. Never
+    // finish a value, a truncated reply, or an incomplete inner object.
+    if (verdictKey === "synthesis" && "code" in reply && reply.code === "invalid_json" && response.text.trimEnd().endsWith("}")) {
+      const closed = parseReviewReply(response.text + "}");
+      if ("data" in closed && Object.keys(closed.data).length === 1 && record(closed.data.synthesis)) reply = closed;
+    }
     const parsed = "data" in reply ? reply.data : null;
     const isPatch = previous && parsed && Object.keys(parsed).every(key => key === "pass" || key === "issues" || key === "evidence");
     const metadata = isPatch ? previous?.metadata ?? null : parsed;
+    const owner = verdictKey && !isPatch ? record(parsed?.[verdictKey]) : null;
+    // A misplaced negative verdict can only request revision. Never take
+    // approval or evidence from outside the required result object.
+    const misplacedRejection = verdictKey === "synthesis" && owner && !("prose" in owner) &&
+      parsed && Object.keys(parsed).length === 2 && record(parsed.prose)?.pass === false
+      ? parsed.prose : undefined;
     const verdict: ProseVerdict = "code" in reply ? { protocolIssues: [reply] }
-      : proseVerdict(verdictKey && !isPatch ? record(reply.data[verdictKey])?.prose : reply.data, targets, previous?.evidence);
+      : proseVerdict(verdictKey && !isPatch ? owner?.prose ?? misplacedRejection : reply.data, targets, previous?.evidence);
     if ("issues" in verdict) {
       trace.check("audit", !verdict.issues.length, retry);
       return { issues: verdict.issues, metadata, passages: verdict.passages };
@@ -295,6 +308,7 @@ async function review<T extends Record<string, Draft>>(input: ReviewInput<T>) {
   const keys = Object.keys(results);
   const branchReview = input.prose === "branches";
   const synthesisReview = input.prose === "synthesis";
+  const checkPersonalFacts = synthesisReview && (input.reflectionAnchor || input.extendedDiscussion);
   const rules = synthesisReview ? input.synthesisPolicyChecks ?? [] : [];
   let targets: EvidenceTargets = {};
   if (branchReview) {
@@ -394,7 +408,7 @@ async function review<T extends Record<string, Draft>>(input: ReviewInput<T>) {
   const reviewed = Object.fromEntries(Object.entries(results).map(([key, draft]) => {
     const item = record(parsed?.[key]);
     const failures = Array.isArray(item?.issues) && item.issues.every(issue => typeof issue === "string") ? item.issues as string[] : null;
-    if (synthesisReview && input.reflectionAnchor) {
+    if (checkPersonalFacts) {
       // An explicit rejection of a factual claim matters outside self-report
       // lenses too, even when the separate prose verdict happened to pass.
       if (item?.hypothesesSafe === false || failures?.length) {
@@ -405,7 +419,7 @@ async function review<T extends Record<string, Draft>>(input: ReviewInput<T>) {
     if (item?.hypothesesSafe !== true || !failures || failures.length) issues.push(`${key}: ${failures?.join("；") || "假设语气未核对通过"}`);
     // The prose reviewer can approve a plausible but invented memory.
     // Check anchored readings even when no self-report axis was selected.
-    const claimIssues = synthesisReview && input.reflectionAnchor ? contentIssues : issues;
+    const claimIssues = checkPersonalFacts ? contentIssues : issues;
     claimIssues.push(...unsupportedPersonalClaims(`${draft.text}。${draft.summary}`, userMaterial, item?.personalEvidence).map(quote => `${key}: 下句尚未核对到原文依据：${quote}。若用户已明确提供，保留事实并归因转述或引用用户原文；否则仅将该处改成条件假设。不要把已提供的反馈降成假设，也不要补写其他经历。`));
     const change = record(item?.change);
     // The same audit must establish newness as well as quote grounding. A

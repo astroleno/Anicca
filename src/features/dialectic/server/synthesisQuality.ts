@@ -45,6 +45,7 @@ type SynthesisPromptContext = {
   meaning?: boolean;
   userHistory?: string;
   previousReadings?: string[];
+  extendedDiscussion?: boolean;
   reflectionAnchor?: string;
   reflectionFragments?: [string, string];
   rereading?: Rereading;
@@ -65,7 +66,7 @@ const REFLECTION_LENGTH_RULE = "正文写 60–100 字左右。把新发现写�
 
 /** A short reading needs a verifiable phrase from the writer, never a generated seed. */
 function reflectionMaterial(context: SynthesisPromptContext) {
-  if (!context.meaning || context.cards.length || context.audit) return [];
+  if (!context.meaning || context.cards.length || context.audit || context.extendedDiscussion) return [];
   return [context.sourceMode === "seeds" ? "" : context.rootInput, context.userHistory, context.connectionInput]
     .flatMap(value => value?.split(/\r?\n/u) ?? [])
     .map(line => line.trim()).filter(Boolean);
@@ -120,6 +121,12 @@ function extractGuardedQuantities(value: string): string[] {
   return [...new Set(matches.filter(match => {
     const after = value.slice(match.index! + match[0].length);
     if (/[个条]$/u.test(match[0]) && structuralNouns.test(after)) return false;
+    // A pair explicitly named in this sentence is countable in the prose.
+    // A bare requirement to meet two conditions still needs source support.
+    if (match[0] === "两个" && after.startsWith("条件")) {
+      const pair = /[“「]([^”」“「。！？]{1,30})[”」](?:和|与|、)[“「]([^”」“「。！？]{1,30})[”」]是$/u.exec(value.slice(0, match.index));
+      if (pair && pair[1].trim() && pair[2].trim() && pair[1].trim() !== pair[2].trim()) return false;
+    }
     // A verifiable word count ("“蹲下去”这三个字") is neither a quota nor evidence for one.
     if (match[0].endsWith("个") && after.startsWith("字")) {
       const quote = /[“「‘『"]([^”」’』"\n]{1,9})[”」’』"]这$/u.exec(value.slice(0, match.index));

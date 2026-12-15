@@ -21,6 +21,7 @@ import {
   parseSynthesisAudit,
   readReflectionAnchor,
   readReflectionFragments,
+  SYNTHESIS_TEXT_MAX,
   type SynthesisAudit,
   SynthesisResult,
   SynthesisSource
@@ -251,12 +252,17 @@ export async function POST(req: NextRequest) {
     const comparisons = previous.map(({ text }, index) => ({
       id: `earlier-${index + 1}`, label: "此前的合", text: text.slice(0, 1200)
     }));
+    const rereading = readRereading(body.rereading, body.contextMessages, sources?.pair);
+    // A phrase in a long discussion is not permission to compress the two
+    // sources into a close reading. Only count the writer's own material.
+    const extendedDiscussion = seedMode && body.meaningVersion === 1 && !rereading &&
+      !candidates.length && Array.from(userHistory.trim()).length > SYNTHESIS_TEXT_MAX;
     const draftContext: SynthesisStageContext = {
       meaning: body.meaningVersion === 1,
       connectionInput,
       sourceMode: seedMode ? "seeds" : undefined,
       views: sources?.views,
-      rereading: readRereading(body.rereading, body.contextMessages, sources?.pair),
+      rereading, extendedDiscussion,
       perspective,
       rootInput,
       thesis: selectedSources[0],
@@ -296,7 +302,7 @@ export async function POST(req: NextRequest) {
       sources: [{ id: "source-a", ...context.thesis }, { id: "source-b", ...context.antithesis }],
       comparisons,
       userMaterial: [seedMode ? "" : rootInput, connectionInput, userHistory].filter(Boolean).join("\n"),
-      reflectionAnchor: context.reflectionAnchor,
+      reflectionAnchor: context.reflectionAnchor, extendedDiscussion,
       synthesisPolicyChecks: getDialecticRuleChecks(cards),
       context: context.contextMessages, perspective, meaning: Boolean(context.meaning), trace, client, signal: req.signal
     };

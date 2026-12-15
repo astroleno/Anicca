@@ -1,11 +1,28 @@
 import { parseStrictJsonObject } from "@/lib/openai/parseStrictJsonObject";
 import { annotatePerspective, normalizeAxisSuggestions, type ThinkingSpace } from "./model";
 
+function isObject(value: unknown): value is Record<string, unknown> {
+  return !!value && typeof value === "object" && !Array.isArray(value);
+}
+
 /** Only the two optional sidecars are removed; unknown content keys stay strict. */
 export function perspectiveEnvelope(output: string, space?: ThinkingSpace) {
   const parsed = space ? parseStrictJsonObject(output) : null;
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return { content: output, spatial: {} as Record<string, unknown>, suggestions: [] };
   const { spatial, suggestedAxes, ...content } = parsed as Record<string, unknown>;
+  // A model can close synthesis one level too late. Move only the exact
+  // coordinate sidecar; all content keys still undergo strict validation.
+  if (space && !("spatial" in parsed) && isObject(content.synthesis)) {
+    const { spatial: nested, ...body } = content.synthesis;
+    if (isObject(nested) && Object.keys(nested).length === 1 && isObject(nested.synthesis)) {
+      const entries = Object.entries(nested.synthesis);
+      if (entries.length && entries.every(([id, value]) =>
+        space.axes.some(axis => axis.id === id) && typeof value === "number" && Math.abs(value) <= 1)) {
+        return { content: JSON.stringify({ ...content, synthesis: body }), spatial: nested,
+          suggestions: normalizeAxisSuggestions(suggestedAxes, space.axes) };
+      }
+    }
+  }
   return { content: JSON.stringify(content), spatial: spatial && typeof spatial === "object" && !Array.isArray(spatial) ? spatial as Record<string, unknown> : {},
     suggestions: normalizeAxisSuggestions(suggestedAxes, space?.axes) };
 }
