@@ -132,7 +132,7 @@ function layoutOwnedSeedLabels(
     const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
     // A wrapped title has already traded width for height. Compressing it
     // again would invalidate the measured box and can leave one glyph per row.
-    const widths = label.ordinaryTier !== "focus" && !label.wrapSourceTitle && (label.followSource || label.followSeed)
+    const widths = !label.wrapSourceTitle && (label.followSource || label.followSeed)
       ? new Set([label.width, Math.max(44, label.width - 12), Math.max(44, label.width - 24), 44])
       : [label.width];
     const ranked: { box: SeedLabelBox; score: number }[] = [];
@@ -171,7 +171,7 @@ function layoutOwnedSeedLabels(
         const own = owner ? captionSurfaceDistance(title, owner) : 0;
         const wrong = (label.followSource || label.followSeed) && surfaces.some(surface =>
           surface.id !== label.id && captionSurfaceDistance(title, surface) < own + gap);
-        if (label.ordinaryTier !== "focus" && ((label.followSeed && own > titleHeight) || wrong)) continue;
+        if ((label.followSeed && own > titleHeight) || wrong) continue;
         const movement = Math.hypot(x - label.x, y - label.y);
         // A tangent at the inner edge can be mathematically close to one seed
         // but visually read as a title for the pair. Prefer a vertical anchor

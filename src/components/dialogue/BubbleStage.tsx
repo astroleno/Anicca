@@ -12,7 +12,7 @@ import { useStageTouchNavigation } from "./useStageTouchNavigation";
 import { useCoarsePointer } from "./useCoarsePointer";
 import { seedTitle } from "@/features/dialectic/seedTitle";
 import { stageGestureHint } from "@/features/dialectic/platform";
-import { placeSeeds } from "@/features/dialectic/seedPlacement";
+import { placeSeeds, separateCompactSeeds } from "@/features/dialectic/seedPlacement";
 import { DialogueStageNode, DialogueSynthesisAction } from "@/features/dialectic/viewModel";
 import { StagePan, StagePoint } from "@/types/anicca";
 import dynamic from "next/dynamic";
@@ -405,7 +405,11 @@ export function BubbleStage({
     return () => mediaQuery.removeListener(updateViewportMode);
   }, []);
 
-  const getNodePosition = (node: DialogueStageNode): StagePoint => {
+  const displayPositions = useMemo(() => compactOrdinary
+    ? separateCompactSeeds(nodes, placements[stageLayoutMode], labelGeometry)
+    : placements[stageLayoutMode], [compactOrdinary, nodes, placements, stageLayoutMode, labelGeometry]);
+
+  const getNodePosition = useCallback((node: DialogueStageNode): StagePoint => {
     const synthesis = synthesisGeometry[node.id];
     if (synthesis) return synthesisOverrides?.[node.id] || synthesis.center;
     const defaultPosition = usesCompactGrowthLayout && node.compactSeedX !== undefined && node.compactSeedY !== undefined
@@ -413,30 +417,19 @@ export function BubbleStage({
       : { x: node.seedX, y: node.seedY };
 
     return clampNodePosition(
-      { ...(placements[stageLayoutMode][node.id] || defaultPosition), z: placements[stageLayoutMode][node.id]?.z ?? node.seedZ },
+      { ...(displayPositions[node.id] || defaultPosition), z: displayPositions[node.id]?.z ?? node.seedZ },
       node.isGrowthPerspective ? GROWTH_NODE_MAX_Y_PERCENT : NODE_MAX_Y_PERCENT
     );
-  };
+  }, [displayPositions, usesCompactGrowthLayout, synthesisGeometry, synthesisOverrides]);
 
   const invitations = useMemo(() => readingOrbit && onAimThinking ? readingInvitations(thinkingSpace, nodes, readingOrbit.layout) : [],
     [readingOrbit, onAimThinking, thinkingSpace, nodes]);
 
   const basePositionedNodes = useMemo(() => nodes.map((node) => {
-    const defaultPosition = usesCompactGrowthLayout && node.compactSeedX !== undefined && node.compactSeedY !== undefined
-      ? { x: node.compactSeedX, y: node.compactSeedY }
-      : { x: node.seedX, y: node.seedY };
     const orbitPlace = readingOrbit?.places[node.id];
     if (orbitPlace?.x !== undefined && orbitPlace.y !== undefined) return { node, position: { x: orbitPlace.x, y: orbitPlace.y, z: 0 } };
-    const synthesis = synthesisGeometry[node.id];
-    if (synthesis) return { node, position: synthesisOverrides?.[node.id] || synthesis.center };
-    return {
-      node,
-      position: clampNodePosition(
-        { ...(placements[stageLayoutMode][node.id] || defaultPosition), z: placements[stageLayoutMode][node.id]?.z ?? node.seedZ },
-        node.isGrowthPerspective ? GROWTH_NODE_MAX_Y_PERCENT : NODE_MAX_Y_PERCENT
-      )
-    };
-  }), [nodes, placements, stageLayoutMode, usesCompactGrowthLayout, readingOrbit, synthesisGeometry, synthesisOverrides]);
+    return { node, position: getNodePosition(node) };
+  }), [nodes, getNodePosition, readingOrbit]);
 
   // While a 合 forms, its two sources lean toward each other and bridge through it; they return when it arrives.
   const convergingIds = pendingPreview?.kind === "synthesis" ? [pendingPreview.thesisId, pendingPreview.antithesisId] : null;

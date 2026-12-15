@@ -111,6 +111,10 @@ export async function runThoughtFlow(browser, { baseUrl, outputDir, setActivePag
         await monitor.forward(route, call);
       } else {
         call.status = 200; call.response = thoughtFlowResponseFor(endpoint, input, ++sequence); call.elapsedMs = Date.now() - started;
+        // Reproduce a mobile return where 反 and 合 share a title but differ in ID and prose.
+        if (spec.width === 390 && endpoint === "/api/synthesis") {
+          call.response.synthesis.label = calls.find(item => item.endpoint === "/api/branches").response.antithesis.label;
+        }
         await route.fulfill({ json: call.response });
       }
     });
@@ -306,13 +310,14 @@ export async function runThoughtFlow(browser, { baseUrl, outputDir, setActivePag
       await closeReading();
       return button;
     };
-    const returnToSynthesis = async label => {
+    const returnToSynthesis = async ({ id, meta: { label } }) => {
       await activate(page.getByRole("button", { name: "演化全景", exact: true }));
       const overview = page.getByTestId("evolution-overview");
       await overview.getByRole("textbox", { name: "搜索想法或极性" }).fill(label);
-      await activate(overview.getByRole("button").filter({ hasText: label }));
+      await activate(overview.getByRole("button", { name: label + " 合流", exact: true }));
       await activate(overview.getByRole("button", { name: "进入种子", exact: true }));
       await reading.waitFor();
+      await page.getByTestId(`dialogue-stage-node-${id}`).and(page.locator('[data-reading-role="main"]')).waitFor();
       await closeReading();
     };
     const readCommonParent = async (geometry, pole, restore) => {
@@ -468,18 +473,19 @@ export async function runThoughtFlow(browser, { baseUrl, outputDir, setActivePag
       assertSourceLayout(synthesisLayout, graph);
       assertTiers(synthesisTiers);
       await assertCompactCaptions();
-      if (spec.width === 320) await readCommonParent(synthesisTiers, pole, () => returnToSynthesis(synthesis.meta.label));
+      if (spec.width === 320) await readCommonParent(synthesisTiers, pole, () => returnToSynthesis(synthesis));
       for (const [index, sourceId] of synthesis.parents.entries()) {
         await openSeed(sourceId, { sourceTarget: index === 1 ? "surface" : "caption" });
         assert.equal(await panel.getByRole("heading", { level: 2 }).innerText(), graph.nodes[sourceId].meta.label);
-        await openSeed(synthesis.id);
+        // Test both return targets. A source and its synthesis may have the same title.
+        await openSeed(synthesis.id, { sourceTarget: index === 1 ? "caption" : "surface" });
         assert.equal(await panel.getByRole("heading", { level: 2 }).innerText(), synthesis.meta.label);
         await closeReading();
         await page.getByTestId("dialogue-synthesis-context").waitFor();
       }
       if (spec.width <= 640) {
         await checkDistant(synthesisTiers.find(seed => seed.tier === "distant" && !seed.commonParent), graph);
-        await returnToSynthesis(synthesis.meta.label);
+        await returnToSynthesis(synthesis);
       }
       await activate(page.getByRole("button", { name: "展开来源", exact: true }));
       const sourceContext = page.getByTestId("dialogue-source-context");

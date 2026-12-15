@@ -242,7 +242,7 @@ export async function runJohariSynthesis(browser, options) {
     snapshot.focusedNodeId = "branch-a";
     snapshot.stageLayouts = { [`seeds:${snapshot.workspaceId}`]: {
       nodePositions: {}, pan: { x: 0, y: 0 }, compact: { pan: { x: 0, y: 0 }, nodePositions: {
-        "branch-a": { x: 70, y: 25 }, root: { x: 18, y: 56 }, a: { x: 44, y: 47 }, b: { x: 73, y: 65 }
+        "branch-a": { x: 70, y: 25 }, root: { x: 18, y: 62 }, a: { x: 44, y: 47 }, b: { x: 73, y: 65 }
       } }
     } };
     await loadSynthesisSnapshot(overlap, snapshot);

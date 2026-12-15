@@ -1,4 +1,4 @@
-import { arrangeSeedScene, placeSeeds } from "./seedPlacement";
+import { arrangeSeedScene, placeSeeds, separateCompactSeeds } from "./seedPlacement";
 import type { DialogueStageNode } from "./sceneProjection";
 
 const seed = (id: string, x: number, y: number, origins: string[] = []): DialogueStageNode => ({
@@ -78,4 +78,54 @@ it("balances a new pair around its source without moving saved or spatial positi
   const placed = arrangeSeedScene([nodes[0], { ...nodes[1], spatialCoordinates: { x: -.8, y: .8 } }, nodes[2]]);
   expect(placed[1].seedY).toBe(30);
   expect(placed[1].compactSeedY).toBe(30);
+});
+
+describe("compact stage after returning from a synthesis", () => {
+  const viewport = { width: 390, height: 539, insets: { top: 108, bottom: 6 } };
+  const scene: DialogueStageNode[] = [
+    { ...seed("focus", 21, 27), label: "退出须有交接", ordinaryTier: "focus", branchType: "反" },
+    { ...seed("origin", 48, 79), ordinaryTier: "direct" },
+    { ...seed("result", 48, 79), label: "退出须有交接", ordinaryTier: "direct", branchType: "合" }
+  ];
+  const positions = { focus: { x: 21, y: 27 }, origin: { x: 48, y: 79 }, result: { x: 48, y: 79, z: .12 } };
+
+  it.each([0, 3])("separates overlapping centres after reload without changing saved points (offset %i)", dx => {
+    const saved = { ...positions, result: { ...positions.result, x: 48 + dx } };
+    const original = structuredClone(saved);
+    const display = separateCompactSeeds(scene, saved, viewport);
+    expect(display.focus).toEqual(saved.focus);
+    expect(display.origin).toEqual(saved.origin);
+    expect(display.result.z).toEqual(.12);
+    expect(Math.hypot((display.result.x - display.origin.x) * 3.9, (display.result.y - display.origin.y) * 5.39)).toBeGreaterThan(66);
+    expect(separateCompactSeeds([...scene].reverse(), original, viewport)).toEqual(display);
+    expect(separateCompactSeeds(scene.map(n => ({ ...n, label: n.id })), saved, viewport)).toEqual(display);
+    expect(saved).toEqual(original);
+  });
+
+  it("keeps the selected node clear of the toolbar on a short screen", () => {
+    const display = separateCompactSeeds(scene, positions, { ...viewport, width: 320, height: 263 });
+    for (const point of Object.values(display)) {
+      expect(point.y * 2.63).toBeGreaterThanOrEqual(129.99);
+      expect(point.y * 2.63).toBeLessThanOrEqual(235.01);
+    }
+  });
+
+  it("reserves caption space when the result coincides with its focused source under the toolbar", () => {
+    const nodes: DialogueStageNode[] = [...scene, { ...seed("root", 50, 42), ordinaryTier: "distant" },
+      { ...seed("other", 25.5, 60), ordinaryTier: "distant" }];
+    const saved = { ...positions, result: positions.focus, root: { x: 50, y: 42 }, other: { x: 25.5, y: 60 } };
+    const display = separateCompactSeeds(nodes, saved, { ...viewport, width: 320, height: 263 });
+    expect(display.result.y * 2.63).toBeGreaterThan(108 + 33 + 44);
+    expect(display.result.x).toBeGreaterThan(display.origin.x);
+  });
+
+  it("leaves a tappable neighbour in place when only the outer edges overlap", () => {
+    const saved = { focus: { x: 72, y: 25 }, origin: { x: 73, y: 52 } };
+    const short = { width: 320, height: 263, insets: { top: 0, bottom: 0 } };
+    expect(separateCompactSeeds(scene.slice(0, 2), saved, short)).toBe(saved);
+  });
+
+  it("preserves distinct positions even if a hidden seed shares one", () => {
+    expect(separateCompactSeeds(scene.slice(0, 2), positions, viewport)).toBe(positions);
+  });
 });

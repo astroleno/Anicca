@@ -30,6 +30,60 @@ export function arrangeSeedScene(nodes: DialogueStageNode[]): DialogueStageNode[
   });
 }
 
+const grid: StagePoint[] = [];
+for (let row = 0; row < 7; row++) {
+  for (let column = 0; column < 9; column++) grid.push({
+    x: 18 + column * 7.5 + (row % 2 ? 3 : 0),
+    y: 16 + row * 10.5 + (column % 2 ? 2 : 0)
+  });
+}
+
+/** Nodes laid out in different neighbourhoods can own the same saved point.
+ * Resolve collisions for this view only, before projecting surfaces and labels. */
+export function separateCompactSeeds(nodes: DialogueStageNode[], saved: Record<string, StagePoint>,
+  { width, height, insets }: { width: number; height: number; insets: { top: number; bottom: number } }) {
+  if (!width || !height) return saved;
+  const radius = { focus: 46, direct: 33, distant: 22 };
+  // Keep a 44px tap target clear of the source strip and composer.
+  const top = Math.max(12, (insets.top + 22) / height * 100);
+  const bottom = Math.min(84, (height - insets.bottom - 22) / height * 100);
+  const visible = (point: StagePoint) => top < bottom && (point.y < top || point.y > bottom)
+    ? { ...point, y: Math.max(top, Math.min(bottom, point.y)) } : point;
+  const ordered = nodes.flatMap(({ id, ordinaryTier }) => saved[id] && ordinaryTier
+    ? [{ id, point: visible(saved[id]), r: radius[ordinaryTier] }] : [])
+    .sort((a, b) => b.r - a.r || a.id.localeCompare(b.id));
+  const fixed: typeof ordered = [];
+  const move: typeof ordered = [];
+  const distance = (a: StagePoint, b: StagePoint) => Math.hypot((a.x - b.x) * width / 100, (a.y - b.y) * height / 100);
+  // Reserve the focus, then its neighbours, then the other visible seeds.
+  // Don't dislodge an unrelated node to make room for a returning one.
+  for (const item of ordered) {
+    // A slight overlap of outer edges is fine if both centres still have a 44px target.
+    const overlaps = fixed.some(other => distance(item.point, other.point) < Math.max(item.r, other.r) + 22);
+    if (overlaps) move.push(item);
+    else fixed.push(item);
+  }
+  if (!move.length && fixed.every(item => item.point === saved[item.id])) return saved;
+  const display = { ...saved };
+  for (const item of fixed) display[item.id] = item.point;
+  for (const item of move) {
+    const clearance = (candidate: StagePoint) =>
+      Math.min(...fixed.map(other => distance(candidate, other.point) - item.r - other.r));
+    const choices = grid.map(visible).map(point => ({ point, gap: clearance(point), travel: distance(item.point, point) }));
+    // Leave a caption lane where possible. On a tight stage maximise clearance.
+    const free = choices.filter(choice => choice.gap >= 24);
+    // A captioned seed against the toolbar has no room above it if a distant seed fills the row below.
+    const cost = (choice: typeof choices[number]) => choice.travel + (item.r === radius.direct
+      ? Math.max(0, insets.top + item.r + 44 - choice.point.y * height / 100) : 0);
+    const best = free.length ? free.sort((a, b) => cost(a) - cost(b))[0]
+      : choices.sort((a, b) => b.gap - a.gap || a.travel - b.travel)[0];
+    const point = { ...item.point, ...best.point };
+    display[item.id] = point;
+    fixed.push({ ...item, point });
+  }
+  return display;
+}
+
 /** Preserve saved positions. Only new arrivals compete for space near their sources. */
 export function placeSeeds(nodes: DialogueStageNode[], saved: Record<string, StagePoint> = {}, compact = false) {
   const result = { ...saved };
@@ -56,12 +110,7 @@ export function placeSeeds(nodes: DialogueStageNode[], saved: Record<string, Sta
     const minimumClearance = compact ? 22 : 29;
     if (!initial || node.spatialCoordinates || (hasSpatialSeeds && occupied.some(other => distance(fallback, other) < minimumClearance))) {
       let candidates: StagePoint[] = converges ? [center, fallback] : [fallback];
-      for (let row = 0; row < 7; row++) {
-        for (let column = 0; column < 9; column++) candidates.push({
-          x: 18 + column * 7.5 + (row % 2 ? 3 : 0),
-          y: 16 + row * 10.5 + (column % 2 ? 2 : 0)
-        });
-      }
+      candidates.push(...grid);
       const scores = node.spatialCoordinates;
       if (scores) {
         const matching = candidates.filter(point => (Math.abs(scores.x || 0) < .4 || ((point.x - 50) * (scores.x || 0) >= 0))
