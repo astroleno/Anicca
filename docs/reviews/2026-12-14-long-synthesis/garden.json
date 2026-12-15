@@ -1,0 +1,1149 @@
+[
+  {
+    "case": 1,
+    "source": "docs/reviews/2026-10-28-surface-controls/verification/public-live.json",
+    "index": 0,
+    "sha256": "6780a26c3c9ee6745be9848094767463b0159e36754c1b65d5b4453115cc5e4e",
+    "baseline": {
+      "status": 200,
+      "shortPrompt": true,
+      "chars": 95,
+      "calls": 4,
+      "repairs": [
+        "contract"
+      ]
+    },
+    "intermediate": {
+      "status": 200,
+      "shortPrompt": false,
+      "chars": 275,
+      "calls": 4,
+      "repairs": [
+        "reviewer_protocol"
+      ]
+    },
+    "release": {
+      "status": 200,
+      "ms": 5360,
+      "chars": 212,
+      "details": null,
+      "evidence": true,
+      "providerCalls": 3,
+      "repairs": [],
+      "checks": [
+        {
+          "stage": "draft",
+          "repair": false,
+          "valid": true
+        },
+        {
+          "stage": "critic",
+          "repair": false,
+          "valid": true
+        },
+        {
+          "stage": "audit",
+          "repair": false,
+          "valid": true
+        }
+      ],
+      "answer": {
+        "label": "试错先约",
+        "text": "甲说的“不必先说服全体”，把开放角落读成个人试错的自由，代价落在发起者要先判断能否改动、由谁复位。乙提醒，临时尝试本身已改变旁人面对的条件：如果成员只是在角落摆几盆植物，旁人可能把它看成公共改造而非试验，未参与者要等现场成形后才被动表达。两处合看，自由与负担并非只由热情分配：允许先做的小门槛，同时决定影响何时进入他人的视野。因此“先试，再商量”要成立，代价不只在发起者是否能复位，也在别人能否在变化成形前就知道、表达影响。",
+        "summary": "低门槛试错的自由同时制造进入视野的时差；发起者独自承担复位问题，未参与者则要等现场成形才被动表达。"
+      },
+      "stages": [
+        {
+          "stage": "draft",
+          "ms": 2520,
+          "outcome": "success"
+        },
+        {
+          "stage": "critic",
+          "ms": 1778,
+          "outcome": "success"
+        },
+        {
+          "stage": "audit",
+          "ms": 1014,
+          "outcome": "success"
+        }
+      ]
+    },
+    "beforeDeadline": {
+      "status": 200,
+      "ms": 6700,
+      "chars": 193,
+      "details": null,
+      "evidence": true,
+      "providerCalls": 3,
+      "repairs": [],
+      "checks": [
+        {
+          "stage": "draft",
+          "repair": false,
+          "valid": true
+        },
+        {
+          "stage": "critic",
+          "repair": false,
+          "valid": true
+        },
+        {
+          "stage": "audit",
+          "repair": false,
+          "valid": true
+        }
+      ],
+      "stages": [
+        {
+          "stage": "draft",
+          "ms": 2516,
+          "outcome": "success"
+        },
+        {
+          "stage": "critic",
+          "ms": 2091,
+          "outcome": "success"
+        },
+        {
+          "stage": "audit",
+          "ms": 2055,
+          "outcome": "success"
+        }
+      ]
+    }
+  },
+  {
+    "case": 2,
+    "source": "docs/reviews/2026-10-28-surface-controls/verification/public-live.json",
+    "index": 1,
+    "sha256": "5d5d0ac1e5ea240c8143361c23649a2f017190e9bf54e8528da0f2f947fe5bd6",
+    "baseline": {
+      "status": 200,
+      "shortPrompt": true,
+      "chars": 120,
+      "calls": 6,
+      "repairs": [
+        "contract",
+        "prose"
+      ]
+    },
+    "intermediate": {
+      "status": 502,
+      "shortPrompt": false,
+      "chars": 0,
+      "calls": 3,
+      "repairs": [
+        "contract"
+      ],
+      "failure": "synthesis critic failed contract after one repair"
+    },
+    "release": {
+      "status": 200,
+      "ms": 5175,
+      "chars": 236,
+      "details": null,
+      "evidence": true,
+      "providerCalls": 3,
+      "repairs": [],
+      "checks": [
+        {
+          "stage": "draft",
+          "repair": false,
+          "valid": true
+        },
+        {
+          "stage": "critic",
+          "repair": false,
+          "valid": true
+        },
+        {
+          "stage": "audit",
+          "repair": false,
+          "valid": true
+        }
+      ],
+      "answer": {
+        "label": "察觉劳动轮换",
+        "text": "开口机会平等与负担均摊是两件事。侧甲让‘持续商量’有了入口：察觉损耗者不必先自证清白，损耗才可进入议事。但入口只保证说得出，不保证有人接着说。若每次都由最在意的人先开口，她便在承担维护之外多做一重察觉劳动，其他人因有人代劳而更少查看，开口反成集中渠道。两处细节因此可以分开：入口处理说得出，轮值查看与受影响者核对处理谁来看、谁被算入；临时活动后若由成员轮换查看并记录恢复项，再请未参与者核对受影响处，沉默者的损耗才不至于始终不可见。轮值若变成填表负担，开口仍须保持无门槛。",
+        "summary": "开口权只解决损耗说得出，轮值查看与受影响者核对才把察觉劳动和沉默者的损耗纳入商量；两者分开后，低门槛入口才不会变成集中渠道。"
+      },
+      "stages": [
+        {
+          "stage": "draft",
+          "ms": 1995,
+          "outcome": "success"
+        },
+        {
+          "stage": "critic",
+          "ms": 2244,
+          "outcome": "success"
+        },
+        {
+          "stage": "audit",
+          "ms": 926,
+          "outcome": "success"
+        }
+      ]
+    },
+    "beforeDeadline": {
+      "status": 200,
+      "ms": 9102,
+      "chars": 250,
+      "details": null,
+      "evidence": true,
+      "providerCalls": 3,
+      "repairs": [],
+      "checks": [
+        {
+          "stage": "draft",
+          "repair": false,
+          "valid": true
+        },
+        {
+          "stage": "critic",
+          "repair": false,
+          "valid": true
+        },
+        {
+          "stage": "audit",
+          "repair": false,
+          "valid": true
+        }
+      ],
+      "stages": [
+        {
+          "stage": "draft",
+          "ms": 4083,
+          "outcome": "success"
+        },
+        {
+          "stage": "critic",
+          "ms": 3401,
+          "outcome": "success"
+        },
+        {
+          "stage": "audit",
+          "ms": 1604,
+          "outcome": "success"
+        }
+      ]
+    }
+  },
+  {
+    "case": 3,
+    "source": "docs/reviews/2026-10-28-surface-controls/verification/public-live.json",
+    "index": 2,
+    "sha256": "52f57f57f49d1e10b93f2a9b483944f400b82330ff3df844fa8f2b34dce1a7bd",
+    "baseline": {
+      "status": 200,
+      "shortPrompt": true,
+      "chars": 181,
+      "calls": 6,
+      "repairs": [
+        "prose",
+        "contract"
+      ]
+    },
+    "intermediate": {
+      "status": 200,
+      "shortPrompt": false,
+      "chars": 189,
+      "calls": 3,
+      "repairs": []
+    },
+    "release": {
+      "status": 200,
+      "ms": 4991,
+      "chars": 230,
+      "details": null,
+      "evidence": true,
+      "providerCalls": 3,
+      "repairs": [],
+      "checks": [
+        {
+          "stage": "draft",
+          "repair": false,
+          "valid": true
+        },
+        {
+          "stage": "critic",
+          "repair": false,
+          "valid": true
+        },
+        {
+          "stage": "audit",
+          "repair": false,
+          "valid": true
+        }
+      ],
+      "answer": {
+        "label": "说明非承诺",
+        "text": "角落能否持续引发共同发现，取决于一个常被混在一起的区分：事前公开说明与事后恢复承诺。甲说得对，越界判断、改动预判和恢复尺度在商量启动前已压在发起者身上，不先被看见，就无人知道要协商什么。乙的追问则限定这份说明的功能：活动未发生，恢复范围只能猜测，若前置说明被当成对具体恢复的承诺，谨慎者会因写不牢而放弃，敢写者反可用一纸计划换取空间。两相结合，说明只需交代可回退的做法与愿意接受异议的入口，使他人看得见、能介入；无回应既不授权继续改动，也不免除事后调整的责任。",
+        "summary": "把前置说明与恢复承诺分开：说明只给可回退做法与异议入口，不承诺具体恢复范围，也不把无回应当作默许。"
+      },
+      "stages": [
+        {
+          "stage": "draft",
+          "ms": 2214,
+          "outcome": "success"
+        },
+        {
+          "stage": "critic",
+          "ms": 1685,
+          "outcome": "success"
+        },
+        {
+          "stage": "audit",
+          "ms": 1080,
+          "outcome": "success"
+        }
+      ]
+    },
+    "beforeDeadline": {
+      "status": 200,
+      "ms": 7318,
+      "chars": 256,
+      "details": null,
+      "evidence": true,
+      "providerCalls": 3,
+      "repairs": [],
+      "checks": [
+        {
+          "stage": "draft",
+          "repair": false,
+          "valid": true
+        },
+        {
+          "stage": "critic",
+          "repair": false,
+          "valid": true
+        },
+        {
+          "stage": "audit",
+          "repair": false,
+          "valid": true
+        }
+      ],
+      "stages": [
+        {
+          "stage": "draft",
+          "ms": 2832,
+          "outcome": "success"
+        },
+        {
+          "stage": "critic",
+          "ms": 2316,
+          "outcome": "success"
+        },
+        {
+          "stage": "audit",
+          "ms": 2158,
+          "outcome": "success"
+        }
+      ]
+    }
+  },
+  {
+    "case": 4,
+    "source": "docs/reviews/2026-10-28-surface-controls/verification/public-live.json",
+    "index": 3,
+    "sha256": "4c57d22cdc69120d4fd6354238e6838d262d48fb43236c6ab171a2b231e37855",
+    "baseline": {
+      "status": 200,
+      "shortPrompt": true,
+      "chars": 81,
+      "calls": 4,
+      "repairs": [
+        "contract"
+      ]
+    },
+    "intermediate": {
+      "status": 200,
+      "shortPrompt": false,
+      "chars": 200,
+      "calls": 3,
+      "repairs": []
+    },
+    "release": {
+      "status": 200,
+      "ms": 5221,
+      "chars": 252,
+      "details": null,
+      "evidence": true,
+      "providerCalls": 3,
+      "repairs": [],
+      "checks": [
+        {
+          "stage": "draft",
+          "repair": false,
+          "valid": true
+        },
+        {
+          "stage": "critic",
+          "repair": false,
+          "valid": true
+        },
+        {
+          "stage": "audit",
+          "repair": false,
+          "valid": true
+        }
+      ],
+      "answer": {
+        "label": "痕迹接回应",
+        "text": "翻土、多出的盆栽之所以能成为线索，是因为未参与者由此辨认出“这里有人在试”，而不是因为他已知该问谁。甲描述的是辨认发生：模糊不适被具体化为可发问的经验；乙指出辨认之后仍有一个空隙——该不该开口、向谁开口，并不由痕迹本身给出。若没有可找到的回应者，痕迹越清楚，越容易被读成已经完成的占用，等待的负担便独自落回他身上。因此，持续开放的条件并非“留下痕迹”或“设有节点”各自独立成立，而是回应节点使痕迹从旁证转为可进入的对话入口：先有可见的临时变化，才谈得上向谁确认；有了可确认的对象，辨认才不至于悬在猜测里。",
+        "summary": "可见痕迹只完成辨认，回应节点决定辨认能否成为对话；两者须在同一段临时使用中衔接，否则痕迹反而加重等待。"
+      },
+      "stages": [
+        {
+          "stage": "draft",
+          "ms": 2088,
+          "outcome": "success"
+        },
+        {
+          "stage": "critic",
+          "ms": 2007,
+          "outcome": "success"
+        },
+        {
+          "stage": "audit",
+          "ms": 1112,
+          "outcome": "success"
+        }
+      ]
+    },
+    "beforeDeadline": {
+      "status": 200,
+      "ms": 7619,
+      "chars": 241,
+      "details": null,
+      "evidence": true,
+      "providerCalls": 3,
+      "repairs": [],
+      "checks": [
+        {
+          "stage": "draft",
+          "repair": false,
+          "valid": true
+        },
+        {
+          "stage": "critic",
+          "repair": false,
+          "valid": true
+        },
+        {
+          "stage": "audit",
+          "repair": false,
+          "valid": true
+        }
+      ],
+      "stages": [
+        {
+          "stage": "draft",
+          "ms": 2683,
+          "outcome": "success"
+        },
+        {
+          "stage": "critic",
+          "ms": 3085,
+          "outcome": "success"
+        },
+        {
+          "stage": "audit",
+          "ms": 1839,
+          "outcome": "success"
+        }
+      ]
+    }
+  },
+  {
+    "case": 5,
+    "source": "docs/reviews/2026-10-28-lama-emil-postfix/verification/public-live.json",
+    "index": 0,
+    "sha256": "f11a69ad28a782cd24e18610026354b04dccd25157969c14cb408e480849b6af",
+    "baseline": {
+      "status": 200,
+      "shortPrompt": true,
+      "chars": 102,
+      "calls": 3,
+      "repairs": []
+    },
+    "intermediate": {
+      "status": 200,
+      "shortPrompt": false,
+      "chars": 212,
+      "calls": 3,
+      "repairs": []
+    },
+    "release": {
+      "status": 200,
+      "ms": 5037,
+      "chars": 229,
+      "details": null,
+      "evidence": true,
+      "providerCalls": 3,
+      "repairs": [],
+      "checks": [
+        {
+          "stage": "draft",
+          "repair": false,
+          "valid": true
+        },
+        {
+          "stage": "critic",
+          "repair": false,
+          "valid": true
+        },
+        {
+          "stage": "audit",
+          "repair": false,
+          "valid": true
+        }
+      ],
+      "answer": {
+        "label": "开口与翻译",
+        "text": "角落能否持续商量，不只看“谁先开口”，还要看开口后拿什么说。甲指出，发起者要先把泥土、工具、通行路线这些模糊扰动翻译成可协商的事项，若每次都得独自起草临时公约，成本足以让人放弃。乙补充，开口者未必是发起者：假如角落旁有常用工具区或通行交汇点，受影响的邻人可能先察觉变化并主动询问，起点落在日常相互留意里。两者合起来表明，日常留意决定谁先进入商量，可继承先例决定进来后能否迅速厘清恢复范围。有留意而缺先例，询问仍要反复从头翻译；有记忆而缺留意，先例也无人接话。",
+        "summary": "开放角落的可持续性取决于两个条件：日常相互留意让开口不必压在发起者一人身上，可继承先例让开口后迅速厘清恢复范围；拆分二者才能看清启动成本落在哪里。"
+      },
+      "stages": [
+        {
+          "stage": "draft",
+          "ms": 2182,
+          "outcome": "success"
+        },
+        {
+          "stage": "critic",
+          "ms": 1853,
+          "outcome": "success"
+        },
+        {
+          "stage": "audit",
+          "ms": 993,
+          "outcome": "success"
+        }
+      ]
+    },
+    "beforeDeadline": {
+      "status": 200,
+      "ms": 9150,
+      "chars": 203,
+      "details": null,
+      "evidence": true,
+      "providerCalls": 3,
+      "repairs": [],
+      "checks": [
+        {
+          "stage": "draft",
+          "repair": false,
+          "valid": true
+        },
+        {
+          "stage": "critic",
+          "repair": false,
+          "valid": true
+        },
+        {
+          "stage": "audit",
+          "repair": false,
+          "valid": true
+        }
+      ],
+      "stages": [
+        {
+          "stage": "draft",
+          "ms": 3956,
+          "outcome": "success"
+        },
+        {
+          "stage": "critic",
+          "ms": 2997,
+          "outcome": "success"
+        },
+        {
+          "stage": "audit",
+          "ms": 2188,
+          "outcome": "success"
+        }
+      ]
+    }
+  },
+  {
+    "case": 6,
+    "source": "docs/reviews/2026-10-28-lama-emil-postfix/verification/public-live.json",
+    "index": 1,
+    "sha256": "9c18952d2140015fd942201dbd6caabf2bfa52fcb11bed64c92344f42a485849",
+    "baseline": {
+      "status": 200,
+      "shortPrompt": true,
+      "chars": 120,
+      "calls": 3,
+      "repairs": []
+    },
+    "intermediate": {
+      "status": 200,
+      "shortPrompt": false,
+      "chars": 234,
+      "calls": 3,
+      "repairs": []
+    },
+    "release": {
+      "status": 200,
+      "ms": 4732,
+      "chars": 207,
+      "details": null,
+      "evidence": true,
+      "providerCalls": 3,
+      "repairs": [],
+      "checks": [
+        {
+          "stage": "draft",
+          "repair": false,
+          "valid": true
+        },
+        {
+          "stage": "critic",
+          "repair": false,
+          "valid": true
+        },
+        {
+          "stage": "audit",
+          "repair": false,
+          "valid": true
+        }
+      ],
+      "answer": {
+        "label": "指认配回应",
+        "text": "把“可商量”落到具体位置，先要让损耗显形，但显形不必等于派人接手。甲写下篱笆旁被踩实的细节，把分散感受变成可指认的对象，未参与者也由此有了入口；乙则提醒，若让提出者默认负责，越在意的人越不敢开口，入口越具体，负担反而越集中。因此开放角落依赖的共同条件，是先把“指出哪里受损”与“由谁回应”分开：可以个别询问、回告，再约定是否接手。这样临时活动结束后，恢复不再只等少数人自发认领，也不因没人承担就否认损耗需要被看见。",
+        "summary": "先把损耗的指认与承担分开，再约定个别回应方式，开放角落的恢复才既不压给少数在意者，也仍能被具体看见。"
+      },
+      "stages": [
+        {
+          "stage": "draft",
+          "ms": 1910,
+          "outcome": "success"
+        },
+        {
+          "stage": "critic",
+          "ms": 1852,
+          "outcome": "success"
+        },
+        {
+          "stage": "audit",
+          "ms": 963,
+          "outcome": "success"
+        }
+      ]
+    },
+    "beforeDeadline": {
+      "status": 200,
+      "ms": 8790,
+      "chars": 259,
+      "details": null,
+      "evidence": true,
+      "providerCalls": 3,
+      "repairs": [],
+      "checks": [
+        {
+          "stage": "draft",
+          "repair": false,
+          "valid": true
+        },
+        {
+          "stage": "critic",
+          "repair": false,
+          "valid": true
+        },
+        {
+          "stage": "audit",
+          "repair": false,
+          "valid": true
+        }
+      ],
+      "stages": [
+        {
+          "stage": "draft",
+          "ms": 3073,
+          "outcome": "success"
+        },
+        {
+          "stage": "critic",
+          "ms": 3146,
+          "outcome": "success"
+        },
+        {
+          "stage": "audit",
+          "ms": 2563,
+          "outcome": "success"
+        }
+      ]
+    }
+  },
+  {
+    "case": 7,
+    "source": "docs/reviews/2026-10-28-lama-emil-postfix/verification/public-live.json",
+    "index": 2,
+    "sha256": "9fe0c14b25c920a30b8fb69cb35da0b29cd79e8dbcdbf48e04f0507bf7c763b1",
+    "baseline": {
+      "status": 200,
+      "shortPrompt": true,
+      "chars": 128,
+      "calls": 5,
+      "repairs": [
+        "prose"
+      ]
+    },
+    "intermediate": {
+      "status": 200,
+      "shortPrompt": false,
+      "chars": 210,
+      "calls": 3,
+      "repairs": []
+    },
+    "release": {
+      "status": 200,
+      "ms": 5040,
+      "chars": 204,
+      "details": null,
+      "evidence": true,
+      "providerCalls": 3,
+      "repairs": [],
+      "checks": [
+        {
+          "stage": "draft",
+          "repair": false,
+          "valid": true
+        },
+        {
+          "stage": "critic",
+          "repair": false,
+          "valid": true
+        },
+        {
+          "stage": "audit",
+          "repair": false,
+          "valid": true
+        }
+      ],
+      "answer": {
+        "label": "回应与代劳",
+        "text": "甲乙共同盯住的是临时活动后的收尾，分歧只在“有人负责回应”被读成什么。如果常在场者默默收拾、又怕被看作扫兴，负担落到个人，这时能低代价说出“这里需要恢复”并得到回应，确实让可逆不再停在纸面；但若回应被默认成一人长期代劳，别人便少留意自己的痕迹，隐性付出固化成制度。把两件事分开：接住要求与动手恢复。前者需要有人听见并召集商定，后者宜由活动当下约定各自收尾，未参与者也能表达影响；缺了回应，恢复仍可能默默留存。",
+        "summary": "具名责任的价值在于接住恢复要求并促成恢复商议，不在于替人包办劳动；区分两者，甲乙的担忧才能同时成立。"
+      },
+      "stages": [
+        {
+          "stage": "draft",
+          "ms": 1819,
+          "outcome": "success"
+        },
+        {
+          "stage": "critic",
+          "ms": 1796,
+          "outcome": "success"
+        },
+        {
+          "stage": "audit",
+          "ms": 1415,
+          "outcome": "success"
+        }
+      ]
+    },
+    "beforeDeadline": {
+      "status": 503,
+      "ms": 17797,
+      "chars": 0,
+      "details": "provider_unreachable",
+      "evidence": false,
+      "providerCalls": 3,
+      "repairs": [],
+      "checks": [
+        {
+          "stage": "draft",
+          "repair": false,
+          "valid": true
+        },
+        {
+          "stage": "critic",
+          "repair": false,
+          "valid": true
+        }
+      ],
+      "stages": [
+        {
+          "stage": "draft",
+          "ms": 3392,
+          "outcome": "success"
+        },
+        {
+          "stage": "critic",
+          "ms": 4391,
+          "outcome": "success"
+        },
+        {
+          "stage": "audit",
+          "ms": 10004,
+          "outcome": "cancelled"
+        }
+      ]
+    }
+  },
+  {
+    "case": 8,
+    "source": "docs/reviews/2026-10-28-lama-emil-postfix/verification/public-live.json",
+    "index": 3,
+    "sha256": "37fb5fdcde3c9cde2da1951d9c252226445543c5fbe5819f3e81ae744bda3501",
+    "baseline": {
+      "status": 502,
+      "shortPrompt": true,
+      "chars": 0,
+      "calls": 6,
+      "repairs": [
+        "prose",
+        "reviewer_protocol"
+      ],
+      "failure": "reviewer_protocol_error"
+    },
+    "intermediate": {
+      "status": 200,
+      "shortPrompt": false,
+      "chars": 225,
+      "calls": 4,
+      "repairs": [
+        "reviewer_protocol"
+      ]
+    },
+    "release": {
+      "status": 200,
+      "ms": 5795,
+      "chars": 223,
+      "details": null,
+      "evidence": true,
+      "providerCalls": 3,
+      "repairs": [],
+      "checks": [
+        {
+          "stage": "draft",
+          "repair": false,
+          "valid": true
+        },
+        {
+          "stage": "critic",
+          "repair": false,
+          "valid": true
+        },
+        {
+          "stage": "audit",
+          "repair": false,
+          "valid": true
+        }
+      ],
+      "answer": {
+        "label": "暂定边界与回应",
+        "text": "甲乙都在追问如何让角落的影响进入商量，分歧在协商从哪一刻开始。甲指出，只有说明谁在用、持续多久、由谁恢复，未参与者的表达才有具体对象，否则看到杂乱时已难改动；乙则提醒，临时活动的价值正是不先定形，事先要求说清会把开放角落变成审批。两者可拆开的是启动时最低限度的知情与开始后对实际影响的回应：前者不规定用途，只是给出可改的暂定边界；后者让绕路等使用中才出现的影响仍能说出口，并被调整。因此保留角落，靠的是窄告知配可回应的承诺，而非先审批或事后补救。",
+        "summary": "事前窄告知与事后回应分属协商的两个时点：前者给出可改的暂定边界，后者承接使用中才显现的影响；缺前者难改约定，代替后者则压掉发现。"
+      },
+      "stages": [
+        {
+          "stage": "draft",
+          "ms": 2258,
+          "outcome": "success"
+        },
+        {
+          "stage": "critic",
+          "ms": 1700,
+          "outcome": "success"
+        },
+        {
+          "stage": "audit",
+          "ms": 1829,
+          "outcome": "success"
+        }
+      ]
+    },
+    "beforeDeadline": {
+      "status": 200,
+      "ms": 46384,
+      "chars": 196,
+      "details": null,
+      "evidence": true,
+      "providerCalls": 3,
+      "repairs": [],
+      "checks": [
+        {
+          "stage": "draft",
+          "repair": false,
+          "valid": true
+        },
+        {
+          "stage": "critic",
+          "repair": false,
+          "valid": true
+        },
+        {
+          "stage": "audit",
+          "repair": false,
+          "valid": true
+        }
+      ],
+      "stages": [
+        {
+          "stage": "draft",
+          "ms": 42261,
+          "outcome": "success"
+        },
+        {
+          "stage": "critic",
+          "ms": 2554,
+          "outcome": "success"
+        },
+        {
+          "stage": "audit",
+          "ms": 1561,
+          "outcome": "success"
+        }
+      ]
+    }
+  },
+  {
+    "case": 9,
+    "source": "docs/reviews/2026-10-28-lama-emil-frontend/verification/live-flow.json",
+    "index": 0,
+    "sha256": "37fcbb67bfb7c3c81e3514258a501e67dccc40ba9176b2d62224a441cd18ed75",
+    "baseline": {
+      "status": 200,
+      "shortPrompt": true,
+      "chars": 138,
+      "calls": 3,
+      "repairs": []
+    },
+    "intermediate": {
+      "status": 200,
+      "shortPrompt": false,
+      "chars": 256,
+      "calls": 3,
+      "repairs": []
+    },
+    "release": {
+      "status": 200,
+      "ms": 6937,
+      "chars": 220,
+      "details": null,
+      "evidence": true,
+      "providerCalls": 3,
+      "repairs": [],
+      "checks": [
+        {
+          "stage": "draft",
+          "repair": false,
+          "valid": true
+        },
+        {
+          "stage": "critic",
+          "repair": false,
+          "valid": true
+        },
+        {
+          "stage": "audit",
+          "repair": false,
+          "valid": true
+        }
+      ],
+      "answer": {
+        "label": "分层设界",
+        "text": "甲把“发起前讲明收尾与退路”视为开放的前提，乙则指出事后收拾也可能催生约定，二者并非同一层。若每次尝试都须事先谈妥完整分工，随手发起的人会却步；但完全不设边界，隐性责任又会落到收拾者身上。可行的做法是把两层分开，而非合并成一道门槛：发起时只需非正式告知自己不愿承担的长期照料与退出办法，完整维护约定留待活动后补充。这样，愿意尝试的人不必先承诺长期照料，未参与者也能在尝试前提出噪音或占用影响；退出不被视为失信，是这套低门槛告知能成立的条件。",
+        "summary": "开放的可发现性由事后补充约定的空间维持，参与的可持续性则依赖事前非正式告知的退出保障；二者分层设置，不合并为发起前的完整协议。"
+      },
+      "stages": [
+        {
+          "stage": "draft",
+          "ms": 3455,
+          "outcome": "success"
+        },
+        {
+          "stage": "critic",
+          "ms": 1779,
+          "outcome": "success"
+        },
+        {
+          "stage": "audit",
+          "ms": 1693,
+          "outcome": "success"
+        }
+      ]
+    },
+    "beforeDeadline": {
+      "status": 200,
+      "ms": 7173,
+      "chars": 236,
+      "details": null,
+      "evidence": true,
+      "providerCalls": 3,
+      "repairs": [],
+      "checks": [
+        {
+          "stage": "draft",
+          "repair": false,
+          "valid": true
+        },
+        {
+          "stage": "critic",
+          "repair": false,
+          "valid": true
+        },
+        {
+          "stage": "audit",
+          "repair": false,
+          "valid": true
+        }
+      ],
+      "stages": [
+        {
+          "stage": "draft",
+          "ms": 2688,
+          "outcome": "success"
+        },
+        {
+          "stage": "critic",
+          "ms": 2910,
+          "outcome": "success"
+        },
+        {
+          "stage": "audit",
+          "ms": 1566,
+          "outcome": "success"
+        }
+      ]
+    }
+  },
+  {
+    "case": 10,
+    "source": "docs/reviews/2026-10-28-lama-emil-frontend/verification/live-flow.json",
+    "index": 1,
+    "sha256": "859d23698bdd8d3bfc8983f11fe15c91625c60fe99d2066ae3f1c1d0c1065bed",
+    "baseline": {
+      "status": 502,
+      "shortPrompt": true,
+      "chars": 0,
+      "calls": 5,
+      "repairs": [
+        "prose"
+      ],
+      "failure": "synthesis prose could not be verified"
+    },
+    "intermediate": {
+      "status": 200,
+      "shortPrompt": false,
+      "chars": 236,
+      "calls": 3,
+      "repairs": []
+    },
+    "release": {
+      "status": 200,
+      "ms": 7706,
+      "chars": 212,
+      "details": null,
+      "evidence": true,
+      "providerCalls": 4,
+      "repairs": [
+        "contract"
+      ],
+      "checks": [
+        {
+          "stage": "draft",
+          "repair": false,
+          "valid": true
+        },
+        {
+          "stage": "critic",
+          "repair": false,
+          "valid": false,
+          "contractIssues": [
+            "synthesis_text_underlength",
+            "synthesis_unsupported_quantity"
+          ]
+        },
+        {
+          "stage": "critic",
+          "repair": true,
+          "valid": true
+        },
+        {
+          "stage": "audit",
+          "repair": false,
+          "valid": true
+        }
+      ],
+      "answer": {
+        "label": "两本账",
+        "text": "甲乙的分歧不在是否要照看角落，而在个人能否认领自己留下的改动。甲的育苗与压实场景说明：本人主动尝试后，若不知压实多少、谁清理，愉快便与负担脱节，值得要求使用前问清边界、使用后复原或交代。乙的挪石、久坐则提示：柔和或短时的动作未必在当事人感知内，还会叠加他人先前使用，若只把可辨认痕迹当入口，这类最需照看的日常磨损就被挤出协商。于是个人交代管一次可述的改动，共同查看管无人可认领的累积；前者不替代后者，后者也不能证明前者多余。",
+        "summary": "个人能认领的主动改动与无人可认领的日常磨损分别需个人交代和共同查看，彼此不能替代也互不证明。"
+      },
+      "stages": [
+        {
+          "stage": "draft",
+          "ms": 3239,
+          "outcome": "success"
+        },
+        {
+          "stage": "critic",
+          "ms": 1425,
+          "outcome": "success"
+        },
+        {
+          "stage": "critic",
+          "ms": 1439,
+          "outcome": "success"
+        },
+        {
+          "stage": "audit",
+          "ms": 1595,
+          "outcome": "success"
+        }
+      ]
+    },
+    "beforeDeadline": {
+      "status": 200,
+      "ms": 8338,
+      "chars": 308,
+      "details": null,
+      "evidence": true,
+      "providerCalls": 3,
+      "repairs": [],
+      "checks": [
+        {
+          "stage": "draft",
+          "repair": false,
+          "valid": true
+        },
+        {
+          "stage": "critic",
+          "repair": false,
+          "valid": true
+        },
+        {
+          "stage": "audit",
+          "repair": false,
+          "valid": true
+        }
+      ],
+      "stages": [
+        {
+          "stage": "draft",
+          "ms": 3505,
+          "outcome": "success"
+        },
+        {
+          "stage": "critic",
+          "ms": 3069,
+          "outcome": "success"
+        },
+        {
+          "stage": "audit",
+          "ms": 1757,
+          "outcome": "success"
+        }
+      ]
+    }
+  }
+]
