@@ -361,3 +361,38 @@ it.each([
   await expect(finalizeSynthesisMeaning(synthesisInput(), candidate)).rejects.toBeInstanceOf(ReviewerProtocolError);
   expect(generate).toHaveBeenCalledTimes(2);
 });
+
+describe("synthesis review time budget", () => {
+  beforeEach(() => { vi.useFakeTimers(); });
+  afterEach(() => { vi.useRealTimers(); });
+  const slow = (ms: number, text = synthesisReview(prose(passEvidence)).text) =>
+    ({ signal }: { signal: AbortSignal }) => new Promise((resolve, reject) => {
+      const timer = setTimeout(() => resolve({ text }), ms);
+      signal.addEventListener("abort", () => { clearTimeout(timer); reject(signal.reason); }, { once: true });
+    });
+
+  it("uses the idle protocol retry time for a slow, valid long-discussion verdict", async () => {
+    generate.mockImplementationOnce(slow(12_000));
+    const done = expect(finalizeSynthesisMeaning({ ...synthesisInput(), extendedDiscussion: true }, candidate))
+      .resolves.toMatchObject({ synthesis: { text: synthesis.text } });
+    await vi.advanceTimersByTimeAsync(12_000);
+    await done;
+    expect(generate).toHaveBeenCalledOnce();
+  });
+
+  it("limits the verdict and protocol retry together to twenty seconds", async () => {
+    generate.mockImplementationOnce(slow(14_000, "bad")).mockImplementationOnce(slow(8_000));
+    const done = expect(finalizeSynthesisMeaning({ ...synthesisInput(), extendedDiscussion: true }, candidate))
+      .rejects.toMatchObject({ name: "TimeoutError" });
+    await vi.advanceTimersByTimeAsync(20_000);
+    await done;
+    expect(generate).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps the ten second limit for short material", async () => {
+    generate.mockImplementationOnce(slow(12_000));
+    const done = expect(finalizeSynthesisMeaning(synthesisInput(), candidate)).rejects.toMatchObject({ name: "TimeoutError" });
+    await vi.advanceTimersByTimeAsync(10_000);
+    await done;
+  });
+});

@@ -257,10 +257,16 @@ async function auditProse(context: ReviewContext, prompt: string, maxOutputToken
   const { trace, client, signal } = context;
   let correction = "";
   let previous: { metadata: Record<string, unknown>; evidence: Record<string, unknown> } | undefined;
+  // For full discussions share the existing two 10 s windows. A slow
+  // first verdict may borrow unused retry time, never the other way around.
+  const deadline = context.extendedDiscussion && verdictKey === "synthesis" ? performance.now() + 20_000 : null;
   for (const retry of [false, true]) {
+    const remaining = deadline === null ? 10_000 : Math.ceil(deadline - performance.now());
+    if (remaining <= 0) throw new DOMException("Review timed out", "TimeoutError");
+    const timeoutMs = retry ? Math.min(10_000, remaining) : remaining;
     const response = await trace.generate("audit", {
       client, temperature: 0, maxOutputTokens, input: retry ? `${prompt}\n\n${correction}` : prompt
-    }, retry, 10000, retry ? "reviewer_protocol" : undefined);
+    }, retry, timeoutMs, retry ? "reviewer_protocol" : undefined);
     signal.throwIfAborted();
     let reply = response.truncated ? { code: "output_truncated" as const } : parseReviewReply(response.text);
     // Some complete verdicts omit only the envelope's last brace. Never
