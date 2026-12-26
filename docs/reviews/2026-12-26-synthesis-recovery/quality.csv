@@ -1,0 +1,13 @@
+case,delivered_ae25021,delivered_7721577,separate_ae25021,separate_7721577
+ph12-01,8,7,8,7
+ph12-02,9,7,7,8
+ph12-03,8,7,7,8
+ph12-04,7,8,8,6
+ph12-05,6,8,8,7
+ph12-06,7,8,8,7
+rain,8,7,8,9
+memory,8,7,8,8
+promise,7,8,6,8
+holdout-06,9,8,8,7
+holdout-04,9,8,7,8
+r9-confirm-01,9,6,8,7
