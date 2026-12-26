@@ -143,7 +143,9 @@ it("repairs an invented source-count requirement before independent review", asy
   expect(response.status).toBe(200);
   expect((await response.json()).synthesis.text).toBe(valid.text);
   expect(generate.mock.calls[2][0].input).toContain("unsupported quantities: 两份");
-  expect(generate.mock.calls[2][0].input).toContain("正文指代当前来源时称‘甲乙’或‘两侧’");
+  expect(generate.mock.calls[2][0].input).toContain("正文直接说出各自的主张和依据");
+  expect(generate.mock.calls[2][0].input).toContain("不要写‘两份来源’等计数");
+  expect(generate.mock.calls[2][0].input).toContain("保留用户原话给出的真实份数");
   expect(generate.mock.calls[3][0].input).toContain(valid.text);
   expect(generate.mock.calls[3][0].input).not.toContain("最低份数");
   expect(generate.mock.calls[3][0].input).toContain("匿名与不取材须分开核对");

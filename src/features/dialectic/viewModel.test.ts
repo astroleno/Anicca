@@ -239,6 +239,32 @@ describe("history projection under load", () => {
     expect(scans).toBeLessThanOrEqual(2);
   });
 
+  it("retains unlisted imported trees, logical parents and events under different storage keys", () => {
+    const store = new BranchGraphStore();
+    const visible = store.createUserNode("在读");
+    for (const title of ["早期问题", "另一个问题"]) {
+      const root = store.createUserNode(title);
+      const { thesisId, antithesisId } = store.createAssistantPair(root);
+      const result = store.createSynthesisAssistant([thesisId, antithesisId]);
+      const graph = store.getGraph();
+      graph.nodes[root].id = title;
+      graph.nodes[result].id = title + "合";
+      if (title === "早期问题") graph.nodes[result].meta!.lineageParentId = title;
+    }
+    const graph = store.getGraph();
+    graph.entryIds = [visible];
+    const view = deriveDialogueView(graph, visible);
+    expect(view.sidebarItems).toHaveLength(9);
+    for (const title of ["早期问题", "另一个问题"]) {
+      const children = view.sidebarItems.filter(row => row.parentId === title);
+      expect(children).toHaveLength(3);
+      expect(children[2]).toMatchObject({ id: title + "合", depth: 1, displayRole: "synthesis-event" });
+      expect(view.availableSynthesisActions).toContainEqual(expect.objectContaining({
+        lineageParentId: title, synthesisId: title + "合", available: false
+      }));
+    }
+  });
+
   it("visits a deep imported history once and tolerates dangling entries and cycles", () => {
     const graph = new BranchGraphStore().getGraph();
     const n = 6000;

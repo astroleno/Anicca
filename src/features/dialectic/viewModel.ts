@@ -154,14 +154,18 @@ function getUserDisplayChildren(graph: Graph, userNode: AniccaNode): string[] {
 
 // The graph is mutable. Build this once per projection, never cache it by
 // graph identity. Actions use insertion order, the sidebar uses chronology.
-function indexSyntheses(nodes: AniccaNode[]) {
+function indexSyntheses(graph: Graph, keys: string[]) {
   const byParent = new Map<string, string[]>();
-  for (const node of nodes) {
-    const parent = node.meta?.lineageParentId;
-    if (node.kind !== "assistant" || node.branchType !== "合" || !parent) continue;
+  for (const key of keys) {
+    const node = graph.nodes[key];
+    const lineage = node.meta?.lineageParentId;
+    if (node.kind !== "assistant" || node.branchType !== "合" || !lineage) continue;
+    // Imported records can be stored under keys different from their public
+    // ids. Resolve by key, use the logical id for lineage and display.
+    const parent = graph.nodes[lineage]?.id ?? lineage;
     const ids = byParent.get(parent);
-    if (ids) ids.push(node.id);
-    else byParent.set(parent, [node.id]);
+    if (ids) ids.push(key);
+    else byParent.set(parent, [key]);
   }
   return byParent;
 }
@@ -187,7 +191,7 @@ function getDisplayChildren(graph: Graph, node: AniccaNode): string[] {
 type SidebarStep = { id: string; depth: number; parentId: string | null; event?: boolean };
 
 function buildSidebarItems(
-  graph: Graph, focusNodeId: string | null, breadcrumbIds: string[], events: Map<string, string[]>, nodes: AniccaNode[]
+  graph: Graph, focusNodeId: string | null, breadcrumbIds: string[], events: Map<string, string[]>, keys: string[]
 ): DialogueSidebarItem[] {
   const items: DialogueSidebarItem[] = [];
   const focusPath = new Set(breadcrumbIds);
@@ -218,23 +222,23 @@ function buildSidebarItems(
           graph.nodes[sourceId] ? [getNodeLabel(graph.nodes[sourceId])] : [])
       });
 
-      const syntheses = node.kind === "user" ? events.get(id) : undefined;
+      const syntheses = node.kind === "user" ? events.get(node.id) : undefined;
       if (syntheses) {
         const sorted = [...syntheses].sort((a, b) => byCreatedAt(graph, a, b));
         for (let i = sorted.length - 1; i >= 0; i--) {
-          stack.push({ id: sorted[i], depth: depth + 1, parentId: id, event: true });
+          stack.push({ id: sorted[i], depth: depth + 1, parentId: node.id, event: true });
         }
       }
       const children = getDisplayChildren(graph, node);
       for (let i = children.length - 1; i >= 0; i--) {
-        stack.push({ id: children[i], depth: depth + 1, parentId: id });
+        stack.push({ id: children[i], depth: depth + 1, parentId: node.id });
       }
     }
   };
   const roots = graph.entryIds.filter(id => graph.nodes[id]).sort((a, b) => byCreatedAt(graph, a, b));
   for (const id of roots) walk(id);
   // Cross-theme syntheses, their descendants and independent imports still belong in history.
-  for (const node of nodes) walk(node.id);
+  for (const key of keys) walk(key);
   return items;
 }
 
@@ -313,9 +317,11 @@ function buildComposerTarget(graph: Graph, focusNodeId: string | null): Dialogue
   };
 }
 
-function buildSynthesisActions(graph: Graph, nodes: AniccaNode[], events: Map<string, string[]>): DialogueSynthesisAction[] {
-  return nodes
-    .filter((node) => node.kind === "user")
+function buildSynthesisActions(graph: Graph, keys: string[], events: Map<string, string[]>): DialogueSynthesisAction[] {
+  return keys
+    .map(key => graph.nodes[key])
+    .filter(node => node.kind === "user")
+    .sort((left, right) => left.createdAt.localeCompare(right.createdAt))
     .map((userNode) => {
       const assistants = userNode.children
         .map((childId) => graph.nodes[childId])
@@ -326,7 +332,8 @@ function buildSynthesisActions(graph: Graph, nodes: AniccaNode[], events: Map<st
         return null;
       }
 
-      const synthesisId = events.get(userNode.id)?.[0] ?? null;
+      const eventKey = events.get(userNode.id)?.[0];
+      const synthesisId = eventKey === undefined ? null : graph.nodes[eventKey].id;
 
       return {
         key: `${userNode.id}:${thesis.id}:${antithesis.id}`,
@@ -338,8 +345,7 @@ function buildSynthesisActions(graph: Graph, nodes: AniccaNode[], events: Map<st
         available: !synthesisId
       };
     })
-    .filter((action): action is DialogueSynthesisAction => Boolean(action))
-    .sort((left, right) => graph.nodes[left.lineageParentId].createdAt.localeCompare(graph.nodes[right.lineageParentId].createdAt));
+    .filter((action): action is DialogueSynthesisAction => Boolean(action));
 }
 
 type StageSeed = {
@@ -632,8 +638,8 @@ export function dialogueFocus(graph: Graph, requestedFocusNodeId: string | null)
 
 export function deriveDialogueView(graph: Graph, requestedFocusNodeId: string | null): DialogueView {
   const { focusNodeId, composerTarget, breadcrumbIds, focusSnapshotId } = dialogueFocus(graph, requestedFocusNodeId);
-  const nodes = Object.values(graph.nodes);
-  const events = indexSyntheses(nodes);
+  const keys = Object.keys(graph.nodes);
+  const events = indexSyntheses(graph, keys);
   const breadcrumb = breadcrumbIds.map((nodeId) => {
     const node = graph.nodes[nodeId];
     return {
@@ -647,10 +653,10 @@ export function deriveDialogueView(graph: Graph, requestedFocusNodeId: string | 
   return {
     focusNodeId,
     breadcrumb,
-    sidebarItems: buildSidebarItems(graph, focusNodeId, breadcrumbIds, events, nodes),
+    sidebarItems: buildSidebarItems(graph, focusNodeId, breadcrumbIds, events, keys),
     currentNode: buildCurrentNode(graph, focusNodeId),
     composerTarget,
-    availableSynthesisActions: buildSynthesisActions(graph, nodes, events),
+    availableSynthesisActions: buildSynthesisActions(graph, keys, events),
     focusSnapshotId,
     stageNodes: projectDialogueScene(graph, buildStageNodes(graph, focusNodeId, breadcrumbIds)).nodes
   };
