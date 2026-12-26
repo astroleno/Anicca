@@ -2,11 +2,12 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import type { Graph } from "@/types/anicca";
-import { compactEvolution, evolutionPath, projectEvolution, searchEvolution, type EvolutionNode } from "@/features/dialectic/evolution";
+import { compactEvolution, evolutionPath, projectEvolution, evolutionMatches, type EvolutionNode } from "@/features/dialectic/evolution";
 import { seedColorResolver } from "@/features/dialectic/seedInstances";
 import styles from "./EvolutionOverview.module.css";
 import { layoutEvolutionLabels, type EvolutionLabelBox } from "./evolutionLabels";
 import { UnderstandingChange } from "./SeedMeaning";
+import { SearchExcerpt } from "./SearchExcerpt";
 import { readUnderstandingChange } from "@/features/dialectic/meaning";
 import { clusterEvolutionNodes } from "./evolutionClustering";
 
@@ -49,8 +50,7 @@ export function EvolutionOverview({ graph, initialNodeId, theme, returnFocus, on
   const dismissRef = useRef(onDismiss);
   dismissRef.current = onDismiss;
   const results = useMemo(() => {
-    const ids = members && new Set(members);
-    return searchEvolution(model, query, kind).filter(node => !ids || ids.has(node.id));
+    return evolutionMatches(model, query, kind, members ? new Set(members) : undefined);
   }, [model, query, kind, members]);
   const activeId = replay.length ? replay[step] : selectedId;
   const active = model.byId.get(activeId);
@@ -126,7 +126,7 @@ export function EvolutionOverview({ graph, initialNodeId, theme, returnFocus, on
   }, [playing, replay, step, model]);
 
   useEffect(() => { if (replay.length) view.current.focus(activeId); }, [activeId, replay.length]);
-  useEffect(() => { if (detailRef.current) detailRef.current.scrollTop = 0; }, [activeId, replay.length, query, kind, members]);
+  useEffect(() => { if (detailRef.current) detailRef.current.scrollTop = 0; }, [activeId, replay.length, query, kind, members, page, searchOpen]);
   useEffect(() => { redraw.current(); }, [mapModel, activeId, replay, step, colors, theme]);
   useEffect(() => { if (!camera.current.scale && model.nodes.length) view.current.fit(); }, [model]);
   useEffect(() => { if (!replay.length) view.current.fit(); }, [mapModel, replay.length]);
@@ -337,7 +337,7 @@ export function EvolutionOverview({ graph, initialNodeId, theme, returnFocus, on
       <label className={styles.search}>寻找想法<input aria-label="搜索想法或极性" value={query} placeholder="想法、极性或视角…"
         onFocus={() => setSearchOpen(true)}
         onChange={event => { setQuery(event.target.value); setMembers(null); setPage(0); setPlaying(false); setSelectedId(activeId); setReplay([]); setSearchOpen(true); }}
-        onKeyDown={event => { if (event.key === "Enter" && results[0]) choose(results[0].id); }} /></label>
+        onKeyDown={event => { if (event.key === "Enter" && !event.nativeEvent.isComposing && results[0]) choose(results[0].item.id); }} /></label>
       <select aria-label="筛选演化关系" value={kind} onChange={event => { setKind(event.target.value); setMembers(null); setPage(0); setPlaying(false); setSelectedId(activeId); setReplay([]); setSearchOpen(true); }}>
         <option value="all">全部关系</option><option value="polarity">沿极性展开</option><option value="fission">推演正反</option><option value="synthesis">合流</option><option value="inquiry">一句话追问</option>
       </select>
@@ -376,10 +376,18 @@ export function EvolutionOverview({ graph, initialNodeId, theme, returnFocus, on
         <p className={styles.hint}>虚线 · 极性　实线 · 正反与延续　汇入 · 合流</p>
       </div>
       <aside ref={detailRef} className={styles.detail} aria-label="路径与想法">
+        {!searchOpen && !replay.length && query.trim() && results.length ? <button type="button"
+          className={styles.resumeSearch} onClick={() => { setSearchOpen(true); }}>
+          返回搜索结果 · {results.length}
+        </button> : null}
         {searchOpen && !replay.length && (members || query || kind !== "all") ? <div className={styles.results}>
           <p role="status">{members ? "这一簇 · " : "找到 "}{results.length} 个想法</p>
           {members ? <button type="button" onClick={() => { setMembers(null); setSearchOpen(false); }}>返回全部</button> : null}
-          {results.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE).map(node => <button type="button" key={node.id} aria-pressed={activeId === node.id} onClick={() => choose(node.id)}>{node.label}<small>{node.phase}</small></button>)}
+          {results.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE).map(hit => <button type="button" key={hit.item.id}
+            aria-pressed={activeId === hit.item.id} onClick={() => choose(hit.item.id)}>
+            {hit.item.label}<small>{hit.item.phase}</small>
+            <SearchExcerpt hit={hit} />
+          </button>)}
           {results.length > PAGE_SIZE ? <nav aria-label="搜索分页"><button type="button" disabled={!page} onClick={() => setPage(value => value - 1)}>上一页</button><span>{page + 1}/{Math.ceil(results.length / PAGE_SIZE)}</span><button type="button" disabled={(page + 1) * PAGE_SIZE >= results.length} onClick={() => setPage(value => value + 1)}>下一页</button></nav> : null}
         </div> : null}
         {active ? <article className={styles.reading}>

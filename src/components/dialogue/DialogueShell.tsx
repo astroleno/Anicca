@@ -803,6 +803,9 @@ export function DialogueShell() {
     setRetrievalDebugPreviewEnabled(isDialogueRetrievalDebugPreviewEnabled(window.location));
   }, []);
 
+  // A store revision can mutate nodes without replacing the graph. Give
+  // local search indexes a new identity on commit, never on a draft keystroke.
+  const readingGraph = useMemo(() => ({ ...graphSnapshot.graph }), [graphSnapshot]);
   const view = useMemo(() => deriveDialogueView(graphSnapshot.graph, focusedNodeId), [graphSnapshot, focusedNodeId]);
   const returnedQuote = inquiryReturn?.sourceNodeId === view.currentNode?.id ? inquiryReturn : undefined;
   const focusedInstanceId = seedConceptId(graphSnapshot.graph, seedInstances, activeInstanceId) === view.focusNodeId
@@ -2484,7 +2487,7 @@ export function DialogueShell() {
               useCurrentAngle={useCurrentAngle}
               onUseCurrentAngleChange={current => setAngleChoice({ nodeId: view.currentNode!.id, current })}
               polarityRequest={polarityRequest} polarityAnchor={polarityAnchor}
-              graph={graphSnapshot.graph} nodeId={seedConceptId(graphSnapshot.graph, seedInstances, combineSourceId) || view.currentNode.id}
+              graph={readingGraph} nodeId={seedConceptId(graphSnapshot.graph, seedInstances, combineSourceId) || view.currentNode.id}
               instances={seedInstances} instanceId={focusedInstanceId || view.currentNode.id}
               readingSatellites={readingOrbit?.row}
               combining={Boolean(combineSourceId)} busy={hasPendingRequest}
@@ -2656,7 +2659,7 @@ export function DialogueShell() {
           )}
         </aside>
       ) : null}
-      {evolutionOpen ? <EvolutionOverview key={workspaceSessionId} graph={graphSnapshot.graph} initialNodeId={focusedNodeId}
+      {evolutionOpen ? <EvolutionOverview key={workspaceSessionId} graph={readingGraph} initialNodeId={focusedNodeId}
         theme={theme} returnFocus={evolutionReturnFocusRef.current} onDismiss={() => setEvolutionOpen(false)}
         onEnter={id => { setEvolutionOpen(false); handleSelectNode(id, true);
           window.setTimeout(() => document.getElementById("conversation-panel-heading")?.focus({ preventScroll: true }), 0);

@@ -262,3 +262,33 @@ it("opens the compact picker once per hold and returns to the full reader withou
   expect(frame?.style.translate).toBe("");
   expect(onExpand).not.toHaveBeenCalled();
 });
+
+it("searches beyond the visible batch, shows why a match appeared and preserves the active source", () => {
+  const store = new BranchGraphStore();
+  const root = store.createUserNode("花园轮值怎么交接？");
+  const earlier = store.createUserNode("退出花园的轮值以前，留一份交接记录。");
+  for (let index = 0; index < 60; index++) store.createUserNode("暂时无关的另一颗种子" + index);
+  const onPick = vi.fn();
+  const props = { graph: store.getGraph(), nodeId: root, combining: true, busy: false,
+    onPick, onClose: vi.fn(), onWrite: vi.fn(), onCombine: vi.fn(), onSplit: vi.fn() };
+  const view = render(<SeedInspector {...props} />);
+  const options = within(screen.getByRole("group", { name: "选择组合对象" }));
+  expect(options.getAllByRole("button")).toHaveLength(25);
+  fireEvent.click(options.getByRole("button", { name: /查看更多/ }));
+  expect(options.getAllByRole("button")).toHaveLength(49);
+  const input = screen.getByRole("textbox", { name: "搜索种子" });
+  fireEvent.change(input, { target: { value: "花园交接" } });
+  expect(options.getAllByRole("button")).toHaveLength(1);
+  expect(options.getByText(/分词匹配/)).toBeInTheDocument();
+  expect(view.container.querySelector("mark")?.textContent).toBe("花园");
+  expect(onPick).not.toHaveBeenCalled();
+  fireEvent.click(options.getByRole("button"));
+  expect(onPick).toHaveBeenCalledExactlyOnceWith(earlier);
+  store.createUserNode("花园交接");
+  view.rerender(<SeedInspector {...props} graph={{ ...props.graph }} />);
+  expect(options.getAllByRole("button")).toHaveLength(2);
+  fireEvent.keyDown(input, { key: "Escape" });
+  expect(input).toHaveValue("");
+  expect(input).toHaveFocus();
+  expect(props.onClose).not.toHaveBeenCalled();
+});

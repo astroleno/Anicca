@@ -688,3 +688,25 @@ describe("workspace graph retrieval", () => {
     expect(result.warnings).toEqual(expect.arrayContaining([expect.stringContaining("clamped")]));
   });
 });
+
+it("ranks coverage before a single keyword, and searches nodes without enumerating unrelated edges", () => {
+  const graph = createEmptyGraph();
+  for (const [id, text] of [["one", "花园"], ["both", "花园轮值怎样交接"], ["two", "交接"]]) {
+    addNode(graph, { id, kind: "user", createdAt: id, parents: [], children: [], text });
+  }
+  const edges = vi.fn(() => []);
+  graph.edges = new Proxy({}, { ownKeys: edges });
+  expect(getNode(graph, "both")?.label).toContain("花园");
+  expect(findByLabelOrText(graph, "花园 交接")[0].node.id).toBe("both");
+  expect(findByLabelOrText(graph, "花园交接").map(match => match.node.id)).toEqual(["both"]);
+  expect(edges).not.toHaveBeenCalled();
+  expect(queryWorkspaceGraph(graph, "花园 交接", { maxNodes: 1 }).seedNodeIds).toEqual(["both"]);
+  expect(queryWorkspaceGraph(graph, "花园", { maxNodes: 0 }).seedMatches).toEqual([]);
+});
+
+it("counts excluded endpoints once without counting their included neighbours", () => {
+  const { graph, rootId, thesisId } = buildStoreFixture();
+  const result = queryWorkspaceGraph(graph, "是否继续投入", { seedLimit: 1, excludeNodeIds: [thesisId] });
+  expect(result.seedNodeIds).toEqual([rootId]);
+  expect(result.omitted.excludedNodes).toBe(1);
+});

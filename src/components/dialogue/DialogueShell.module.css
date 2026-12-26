@@ -4222,6 +4222,14 @@
 .seedPicker button { display: flex; align-items: center; gap: 12px; text-align: left; min-height: 48px; border: 0; border-radius: 8px; background: transparent; padding: 10px 0; color: #342d46; cursor: pointer; }
 .seedPicker button:hover:not(:disabled) { text-decoration: underline; text-underline-offset: 4px; }
 .seedPicker small { flex-shrink: 0; color: #806394; }
+.pickerSection { display: grid; min-width: 0; gap: 4px; }
+.pickerSection > button { width: 100%; overflow-wrap: anywhere; }
+.pickerSection > button > span { min-width: 0; line-height: 1.6; }
+.pickerSection > button > small { max-width: 30%; }
+.pickerCount { display: flex; align-items: center; justify-content: space-between; color: var(--muted); font: 13px/1.7 var(--anicca-font-interface); }
+.pickerCount > button { padding: 5px 0 5px 12px; min-height: 44px; border: 0; background: transparent; cursor: pointer; color: var(--focus-ring); }
+.seedPicker .pickerMore { color: var(--focus-ring); justify-content: center; }
+.pickerCount > button:focus-visible, .seedPicker button:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
 .seedPickerHeading { margin: 12px 0 0; color: var(--muted); font: 12px/1.8 var(--anicca-font-interface); }
 .seedCombineBar { position: absolute; left: 50%; bottom: calc(var(--dialogue-composer-height) + 30px + var(--safe-bottom)); transform: translateX(-50%); z-index: 14; display: flex; gap: 8px; align-items: center; width: min(620px, calc(100vw - 32px)); padding: 12px; border: 1px solid #ded6e7; border-radius: 20px; background: #faf9fc; box-shadow: 0 8px 30px rgba(69,48,91,.08); }
 .seedCombineBar > span { flex: 1; min-width: 0; font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; }

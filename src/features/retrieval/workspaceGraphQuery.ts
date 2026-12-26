@@ -1,6 +1,7 @@
 import { AniccaNode, BranchType, Edge, Graph } from "@/types/anicca";
 import { normalizeSeedPerspective, perspectiveLabel, readThinkingSpaceRequest, seedPerspectiveLabel } from "@/features/perspectives/model";
 import { normalizePolarityOrigin, polarityAxis, polarityLabel } from "@/features/perspectives/polarity";
+import { foldSearchText, phraseParts } from "./seedSearch";
 import { readInquiryOrigin } from "@/features/dialectic/inquiry";
 import {
   RetrievalClampedOptions,
@@ -398,6 +399,18 @@ function confidenceOrder(confidence: RetrievalConfidence) {
   return 2;
 }
 
+function normalizeRetrievalNodes(rawNodes: Record<string, AniccaNode>, warnings: string[]) {
+  const nodes: Record<string, RetrievalNode> = Object.create(null);
+  for (const [nodeId, node] of Object.entries(rawNodes)) {
+    const normalized = toRetrievalNode(typeof node?.id === "string" ? node.id : nodeId, node, warnings);
+    if (normalized) {
+      nodes[normalized.id] = normalized;
+    }
+  }
+
+  return nodes;
+}
+
 function normalizeGraphInternal(graph: Graph): NormalizedGraph {
   const rawNodes = safeNodes(graph);
   const rawEdges = safeEdges(graph);
@@ -406,17 +419,10 @@ function normalizeGraphInternal(graph: Graph): NormalizedGraph {
     danglingEdges: 0,
     duplicateEdges: 0
   };
-  const nodes: Record<string, RetrievalNode> = {};
+  const nodes = normalizeRetrievalNodes(rawNodes, warnings);
   const edges: RetrievalEdge[] = [];
   const seenKeys = new Set<string>();
   const explicitPairs = new Map<string, Set<RetrievalRelation>>();
-
-  for (const [nodeId, node] of Object.entries(rawNodes)) {
-    const normalized = toRetrievalNode(typeof node?.id === "string" ? node.id : nodeId, node, warnings);
-    if (normalized) {
-      nodes[normalized.id] = normalized;
-    }
-  }
 
   function pairKey(from: string, to: string) {
     return `${from}->${to}`;
@@ -583,42 +589,32 @@ export function normalizeGraphForRetrieval(graph: Graph): RetrievalGraphView {
 }
 
 export function getNode(graph: Graph, nodeId: string): RetrievalNode | null {
-  return normalizeGraphForRetrieval(graph).nodes[nodeId] || null;
-}
-
-function normalizeSearchText(input: string) {
-  return input.trim().toLocaleLowerCase();
+  const raw = safeNodes(graph);
+  const item = Object.prototype.hasOwnProperty.call(raw, nodeId) ? raw[nodeId] : undefined;
+  if (item?.id === nodeId) return toRetrievalNode(nodeId, item, []);
+  // Imports may use a storage key other than the saved node id.
+  return normalizeRetrievalNodes(raw, [])[nodeId] || null;
 }
 
 function queryTerms(query: string, maxQueryChars: number) {
-  const normalized = normalizeSearchText(query.slice(0, maxQueryChars));
-  if (!normalized) {
-    return [];
-  }
-
-  const splitTerms = normalized.split(/\s+/).filter(Boolean);
-  return splitTerms.length ? splitTerms : [normalized];
+  const normalized = foldSearchText(query.slice(0, maxQueryChars));
+  return [...new Set(normalized.split(/[\s,，。！？；、]+/u).filter(Boolean))];
 }
 
 function matchKind(value: string, term: string): MatchKind | null {
-  const normalizedValue = normalizeSearchText(value);
-  if (!normalizedValue || !term) {
-    return null;
-  }
-
-  if (normalizedValue === term) return "exact";
-  if (normalizedValue.startsWith(term)) return "prefix";
-  if (normalizedValue.includes(term)) return "substring";
-  return null;
+  if (value === term) return "exact";
+  if (value.startsWith(term)) return "prefix";
+  return value.includes(term) ? "substring" : null;
 }
 
-function scoreNodes(view: RetrievalGraphView, query: string, maxQueryChars: number): RetrievalNodeMatch[] {
+function scoreNodes(nodes: RetrievalGraphView["nodes"], query: string, maxQueryChars: number): RetrievalNodeMatch[] {
   const terms = queryTerms(query, maxQueryChars);
   if (!terms.length) {
     return [];
   }
 
-  const matches = Object.values(view.nodes)
+  const alternatives = terms.map(phraseParts);
+  const matches = Object.values(nodes)
     .map((node) => {
       const viewpoint = [node.polarity ? `${polarityAxis(node.polarity).label} ${polarityLabel(node.polarity)} ${perspectiveLabel(node.polarity.frame)}` : "",
         node.fissionFrame ? perspectiveLabel(node.fissionFrame) : seedPerspectiveLabel(node.perspective), node.inquiry?.quote, node.inquiry?.question].filter(Boolean).join(" ");
@@ -626,6 +622,8 @@ function scoreNodes(view: RetrievalGraphView, query: string, maxQueryChars: numb
       let bestMatch: MatchKind | null = null;
       let bestFieldOrder = FIELD_ORDER.length;
       const matchedFields: MatchField[] = [];
+      const covered = new Set<string>();
+      let literal = false;
 
       for (const field of FIELD_ORDER) {
         const value =
@@ -640,11 +638,15 @@ function scoreNodes(view: RetrievalGraphView, query: string, maxQueryChars: numb
         }
 
         let bestFieldMatch: MatchKind | null = null;
-        for (const term of terms) {
-          const current = matchKind(value, term);
-          if (!current) {
-            continue;
-          }
+        const folded = foldSearchText(value);
+        for (let index = 0; index < terms.length; index++) {
+          const term = terms[index];
+          const parts = alternatives[index];
+          let current = matchKind(folded, term);
+          if (current) literal = true;
+          else if (parts.length && parts.every(part => folded.includes(part))) current = "substring";
+          if (!current) continue;
+          covered.add(term);
           if (!bestFieldMatch || MATCH_ORDER[current] < MATCH_ORDER[bestFieldMatch]) {
             bestFieldMatch = current;
           }
@@ -673,7 +675,9 @@ function scoreNodes(view: RetrievalGraphView, query: string, maxQueryChars: numb
 
       return {
         node,
-        score: bestScore,
+        // Preserve single-term scoring. For a compound query prefer broad
+        // coverage to a title that only repeats one word of a longer request.
+        score: bestScore + (terms.length > 1 ? 100 * covered.size / terms.length : 0) - (literal ? 0 : 25),
         rank: 0,
         bestMatch,
         matchedFields
@@ -705,10 +709,11 @@ export function findByLabelOrText(
     maxQueryChars?: number;
   } = {}
 ): RetrievalNodeMatch[] {
-  const view = normalizeGraphForRetrieval(graph);
   const maxQueryChars = clampInteger(options.maxQueryChars ?? 500, 0, 500);
   const limit = Math.max(0, Math.floor(options.limit ?? 20));
-  return scoreNodes(view, query, maxQueryChars).slice(0, limit);
+  if (!limit || !maxQueryChars || !query.trim()) return [];
+  // Keyword search has no need to validate, backfill and sort every edge.
+  return scoreNodes(normalizeRetrievalNodes(safeNodes(graph), []), query, maxQueryChars).slice(0, limit);
 }
 
 function clampInteger(value: number, min: number, max: number) {
@@ -795,7 +800,7 @@ export function queryWorkspaceGraph(graph: Graph, query: string, options: QueryO
     duplicateEdges: normalized.stats.duplicateEdges
   };
   const excludedSeen = new Set<string>();
-  const allMatches = scoreNodes(normalized.view, query, clampedOptions.maxQueryChars);
+  const allMatches = scoreNodes(normalized.view.nodes, query, clampedOptions.maxQueryChars);
 
   function noteExcluded(nodeId: string) {
     if (!excludedSeen.has(nodeId)) {
@@ -811,7 +816,9 @@ export function queryWorkspaceGraph(graph: Graph, query: string, options: QueryO
     }
     return true;
   });
-  const seedMatches = includedMatches.slice(0, clampedOptions.seedLimit).map((match, index) => ({
+  const seedCount = Math.min(clampedOptions.seedLimit, clampedOptions.maxNodes);
+  omitted.nodes = Math.max(0, Math.min(includedMatches.length, clampedOptions.seedLimit) - seedCount);
+  const seedMatches = includedMatches.slice(0, seedCount).map((match, index) => ({
     ...match,
     rank: index + 1
   }));
@@ -825,10 +832,6 @@ export function queryWorkspaceGraph(graph: Graph, query: string, options: QueryO
   const scoreByNodeId = new Map(allMatches.map((match) => [match.node.id, match.score]));
 
   for (const match of seedMatches) {
-    if (selectedNodes.size >= clampedOptions.maxNodes) {
-      omitted.nodes += 1;
-      continue;
-    }
     selectedNodes.set(match.node.id, match.node);
     selectedNodeMeta.set(match.node.id, {
       seedRank: match.rank,
@@ -840,25 +843,34 @@ export function queryWorkspaceGraph(graph: Graph, query: string, options: QueryO
     queue.push({ nodeId: match.node.id, depth: 0 });
   }
 
-  while (queue.length) {
-    const current = queue.shift()!;
+  // Index only the requested directions, in existing confidence/relationship order.
+  const adjacent = new Map<string, RetrievalEdge[]>();
+  const append = (id: string, edge: RetrievalEdge) => {
+    const list = adjacent.get(id);
+    if (list) list.push(edge);
+    else adjacent.set(id, [edge]);
+  };
+  if (queue.length && clampedOptions.depth) {
+    for (const edge of normalized.view.edges) {
+      if (!relationSet.has(edge.relation)) continue;
+      if (clampedOptions.direction !== "in") append(edge.from, edge);
+      if (clampedOptions.direction === "in" || (clampedOptions.direction === "both" && edge.from !== edge.to)) append(edge.to, edge);
+    }
+  }
+  for (let cursor = 0; cursor < queue.length; cursor++) {
+    const current = queue[cursor];
     if (current.depth >= clampedOptions.depth) {
       continue;
     }
 
-    for (const edge of normalized.view.edges) {
-      if (!relationSet.has(edge.relation)) {
-        continue;
-      }
-
+    for (const edge of adjacent.get(current.nodeId) ?? []) {
       const nextNodeId = otherEndpoint(edge, current.nodeId, clampedOptions.direction);
       if (!nextNodeId) {
         continue;
       }
 
       if (edgeTouchesExcluded(edge, excludeNodeIds)) {
-        noteExcluded(edge.from);
-        noteExcluded(edge.to);
+        noteExcluded(nextNodeId);
         omitted.edges += 1;
         continue;
       }

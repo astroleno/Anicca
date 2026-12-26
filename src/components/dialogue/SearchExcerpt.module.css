@@ -1,0 +1,19 @@
+.excerpt {
+  display: block;
+  margin-top: 4px;
+  font: 14px/1.75 var(--anicca-font-literary);
+  overflow-wrap: anywhere;
+  color: var(--text);
+}
+.origin {
+  margin-inline-end: .65em;
+  font: 12px/1.6 var(--anicca-font-interface);
+  color: var(--muted);
+}
+.excerpt mark {
+  color: inherit;
+  background: color-mix(in srgb, var(--focus-ring) 16%, transparent);
+  text-decoration: underline;
+  text-decoration-color: var(--focus-ring);
+  text-underline-offset: .2em;
+}

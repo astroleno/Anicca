@@ -16,7 +16,8 @@ import { readNovelty } from "@/features/dialectic/novelty";
 import type { ReadingPosition } from "@/lib/persist/readingState";
 import { captureReadingPosition, restoreReadingPosition } from "./readingPosition";
 import { ReadingComparison, WindowStudy } from "./WindowStudy";
-import { savedView, windowLabel, windowOf } from "@/features/perspectives/johari";
+import { windowLabel } from "@/features/perspectives/johari";
+import { SeedPicker } from "./SeedPicker";
 import { SeedPrimaryActions } from "./SeedPrimaryActions";
 import { resolveSeedExpansionFrame } from "@/features/perspectives/seedExpansionFrame";
 
@@ -41,7 +42,6 @@ export function SeedInspector({ graph, nodeId, instanceId = nodeId, instances = 
   useCurrentAngle?: boolean; onUseCurrentAngleChange?(current: boolean): void;
   onCreateInstance?(): void; onRemoveInstance?(): void; onExpandSources?(): void;
 }) {
-  const [query, setQuery] = useState("");
   const [picker, setPolarityOpen] = useState<boolean | { x: number; y: number }>(false);
   const polarityOpen = Boolean(picker);
   const nearSeed = typeof picker === "object";
@@ -187,17 +187,6 @@ export function SeedInspector({ graph, nodeId, instanceId = nodeId, instances = 
     }) as [string, string]
   }));
   const activeEncounter = encounters.find(item => item.id === activeDeferredId);
-  const allCandidates = combining ? Object.values(graph.nodes).filter(candidate => candidate.id !== nodeId && candidate.text?.trim()).reverse() : [];
-  const candidates = allCandidates.filter(candidate => `${candidate.text} ${candidate.meta?.label || ""}`.includes(query.trim()));
-  const companion = candidates.find(candidate => candidate.id === companionId);
-  const localWindow = windowOf(capturedFrame ?? undefined);
-  const cross = localWindow && combining ? candidates.filter(candidate => {
-    const region = windowOf(savedView(candidate));
-    return region && region !== localWindow && candidate.id !== companion?.id && candidate.parents.some(id => node.parents.includes(id));
-  }) : [];
-  const crossIds = new Set(cross.map(candidate => candidate.id));
-  const otherCandidates = candidates.filter(candidate => candidate.id !== companion?.id && !crossIds.has(candidate.id));
-  const candidateLabel = (candidate: typeof node) => [seedLabel(graph, candidate.id), windowLabel(savedView(candidate))].filter(Boolean).join(" · ");
   const novelty = readNovelty(node.meta?.novelty);
   const continuationText = (novelty?.status !== "unchecked" && novelty?.status !== "revisit" ? readUnderstandingChange(node.meta?.change) : undefined)
     || node.meta?.summary || seedLabel(graph, nodeId);
@@ -288,30 +277,7 @@ export function SeedInspector({ graph, nodeId, instanceId = nodeId, instances = 
         <h2 id="conversation-panel-heading" tabIndex={-1}>{polarityOpen ? "沿极性展开" : combining ? "让想法相遇" : note ? `读「${seedLabel(graph, note.sourceNodeId)}」时` : seedLabel(graph, nodeId)}</h2>
       </header>
       {combining ? (
-        <>
-          <p className={styles.seedContextHint}>与「{candidateLabel(node)}」组合</p>
-          {localWindow ? <p className={styles.seedContextHint}>两边的假设分开看，合流后只沿用共同选择的角度。</p> : null}
-          <input className={styles.seedSearch} aria-label="搜索种子" placeholder="搜索已有想法…" value={query} onChange={(event) => setQuery(event.target.value)} />
-          <div className={styles.seedPicker} role="group" aria-label="选择组合对象">
-            {companion ? <><p className={styles.seedPickerHeading}>本轮另一端</p>
-              <button type="button" disabled={busy} onClick={() => onPick(companion.id)}>
-                <small>{polarityLabel(companion.meta?.polarity) || companion.branchType || "想法"}</small><span>{candidateLabel(companion)}</span>
-              </button></> : null}
-            {cross.length ? <p className={styles.seedPickerHeading}>同一母题 · 其他视窗</p> : null}
-            {cross.map(candidate => <button key={candidate.id} type="button" disabled={busy} onClick={() => onPick(candidate.id)}>
-              <small>{candidate.branchType}</small><span>{candidateLabel(candidate)}</span>
-            </button>)}
-            {(companion || cross.length) && otherCandidates.length ? <p className={styles.seedPickerHeading}>其他想法</p> : null}
-            {otherCandidates.map((candidate) => (
-              <button key={candidate.id} type="button" disabled={busy} onClick={() => onPick(candidate.id)}>
-                <small>{polarityLabel(candidate.meta?.polarity) || candidate.branchType || "想法"}</small><span>{candidateLabel(candidate)}</span>
-              </button>
-            ))}
-            {!candidates.length ? allCandidates.length ? <div role="status"><p>没有找到匹配的种子，换个词试试。</p>
-              <button type="button" onClick={() => setQuery("")}>清空搜索</button></div>
-              : <p>还没有可组合的种子。可以先写一个想法，或裂变当前种子。</p> : null}
-          </div>
-        </>
+        <SeedPicker graph={graph} node={node} companionId={companionId} busy={busy} onPick={onPick} />
       ) : activeEncounter ? (
         <DeferredEncounter encounter={activeEncounter} graph={graph} busy={busy} onPick={onPick} onDismiss={onClose}
           onContinue={onContinueDeferred ? () => onContinueDeferred(activeEncounter.id) : undefined} />

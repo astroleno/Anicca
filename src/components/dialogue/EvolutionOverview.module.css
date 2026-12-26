@@ -75,3 +75,5 @@
   .replay label { margin: 0 auto; }
 }
 @media (prefers-reduced-motion: reduce) { .body { animation: none; } .overview button { transition: none; } }
+
+.resumeSearch { min-height: 44px; padding: 6px 0; color: var(--focus-ring); font-size: 13px; }

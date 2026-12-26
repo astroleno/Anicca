@@ -104,6 +104,24 @@ describe("evolution overview", () => {
     expect(screen.queryByText("从这里生长")).not.toBeInTheDocument();
   });
 
+  it("keeps composition inside search, returns to results and shows newly arrived ideas", () => {
+    const f = evolutionFixture();
+    const props = { graph: f.graph, initialNodeId: f.synthesis, theme: "light" as const, onEnter: vi.fn(), onDismiss: vi.fn() };
+    const view = render(<EvolutionOverview {...props} graph={{ ...props.graph }} />);
+    const input = screen.getByRole("textbox");
+    fireEvent.change(input, { target: { value: "个体成本" } });
+    fireEvent.keyDown(input, { key: "Enter", isComposing: true });
+    expect(screen.getByText("找到 1 个想法")).toBeVisible();
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(screen.getByRole("heading", { level: 3 })).toHaveTextContent("个体成本");
+    fireEvent.click(screen.getByRole("button", { name: /返回搜索结果/ }));
+    expect(input).toHaveValue("个体成本");
+    f.store.createUserNode("哪一项是个体成本？");
+    view.rerender(<EvolutionOverview {...props} graph={{ ...props.graph }} />);
+    expect(screen.getByText("找到 2 个想法")).toBeVisible();
+    expect(props.onEnter).not.toHaveBeenCalled();
+  });
+
   it("searches a saved polarity and filters it separately from ordinary fission", () => {
     const f = evolutionFixture();
     render(<EvolutionOverview graph={f.graph} initialNodeId={f.synthesis} theme="light" onEnter={() => {}} onDismiss={() => {}} />);

@@ -4,12 +4,13 @@ import type { RetrievalNode, RetrievalRelation } from "@/features/retrieval/type
 import { perspectiveLabel, seedPerspectiveLabel } from "@/features/perspectives/model";
 import { polarityAxis, polarityLabel } from "@/features/perspectives/polarity";
 import { inquiryLabel } from "./inquiry";
+import { searchSeeds, seedSearchFields, type SeedSearchFields } from "@/features/retrieval/seedSearch";
 
 export type EvolutionKind = "question" | "polarity" | "fission" | "synthesis" | "growth" | "inquiry";
 export type EvolutionNode = {
   id: string; label: string; summary: string; phase: string; lens: string;
   kind: EvolutionKind; role: string; generation: number; cyclic: boolean;
-  x: number; y: number; parents: string[]; searchText: string; source: RetrievalNode;
+  x: number; y: number; parents: string[]; searchFields: SeedSearchFields; source: RetrievalNode;
 };
 export type EvolutionEdge = { from: string; to: string; relation: RetrievalRelation };
 export type Evolution = {
@@ -92,7 +93,7 @@ export function projectEvolution(graph: Graph): Evolution {
       role: source.branchType === "正" ? "thesis" : source.branchType === "反" ? "antithesis" : kind === "synthesis" ? "synthesis" : kind === "question" ? "user" : "neutral",
       generation: generation.get(id) || 0, cyclic: !visited.has(id), ...positions.get(id)!,
       parents: parents.get(id)!, source,
-      searchText: [source.label, source.summary, source.text, source.inquiry?.quote, source.inquiry?.question, phase, lens].filter(Boolean).join(" ").toLocaleLowerCase()
+      searchFields: seedSearchFields(graph, graph.nodes[id], phase, lens)
     };
   });
   return { nodes, byId: new Map(nodes.map(node => [node.id, node])), edges,
@@ -113,9 +114,13 @@ export function evolutionPath(model: Evolution, targetId: string): string[] {
   return model.nodes.filter(node => included.has(node.id)).map(node => node.id);
 }
 
+export function evolutionMatches(model: Evolution, query: string, kind = "all", members?: ReadonlySet<string>) {
+  const items = model.nodes.filter(node => (kind === "all" || node.kind === kind) && (!members || members.has(node.id)));
+  return searchSeeds(items, query, node => node.searchFields);
+}
+
 export function searchEvolution(model: Evolution, query: string, kind = "all"): EvolutionNode[] {
-  const words = query.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
-  return model.nodes.filter(node => (kind === "all" || node.kind === kind) && words.every(word => node.searchText.includes(word)));
+  return evolutionMatches(model, query, kind).map(hit => hit.item);
 }
 
 /** Dense histories keep generations legible instead of shrinking a whole tree
