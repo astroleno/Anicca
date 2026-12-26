@@ -9,6 +9,7 @@ export type DialogueStageNode = {
   sourceRole?: "result" | "source" | "shared" | "other";
   commonParentId?: string;
   semanticColor?: [number, number, number];
+  sourceColors?: import("@/components/dialogue/liquid/color").SeedSourceColors;
   label: string;
   preview?: string;
   summary?: string;

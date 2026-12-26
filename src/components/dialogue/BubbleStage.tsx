@@ -1,6 +1,6 @@
 "use client";
 
-import { mixSemanticSeedColors, seedColorPolarity } from "./liquid/color";
+import { mixSemanticSeedColors, seedColorPolarity, semanticSeedColor, type SeedSourceColors } from "./liquid/color";
 import { polarityLabel } from "@/features/perspectives/polarity";
 import type { ThinkingAxis } from "@/features/perspectives/model";
 
@@ -35,6 +35,18 @@ import { DEFAULT_SEED_ORBIT, orbitSeedSpace, spatialStagePoint, dragSpatialStage
   type SeedOrbit, type SeedViewDirection } from "./liquid/space";
 
 const DialogueMetaballLayer = dynamic(() => import("./DialogueMetaballLayer").then(module => module.DialogueMetaballLayer), { ssr: false });
+
+const openingSourceColors = [semanticSeedColor("thesis"), semanticSeedColor("antithesis")] as const;
+const openingCenterColor = semanticSeedColor("synthesis").join(" ");
+function sourceColorAttributes(colors: SeedSourceColors | undefined) {
+  return colors?.map(rgb => rgb.join(" ")).join(",");
+}
+function sourceColorStyle(colors: SeedSourceColors | undefined):
+  CSSProperties & Partial<Record<"--seed-source-left" | "--seed-source-right", string>> {
+  if (!colors) return {};
+  const cssColor = (rgb: readonly number[]) => `rgb(${rgb.map(channel => `${channel * 100}%`).join(" ")})`;
+  return { "--seed-source-left": cssColor(colors[0]), "--seed-source-right": cssColor(colors[1]) };
+}
 
 type MeasuredStageLabel = ReturnType<typeof seedTitleGeometry> & {
   width: number; height: number; anchorOffsetY: number; surfaceRadius: number;
@@ -1099,15 +1111,17 @@ export function BubbleStage({
   const pendingAnchor = pendingPreview?.kind === "branches"
     ? positionedNodes.find(({ node }) => node.id === pendingPreview.anchorNodeId) || focusStageNode
     : null;
-  const pendingAnchorPosition = pendingAnchor?.position || { x: 50, y: 42 };
+  const opening = nodes.length === 0;
+  const pendingAnchorPosition = pendingAnchor?.position || { x: 50, y: opening ? 40 : 42 };
+  const pendingSpread = opening ? { x: 15, y: 14 } : { x: 20, y: 28 };
   const pendingBranchNodes = pendingPreview?.kind === "branches"
     ? {
         thesis: clampNodePosition(pendingPreview.polarityAxis?.placement === "y" ? { x: 42, y: 72 }
           : pendingPreview.polarityAxis?.placement === "z" ? { x: 42, y: 54, z: -.46 }
-            : { x: pendingAnchorPosition.x - 20, y: pendingAnchorPosition.y + 28 }),
+            : { x: pendingAnchorPosition.x - pendingSpread.x, y: pendingAnchorPosition.y + pendingSpread.y }),
         antithesis: clampNodePosition(pendingPreview.polarityAxis?.placement === "y" ? { x: 58, y: 28 }
           : pendingPreview.polarityAxis?.placement === "z" ? { x: 58, y: 46, z: .46 }
-            : { x: pendingAnchorPosition.x + 20, y: pendingAnchorPosition.y + 28 }),
+            : { x: pendingAnchorPosition.x + pendingSpread.x, y: pendingAnchorPosition.y + pendingSpread.y }),
         axis: pendingPreview.polarityAxis,
         anchor: pendingAnchorPosition,
         prompt: pendingPreview.prompt.trim() || "新的想法"
@@ -1131,6 +1145,15 @@ export function BubbleStage({
         }
       }
     : null;
+  let pendingSourceColors: SeedSourceColors | undefined;
+  if (pendingSynthesisMark) {
+    const { thesis, antithesis } = pendingSynthesisMark;
+    const color = ({ node }: typeof thesis) =>
+      node.semanticColor ?? semanticSeedColor(stageSeedRole(node), node.generation, seedColorPolarity(node.perspective));
+    pendingSourceColors = thesis.position.x <= antithesis.position.x
+      ? [color(thesis), color(antithesis)] : [color(antithesis), color(thesis)];
+  }
+  const pendingBranchOrigin = pendingAnchor?.node.id || (nodes.length === 0 ? "empty-root" : undefined);
   const spaceControls = nodes.length > 0 && metaballRendererState !== "fallback" ? (
     <div className={styles.spaceControls}>
       <span className={styles.screenReaderOnly}>{stageGestureHint(isCoarsePointer)}</span>
@@ -1244,6 +1267,7 @@ export function BubbleStage({
               <div
                 className={styles.stagePendingLayer}
                 data-testid="dialogue-stage-pending-branches"
+                data-opening={!nodes.length ? "true" : undefined}
                 aria-hidden="true"
               >
                 {!nodes.length ? (
@@ -1252,6 +1276,8 @@ export function BubbleStage({
                     style={{ left: `${pendingBranchNodes.anchor.x}%`, top: `${pendingBranchNodes.anchor.y}%` }}
                     data-testid="dialogue-stage-pending-root"
                     data-metaball-surface="empty-root"
+                    data-seed-semantic-color={openingCenterColor}
+                    data-seed-source-colors={sourceColorAttributes(openingSourceColors)}
                     data-liquid-pending="true"
                     data-metaball-role="user"
                     data-metaball-relation="focus"
@@ -1265,7 +1291,7 @@ export function BubbleStage({
                   data-testid="dialogue-stage-pending-thesis"
                   data-metaball-surface="pending-thesis"
                   data-liquid-pending="true"
-                  data-liquid-origins={pendingAnchor?.node.id ? JSON.stringify([pendingAnchor.node.id]) : undefined}
+                  data-liquid-origins={pendingBranchOrigin ? JSON.stringify([pendingBranchOrigin]) : undefined}
                   data-metaball-role={pendingBranchNodes.axis ? "neutral" : "thesis"}
                   data-space-depth={pendingBranchNodes.thesis.z}
                   data-metaball-relation="child"
@@ -1278,7 +1304,7 @@ export function BubbleStage({
                   data-testid="dialogue-stage-pending-antithesis"
                   data-metaball-surface="pending-antithesis"
                   data-liquid-pending="true"
-                  data-liquid-origins={pendingAnchor?.node.id ? JSON.stringify([pendingAnchor.node.id]) : undefined}
+                  data-liquid-origins={pendingBranchOrigin ? JSON.stringify([pendingBranchOrigin]) : undefined}
                   data-metaball-role={pendingBranchNodes.axis ? "neutral" : "antithesis"}
                   data-space-depth={pendingBranchNodes.antithesis.z}
                   data-metaball-relation="child"
@@ -1295,7 +1321,7 @@ export function BubbleStage({
               >
                 <div
                   className={[styles.stagePendingGhost, styles.stagePendingSynthesis].join(" ")}
-                  style={{ left: `${pendingSynthesisMark.center.x}%`, top: `${pendingSynthesisMark.center.y}%` }}
+                  style={{ left: `${pendingSynthesisMark.center.x}%`, top: `${pendingSynthesisMark.center.y}%`, ...sourceColorStyle(pendingSourceColors) }}
                   data-testid="dialogue-stage-pending-synthesis-node"
                   data-metaball-surface="pending-synthesis"
                   data-liquid-pending="true"
@@ -1303,8 +1329,9 @@ export function BubbleStage({
                   data-metaball-role="synthesis"
                   data-metaball-relation="decorative"
                   data-liquid-color-key={pendingSynthesisMark.label}
-                  data-seed-semantic-color={pendingSynthesisMark.thesis.node.semanticColor && pendingSynthesisMark.antithesis.node.semanticColor
-                    ? mixSemanticSeedColors(pendingSynthesisMark.thesis.node.semanticColor, pendingSynthesisMark.antithesis.node.semanticColor).join(" ") : undefined}
+                  data-seed-source-colors={sourceColorAttributes(pendingSourceColors)}
+                  data-seed-semantic-color={pendingSourceColors
+                    ? mixSemanticSeedColors(...pendingSourceColors).join(" ") : undefined}
                   aria-hidden="true"
                 />
               </div>
@@ -1445,6 +1472,7 @@ export function BubbleStage({
                   data-space-depth={position.z}
                   data-seed-generation={node.generation || 0}
                   data-seed-semantic-color={node.semanticColor?.join(" ")}
+                  data-seed-source-colors={sourceColorAttributes(node.sourceColors)}
                   data-seed-window-tone={polarity?.windowTone}
                   data-seed-hue-shift={polarity?.hueShift}
                   data-seed-polarity-strength={polarity?.strength}
@@ -1462,6 +1490,7 @@ export function BubbleStage({
                       left: encounterSide ? undefined : `${position.x}%`,
                       top: encounterSide ? undefined : `${position.y}%`,
                       "--seed-semantic-color": node.semanticColor?.map(channel => `${channel * 100}%`).join(" "),
+                      ...sourceColorStyle(node.sourceColors),
                       "--stage-node-drag-x": "0px",
                       "--stage-node-drag-y": "0px",
                       "--stage-seed-target": ordinaryTier ? `${MIN_STAGE_SEED_TARGET}px` : undefined,

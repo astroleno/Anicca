@@ -26,6 +26,7 @@ export type MetaballSurfaceRect = {
   attention?: number;
   polarity?: import("../liquid/color").SeedColorPolarity;
   semanticColor?: [number, number, number];
+  sourceColors?: import("../liquid/color").SeedSourceColors;
   spaceDepth?: number;
   emergeFrom?: readonly string[];
   role: MetaballRole;
@@ -44,6 +45,7 @@ export type DialogueMetaballNode = {
   center: [number, number];
   radius: number;
   color: [number, number, number];
+  sourceColors?: import("../liquid/color").SeedSourceColors;
   emphasis: number;
   attention?: number;
   depth?: number;
@@ -122,6 +124,7 @@ export function projectMetaballSurfaces(
         ],
         radius: Math.max(surface.width, surface.height) / 2 / host.height,
         color: getSurfaceColor(surface),
+        ...(surface.sourceColors ? { sourceColors: surface.sourceColors } : {}),
         ...(surface.generating ? { generating: true } : {}),
         ...(surface.spaceDepth !== undefined ? { spaceDepth: surface.spaceDepth } : {}),
         ...(surface.emergeFrom?.length ? { emergeFrom: surface.emergeFrom } : {}),

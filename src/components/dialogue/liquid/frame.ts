@@ -18,6 +18,7 @@ export class LiquidFrame {
   private readonly previousSlotPressures: number[] = [];
   private readonly previousSlotAttentions: number[] = [];
   private readonly previousSlotGenerating: number[] = [];
+  private readonly formingMists = new Map<string, number>();
   private previousTime: number | null = null;
   private previousDraggedId: string | null = null;
   private previousPartnerId: string | null = null;
@@ -76,7 +77,14 @@ export class LiquidFrame {
     for (const id of this.attentionTargets.keys()) if (!ids.has(id)) this.attentionTargets.delete(id);
     for (let index = 0; index < LIQUID_SEED_SLOTS; index++) {
       const node = visibleNodes[index];
-      const generating = node?.generating ? 1 : 0;
+      const mistTarget = node?.generating ? 1 : 0;
+      const inherited = node?.emergeFrom?.find(id => id === "empty-root" || id.startsWith("pending-"));
+      const currentMist = node ? (this.formingMists.get(node.id) ?? (inherited ? this.formingMists.get(inherited) : undefined) ?? mistTarget) : 0;
+      // A settled node inherits its pending seed's mist, then condenses as it
+      // reaches its final position. Reduced motion can show the settled state at once.
+      const generating = immediate || Math.abs(currentMist - mistTarget) < .005
+        ? mistTarget : mistTarget + (currentMist - mistTarget) * Math.exp(-7 * dt);
+      if (node) this.formingMists.set(node.id, generating);
       if (this.previousSlotGenerating[index] !== generating) set1f(`s${index}g`, generating);
       this.previousSlotGenerating[index] = generating;
       const attentionTarget = node?.attention ?? 1;
@@ -115,6 +123,7 @@ export class LiquidFrame {
       this.previousSlotPressures[index] = pressure;
     }
 
+    for (const id of this.formingMists.keys()) if (!ids.has(id)) this.formingMists.delete(id);
     const order = visibleNodes.map(node => node.id).join("\0");
     if (nodes !== this.previousNodes || order !== this.previousOrder) {
       this.previousNodes = nodes;
@@ -131,6 +140,13 @@ export class LiquidFrame {
         set1f(`${prefix}cr`, node.color[0]);
         set1f(`${prefix}cg`, node.color[1]);
         set1f(`${prefix}cb`, node.color[2]);
+        const [left, right] = node.sourceColors ?? [node.color, node.color];
+        set1f(`${prefix}lr`, left[0]);
+        set1f(`${prefix}lg`, left[1]);
+        set1f(`${prefix}lb`, left[2]);
+        set1f(`${prefix}rr`, right[0]);
+        set1f(`${prefix}rg`, right[1]);
+        set1f(`${prefix}rb`, right[2]);
         } else {
         set1f(`${prefix}x`, 999);
         set1f(`${prefix}y`, 999);

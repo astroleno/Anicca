@@ -63,14 +63,25 @@ export function buildLiquidFlowSource(slots = LIQUID_SEED_SLOTS): string {
       float perspective = 1.0+s${i}z/2.0;
       float radius = s${i}r/perspective;
       vec2 delta = projectionPlane-vec2(s${i}x,s${i}y)/perspective;
-      float weight = clamp(1.0-length(delta)/(radius*3.2),0.0,1.0);
-      if(length(delta) < radius*2.05) layers += 1.0;
+      float relative = length(delta)/radius;
+      float weight = clamp(1.0-relative/3.2,0.0,1.0);
+      if(relative < 2.05) layers += 1.0;
+      float extent = mix(1.46, 2.20, s${i}g);
+      float mist = (1.0-smoothstep(.23,extent,relative))*mix(.21,.78,s${i}g)*s${i}p;
+      vec3 tint = vec3(s${i}cr,s${i}cg,s${i}cb);
+      float tintLightness = dot(tint, vec3(.2126,.7152,.0722));
+      mistColor += clamp(mix(vec3(tintLightness),tint,mix(1.0,1.75,s${i}g)),0.0,1.0)*mist;
+      mistWeight += mist;
+      cloudCoverage = max(cloudCoverage,s${i}g*(1.0-smoothstep(.58,1.5,relative)));
       weight *= weight;
       localPlane += delta*(.5/radius)*weight;
       fieldWeight += weight;
     }`).join("\n");
   return `float flowCoverage = 0.0;
   float flowLayers = 0.0;
+  vec3 mistColor = vec3(0.0);
+  float mistWeight = 0.0;
+  float cloudCoverage = 0.0;
   vec3 aniccaFlow(vec3 ray) {
     vec2 projectionPlane = ray.xy/ray.z*2.0;
     vec2 localPlane = vec2(0.0);
@@ -151,13 +162,19 @@ export function buildLiquidDistanceSource(slots = LIQUID_SEED_SLOTS): string {
 
 /** Color follows the same smooth-min weights as geometry, including the soft neck. */
 export function buildLiquidMaterialSource(slots = LIQUID_SEED_SLOTS): string {
+  const sourceTints = Array.from({ length: slots }, (_, i) =>
+    `uniform float s${i}lr, s${i}lg, s${i}lb, s${i}rr, s${i}rg, s${i}rb;`).join("\n");
   const layers = Array.from({ length: slots }, (_, i) => `
     if(s${i}r > .0015 && (liquidLayerMask & ${1 << i}) == 0) {
       float body=aniccaBody${i}(p), k=max(.000001,s${i}b*s${i}r*2.0);
       float incoming=clamp(.5+.5*(distance-body)/k,0.0,1.0);
-      vec3 identity=pow(vec3(s${i}cr,s${i}cg,s${i}cb),vec3(2.2));
-      vec3 pearl=mix(texture,identity,.72)*(.40+luma*.88);
       vec2 uv=(p.xy-vec2(s${i}x,s${i}y))/s${i}r;
+      vec3 left=vec3(s${i}lr,s${i}lg,s${i}lb), right=vec3(s${i}rr,s${i}rg,s${i}rb);
+      float position=uv.x+.16*uv.y;
+      vec3 source=mix(left,right,smoothstep(-.24,.24,position));
+      vec3 tintColor=mix(vec3(s${i}cr,s${i}cg,s${i}cb),source,smoothstep(.03,.81,abs(position))*.94);
+      vec3 identity=pow(tintColor,vec3(2.2));
+      vec3 pearl=mix(texture,identity,.79)*(.44+luma*.78);
       if(incoming > 0.0) folds=mix(folds,aniccaFolds(uv,s${i}f,s${i}w,luma),incoming);
       neck=mix(neck,s${i}b,incoming);
       tint=mix(tint,pearl,incoming);
@@ -166,7 +183,8 @@ export function buildLiquidMaterialSource(slots = LIQUID_SEED_SLOTS): string {
       if(incoming > .5) primarySeed=${i};
       distance=smoothAdd(body,distance,k);
     }`).join("\n");
-  return `float seedAttention=1.0;
+  return `${sourceTints}
+  float seedAttention=1.0;
   // Blend the visible folds, not the local coordinates. Opposing currents
   // otherwise cancel into a flat patch on either side of the neck.
   vec3 aniccaFolds(vec2 uv,float phase,float age,float luma) {
@@ -187,16 +205,16 @@ export function buildLiquidMaterialSource(slots = LIQUID_SEED_SLOTS): string {
     vec3 folds=vec3(0.0);
     ${layers}
     float wave=folds.x, vein=folds.y;
-    float energy=.055+.13*generating+.09*neck;
+    float energy=.037+.083*generating+.065*neck;
     tint*=1.0+energy*(wave+.54*vein);
     tint+=vec3(.09,.18,.22)*energy*pow(.5+.5*vein,4.0);
-    // A soft studio reflection and a narrower band of transmitted light.
-    vec2 glint=(normal.xy-vec2(-.36,.59))*vec2(2.8,5.7);
+    // Broad, low-contrast light leaves room for the two source colours.
+    vec2 glint=(normal.xy-vec2(-.36,.59))*vec2(1.85,3.4);
     glint.y-=glint.x*.84;
     float shine=exp(-dot(glint,glint))*max(0.0,-normal.z);
     float crescent=pow(max(0.0,dot(normal,vec3(.46,-.72,-.52))),12.0);
-    tint+=vec3(.80,.89,1.0)*shine+vec3(.17,.12,.10)*crescent;
-    tint+=vec3(.34,.41,.47)*folds.z;
+    tint+=vec3(.19,.22,.27)*shine+vec3(.07,.05,.04)*crescent;
+    tint+=vec3(.15,.20,.23)*folds.z;
     return mix(tint,n,fieldMix);
   }
   ShadedMaterial shade(vec3 p, vec3 normal) {

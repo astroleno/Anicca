@@ -44,6 +44,7 @@ export function mixRgb(
 export type SeedColorPolarity = { hueShift: number; strength: number; windowTone?: number };
 const windows = johariThinkingSpace().axes;
 type Rgb = [number, number, number];
+export type SeedSourceColors = readonly [Rgb, Rgb];
 
 const NEAR_GRAY_CHROMA = .02;
 const normalizeHue = (hue: number) => (hue % 360 + 360) % 360;

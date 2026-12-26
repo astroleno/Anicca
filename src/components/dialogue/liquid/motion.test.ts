@@ -61,6 +61,20 @@ it("keeps the held seed under the pointer while its partner keeps a soft respons
   expect(result.nodes[1].center[0]).toBeGreaterThan(.59);
 });
 
+it("opens both initial buds from the incoming root on the first renderer frame", () => {
+  const root = { ...node("empty-root", 0), center: [0, .2] as [number, number] };
+  const thesis = { ...node("pending-thesis", -.25), emergeFrom: [root.id] };
+  const antithesis = { ...node("pending-antithesis", .25), emergeFrom: [root.id] };
+  const targets = [root, thesis, antithesis];
+  const opening = new LiquidMotion().step(targets, 0, false);
+  for (const bud of opening.nodes.slice(1)) {
+    expect(Math.abs(bud.center[0])).toBeLessThan(.01);
+    expect(bud.center[1]).toBeCloseTo(root.center[1], 2);
+    expect(bud.radius).toBeLessThan(thesis.radius);
+  }
+  expect(new LiquidMotion().step(targets, 0, true).nodes).toEqual(targets);
+});
+
 it("continues a named pending seed without collapsing its volume or restarting its motion", () => {
   const motion = new LiquidMotion(), root = node("root", -.5);
   const preview = { ...node("pending-thesis", .2), radius: .14, spaceDepth: .3 };

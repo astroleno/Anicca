@@ -40,6 +40,8 @@ export function createLiquidSurface() {
   const shapes = Array.from({ length: LIQUID_SEED_SLOTS }, () => new Vector4(0, 0, 0, 1));
   const motion = uniformArray(shapes, "vec4");
   const colors = Array.from({ length: LIQUID_SEED_SLOTS }, () => new Vector3(.6, .6, .6));
+  const leftColors = colors.map(color => color.clone()), rightColors = colors.map(color => color.clone());
+  const leftTints = uniformArray(leftColors, "vec3"), rightTints = uniformArray(rightColors, "vec3");
   const seeds = uniformArray(geometry, "vec4"), states = uniformArray(dynamics, "vec4"), tints = uniformArray(colors, "vec3");
   const time = uniform(0), resolution = uniform(new Vector2(1, 1)), orbit = uniform(new Vector2());
   const atmosphere = uniform(0), dark = uniform(0), edge = uniform(.008), ground = uniform(new Vector3());
@@ -224,8 +226,11 @@ export function createLiquidSurface() {
       If(seed.w.greaterThan(.0015).and(int(mask).bitAnd(1 << index).equal(0)), () => {
         const surface = body(p, int(index), tone).toVar(), k = max(state.y.mul(seed.w).mul(2), .000001).toVar();
         const incoming = clamp(float(.5).add(distance.sub(surface).mul(.5).div(k)), 0, 1).toVar();
-        const pearl = mix(texture, pow(tints.element(int(index)), 2.2), .72).mul(luma.mul(.88).add(.40));
         const movement = motion.element(int(index)), xy = p.xy.sub(seed.xy).div(seed.w);
+        const position = xy.x.add(xy.y.mul(.16));
+        const source = mix(leftTints.element(int(index)), rightTints.element(int(index)), smoothstep(-.24, .24, position));
+        const tintColor = mix(tints.element(int(index)), source, smoothstep(.03, .81, abs(position)).mul(.94));
+        const pearl = mix(texture, pow(tintColor, 2.2), .79).mul(luma.mul(.78).add(.44));
         If(incoming.greaterThan(0), () => {
           folds.assign(mix(folds, localFolds(xy, movement.z, movement.w, luma), incoming));
         });
@@ -239,15 +244,15 @@ export function createLiquidSurface() {
     }
     // Keep the folds, directional reflection and birth ripple in step with aniccaAlbedo.
     const wave = folds.x, vein = folds.y;
-    const energy = generating.mul(.13).add(neck.mul(.09)).add(.055);
+    const energy = generating.mul(.083).add(neck.mul(.065)).add(.037);
     tint.mulAssign(energy.mul(wave.add(vein.mul(.54))).add(1));
     tint.addAssign(vec3(.09, .18, .22).mul(energy).mul(pow(vein.mul(.5).add(.5), 4)));
-    const glint = normal.xy.sub(vec2(-.36, .59)).mul(vec2(2.8, 5.7)).toVar();
+    const glint = normal.xy.sub(vec2(-.36, .59)).mul(vec2(1.85, 3.4)).toVar();
     glint.y.subAssign(glint.x.mul(.84));
     const shine = exp(dot(glint, glint).negate()).mul(max(0, normal.z.negate()));
     const crescent = pow(max(0, dot(normal, vec3(.46, -.72, -.52))), 12);
-    tint.addAssign(vec3(.80, .89, 1).mul(shine).add(vec3(.17, .12, .10).mul(crescent)));
-    tint.addAssign(vec3(.34, .41, .47).mul(folds.z));
+    tint.addAssign(vec3(.19, .22, .27).mul(shine).add(vec3(.07, .05, .04).mul(crescent)));
+    tint.addAssign(vec3(.15, .20, .23).mul(folds.z));
     const linear = light(mix(tint, tone, fieldMix), normal, ray).toVar();
     const output = pow(linear.div(linear.add(1)), 1 / 2.2).toVar();
     const outputLuma = dot(output, vec3(.2126, .7152, .0722));
@@ -275,13 +280,22 @@ export function createLiquidSurface() {
     const ray = normalize(vec3(plane, 2)).toVar(), origin = vec3(0, 0, -2);
     const projection = ray.xy.div(ray.z).mul(2), localPlane = vec2(0).toVar();
     const weightSum = float(0).toVar(), layers = float(0).toVar(), output = vec4(0).toVar();
+    const mistColor = vec3(0).toVar(), mistWeight = float(0).toVar(), cloudCoverage = float(0).toVar();
     for (let index = 0; index < LIQUID_SEED_SLOTS; index++) {
       const seed = seeds.element(int(index));
       If(seed.w.greaterThan(.0015), () => {
         const perspective = seed.z.div(2).add(1), radius = seed.w.div(perspective);
         const delta = projection.sub(seed.xy.div(perspective)).toVar();
-        const weight = pow(clamp(length(delta).div(radius.mul(3.2)).oneMinus(), 0, 1), 2).toVar();
-        If(length(delta).lessThan(radius.mul(2.05)), () => { layers.addAssign(1); });
+        const relative = length(delta).div(radius).toVar();
+        const weight = pow(clamp(relative.div(3.2).oneMinus(), 0, 1), 2).toVar();
+        If(relative.lessThan(2.05), () => { layers.addAssign(1); });
+        const state = states.element(int(index));
+        const extent = mix(1.46, 2.20, state.w);
+        const mist = smoothstep(.23, extent, relative).oneMinus().mul(mix(.21, .78, state.w)).mul(state.z);
+        const tint = tints.element(int(index)), tintLightness = dot(tint, vec3(.2126, .7152, .0722));
+        mistColor.addAssign(clamp(mix(vec3(tintLightness), tint, mix(1, 1.75, state.w)), 0, 1).mul(mist));
+        mistWeight.addAssign(mist);
+        cloudCoverage.assign(max(cloudCoverage, state.w.mul(smoothstep(.58, 1.5, relative).oneMinus())));
         localPlane.addAssign(delta.mul(float(.5).div(radius)).mul(weight));
         weightSum.addAssign(weight);
       });
@@ -338,6 +352,10 @@ export function createLiquidSurface() {
         output.assign(vec4(premultiplied, visibility));
       });
     });
+    output.mulAssign(mix(1, .43, cloudCoverage.mul(atmosphere.oneMinus())));
+    const mistAlpha = min(.82, mistWeight).mul(output.w.oneMinus()).toVar();
+    output.xyz.addAssign(mistColor.div(max(.0001, mistWeight)).mul(mistAlpha));
+    output.w.addAssign(mistAlpha);
     return output;
   })();
 
@@ -347,12 +365,14 @@ export function createLiquidSurface() {
       ["x", seed, 0], ["y", seed, 1], ["z", seed, 2], ["r", seed, 3],
       ["h", dynamics[index], 0], ["b", dynamics[index], 1], ["p", dynamics[index], 2], ["g", dynamics[index], 3],
       ["a", shapes[index], 0], ["d", shapes[index], 1], ["f", shapes[index], 2], ["w", shapes[index], 3],
-      ["cr", colors[index], 0], ["cg", colors[index], 1], ["cb", colors[index], 2]
+      ["cr", colors[index], 0], ["cg", colors[index], 1], ["cb", colors[index], 2],
+      ["lr", leftColors[index], 0], ["lg", leftColors[index], 1], ["lb", leftColors[index], 2],
+      ["rr", rightColors[index], 0], ["rg", rightColors[index], 1], ["rb", rightColors[index], 2]
     ] as const) setters.set(`s${index}${suffix}`, value => { vector.setComponent(channel, value); });
   });
   return { fragmentNode, time, resolution, orbit, atmosphere, dark, ground,
     setUniform: (name: string, value: number) => setters.get(name)?.(value),
     // r181 allocates these buffers during compilation. Fill them before the
     // first draw as well, including the one-shot reduced-motion path.
-    syncBuffers: () => { seeds.update(bufferFrame); states.update(bufferFrame); motion.update(bufferFrame); tints.update(bufferFrame); } };
+    syncBuffers: () => { seeds.update(bufferFrame); states.update(bufferFrame); motion.update(bufferFrame); tints.update(bufferFrame); leftTints.update(bufferFrame); rightTints.update(bufferFrame); } };
 }

@@ -177,6 +177,11 @@ export function buildSeedInstanceScene(input: {
     if (!isSynthesisSeed(graph, graph.nodes[node.id])) continue;
     if (node.kind === "assistant" && !node.branchType) node.branchType = "合";
     node.semanticColor = resolveColor(node.id);
+    const slots = synthesisSourceSlots(graph, instances, node.id);
+    const sourceIds = distinctSourceConcepts(slots);
+    if (sourceIds?.every(id => graph.nodes[id] && id !== node.id)) {
+      node.sourceColors = [resolveColor(sourceIds[0]), resolveColor(sourceIds[1])];
+    }
   }
   const sourceConcepts = new Set(sources.map(id => seedConceptId(graph, instances, id)));
   const selected = new Set<string>();

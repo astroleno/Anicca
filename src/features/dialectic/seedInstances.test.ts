@@ -31,16 +31,19 @@ describe("shared concept instances", () => {
     const { store, root, a, b, c, x } = setup();
     const result = store.createSynthesisAssistant([a, b], { text: "合", sourceInstanceIds: [x, b] });
     const graph = structuredClone(store.getGraph()), instances = useDialogueUiStore.getState().seedInstances;
-    const color = () => buildSeedInstanceScene({ graph, instances, focusId: result, activeInstanceId: result,
-      expandedResultId: result, thinkingSpace: defaultThinkingSpace() }).find(node => node.id === result)!.semanticColor!;
+    const seed = () => buildSeedInstanceScene({ graph, instances, focusId: result, activeInstanceId: result,
+      expandedResultId: result, thinkingSpace: defaultThinkingSpace() }).find(node => node.id === result)!;
+    const color = () => seed().semanticColor!;
     const ab = color();
+    expect(seed().sourceColors).toEqual([semanticSeedColor("thesis", 1), semanticSeedColor("antithesis", 1)]);
     expect(ab).toEqual(mixSemanticSeedColors(semanticSeedColor("antithesis", 1), semanticSeedColor("thesis", 1)));
     const overviewColor = seedColorResolver(graph);
     expect(overviewColor(result)).toEqual(ab);
     expect(seedColorResolver(graph, instances)(x)).toEqual(overviewColor(a));
-    graph.nodes[result].meta!.sourceNodeIds = [b, a];
-    graph.nodes[result].meta!.sourceInstanceIds = [b, x];
+    graph.nodes[result].meta!.sourceNodeIds = [a, b];
+    graph.nodes[result].meta!.sourceInstanceIds = [x, b];
     expect(color()).toEqual(ab);
+    expect(seed().sourceColors).toEqual([semanticSeedColor("antithesis", 1), semanticSeedColor("thesis", 1)]);
     graph.nodes[result].meta!.sourceNodeIds = [a, c];
     expect(color()).toEqual(mixSemanticSeedColors(semanticSeedColor("antithesis", 1), semanticSeedColor("user", 0)));
     expect(color()).not.toEqual(ab);
@@ -56,6 +59,7 @@ describe("shared concept instances", () => {
     for (const malformed of [[a], [a, "missing"], [a, a], [a, b, "missing"]]) {
       graph.nodes[result].meta = { sourceNodeIds: malformed };
       expect(color()).toEqual(semanticSeedColor("synthesis", 2));
+      expect(seed().sourceColors).toBeUndefined();
     }
     graph.nodes[result] = { ...graph.nodes[result], kind: "merge", branchType: undefined };
     graph.nodes[result].meta = { sourceNodeIds: [a, "missing"] };

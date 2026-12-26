@@ -3840,8 +3840,7 @@
 .screenReaderOnly { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; pointer-events: none; }
 .emptyStagePrompt { position: absolute; z-index: 2; left: 50%; top: 38%; transform: translate(-50%, -50%); width: max-content; max-width: calc(100% - 48px); min-height: 44px; padding: 8px 0; border: 0; border-radius: 0; background: transparent; color: var(--text); font: 14px/1.8 var(--anicca-font-literary); letter-spacing: .12em; text-align: center; cursor: text; }
 .emptyStagePrompt:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 6px; }
-/* The first seed is DOM-only. A pair of warm and cool reflections emerge
-   with the draft without starting another canvas or animation loop. */
+/* The first seed's colour spreads independently of the button's hit area. */
 .emptySeed {
   --draft: 0;
   position: absolute;
@@ -3860,45 +3859,34 @@
   -webkit-tap-highlight-color: transparent;
 }
 .emptySeedBody {
+  --rose-mist: #d698bb;
+  --warm-mist: #f3ad87;
+  --cool-mist: #7fc2df;
   position: absolute;
-  inset: 5%;
-  border-radius: 49% 51% 47% 53% / 54% 48% 52% 46%;
+  inset: -26% -36%;
+  pointer-events: none;
   background:
-    radial-gradient(ellipse 46% 22% at 48% 89%, #fff7f2ba, transparent 98%),
-    radial-gradient(ellipse 49% 60% at 72% 33%, #d7f3ffda, transparent 93%),
-    radial-gradient(ellipse 53% 51% at 24% 65%, #ffe2ceb8, transparent 96%),
-    radial-gradient(ellipse at 57% 71%, #9984bf, #c8bada 49%, #e9e5f6 75%);
-  box-shadow:
-    inset 2px 3px 5px #ffffffab,
-    inset -4px -6px 14px #9687b952,
-    inset 2px -9px 7px #fff4f496,
-    0 3px 14px #796c9a16,
-    0 12px 54px #b2a0cf28;
-  opacity: calc(.86 + var(--draft) * .14);
-  transform: scale(calc(.96 + var(--draft) * .16));
-  transition: transform 680ms cubic-bezier(.22, 1, .36, 1), opacity 280ms ease, border-radius 600ms ease;
+    radial-gradient(ellipse 43% 48% at 54% 56%, var(--rose-mist), transparent 94%),
+    radial-gradient(ellipse 35% 39% at 43% 48%, #eee1f2b0, transparent 95%);
+  opacity: calc(.82 + var(--draft) * .16);
+  transform: scale(calc(.94 + var(--draft) * .16));
+  transition: transform 640ms cubic-bezier(.22, 1, .36, 1), opacity 360ms ease;
   animation: emptySeedBreath 7.2s ease-in-out infinite;
 }
 .emptySeedBody::before, .emptySeedBody::after {
   content: "";
   position: absolute;
   inset: 0;
-  border-radius: inherit;
+  opacity: calc(.80 + var(--draft) * .2);
+  transition: transform 720ms cubic-bezier(.22, 1, .36, 1), opacity 440ms ease;
 }
 .emptySeedBody::before {
-  background:
-    radial-gradient(ellipse 9% 4% at 39% 12%, #fff9, transparent),
-    radial-gradient(ellipse 31% 18% at 43% 16%, #fffc, transparent),
-    radial-gradient(ellipse 49% 39% at 43% 24%, #fff8, transparent),
-    radial-gradient(ellipse 14% 36% at 86% 60%, #fff7, transparent);
-  transform: rotate(-26deg);
+  background: radial-gradient(ellipse 34% 40% at 33% 62%, var(--warm-mist), transparent 96%);
+  transform: translateX(calc(var(--draft) * -12%)) rotate(calc(var(--draft) * -9deg));
 }
 .emptySeedBody::after {
-  background:
-    radial-gradient(ellipse 34% 38% at 28% 57%, #eea67c, transparent),
-    radial-gradient(ellipse 42% 39% at 72% 45%, #73b0d5, transparent);
-  opacity: calc(.08 + var(--draft) * .6);
-  transition: opacity 600ms ease;
+  background: radial-gradient(ellipse 36% 39% at 68% 42%, var(--cool-mist), transparent 96%);
+  transform: translateX(calc(var(--draft) * 12%)) rotate(calc(var(--draft) * 10deg));
 }
 .emptySeedCue {
   display: inline-flex;
@@ -3918,17 +3906,15 @@
 .emptySeedCue svg { width: 16px; height: 16px; }
 .emptySeed:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 6px; }
 .emptySeed:is(:hover, :focus-visible) { color: var(--text); }
-.emptySeed:is(:hover, :focus-visible) .emptySeedBody { opacity: 1; border-radius: 53% 47% 54% 46% / 46% 55% 45% 54%; }
+.emptySeed:is(:hover, :focus-visible) .emptySeedBody { opacity: 1; }
 .emptySeed:active .emptySeedBody { transform: scale(.92); transition-duration: 100ms; }
 .shell:has(.composer textarea:focus) .emptySeedCue,
 .emptySeed[data-forming] .emptySeedCue { opacity: 0; pointer-events: none; }
 .shell[data-theme="dark"] .emptySeedBody {
-  background:
-    radial-gradient(ellipse 53% 56% at 71% 38%, #81bad7ac, transparent),
-    radial-gradient(ellipse 52% 60% at 29% 69%, #e7a28887, transparent),
-    radial-gradient(ellipse at 53% 70%, #514271, #8274a6 57%, #aca2c8);
-  box-shadow: inset 1px 2px 6px #ece5ff96, inset -4px -8px 12px #53416f7a,
-    inset 0 -4px 6px #f8e8f4ac, 0 4px 68px #9785dc34;
+  --rose-mist: #a96c9dbb;
+  --warm-mist: #e6a181d9;
+  --cool-mist: #79b9dcdb;
+  background: radial-gradient(ellipse 43% 48% at 54% 56%, var(--rose-mist), transparent 94%);
 }
 @keyframes emptySeedBreath {
   0%, 100% { translate: 0 0; scale: 1; }
@@ -3939,7 +3925,7 @@
   .emptySeedCue { top: 98%; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .emptySeedBody, .emptySeedBody::after, .emptySeedCue { animation: none; transition: none; }
+  .emptySeedBody, .emptySeedBody::before, .emptySeedBody::after, .emptySeedCue { animation: none; transition: none; }
   .emptySeed:active .emptySeedBody { transform: none; }
 }
 .stageNodeInner strong, .stageNodeInner small {
@@ -4478,6 +4464,35 @@
 }
 .stageTrack[data-metaball-renderer="fallback"] .stageNode[data-seed-semantic-color]::before,
 .stageTrack[data-metaball-renderer="fallback"] .stageNode[data-seed-semantic-color]::after { background: none; }
+/* The same two source tints also remain visible if WebGL is unavailable. */
+.shell .stageTrack:not([data-metaball-renderer="ready"]) .stageNode[data-seed-source-colors],
+.shell .stageTrack:not([data-metaball-renderer="ready"]) .stagePendingSynthesis[data-seed-source-colors] {
+  background:
+    radial-gradient(ellipse at 19% 61%, var(--seed-source-left), transparent 67%),
+    radial-gradient(ellipse at 81% 37%, var(--seed-source-right), transparent 68%),
+    radial-gradient(ellipse, var(--seed-fill, #c6a4c4) 24%, transparent 71%);
+  border-color: transparent;
+  box-shadow: none;
+}
+.stageTrack:not([data-metaball-renderer="ready"]) .stagePendingLayer[data-opening] .stagePendingGhost {
+  overflow: visible;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+.stageTrack:not([data-metaball-renderer="ready"]) .stagePendingLayer[data-opening] .stagePendingGhost::after {
+  inset: -35%;
+  background: radial-gradient(ellipse, var(--pending-mist) 9%, transparent 70%);
+  transform: none;
+  animation: none;
+}
+.stagePendingLayer[data-opening] .stagePendingRoot { --pending-mist: #c292c2be; }
+.stagePendingLayer[data-opening] .stagePendingThesis { --pending-mist: #efaa83d4; }
+.stagePendingLayer[data-opening] .stagePendingAntithesis { --pending-mist: #82bcdad4; }
+@media (prefers-reduced-motion: reduce) {
+  .stagePendingLayer[data-opening] .stagePendingGhost,
+  .stagePendingLayer[data-opening] .stagePendingGhost::after { display: grid; animation: none; }
+}
 .themeControls { margin: 14px 0 0; padding: 0 12px; border: 0; min-width: 0; }
 .themeControls legend { padding: 4px 0; font: 500 13px/1.5 var(--anicca-font-interface); }
 .themeControls > div { display: flex; gap: 2px; }

@@ -54,8 +54,9 @@ export function buildLiquidFragmentSource(): string {
   const hit = "if(t < max_dist) {";
   const point = "vec3 p = (rayOrigin + rayDirection*t);";
   const normal = "vec3 normal = calcNormal(p);";
+  const miss = "discard;\n    }\n\n    vec3 reflectionCoefficient";
   const output = "pc_fragColor = vec4(outputColor, opacity);";
-  if (![intersect, advance, march, hit, point, normal, output].every(entry => material.includes(entry))) {
+  if (![intersect, advance, march, hit, point, normal, miss, output].every(entry => material.includes(entry))) {
     throw new Error("liquid_shader_entry_missing");
   }
   return material
@@ -92,6 +93,13 @@ export function buildLiquidFragmentSource(): string {
             normal = normalize(mix(fieldNormal, normal, presence));
         }`)
     .replace("col = shade(p, normal);", "fieldMix = atmosphere*(1.0-smoothstep(.02,.3,flowCoverage));\n        col = shade(p, normal);\n        frontSeed=primarySeed;")
+    .replace(miss, `if(mistWeight < .0001) discard;
+        float mistAlpha=min(.82,mistWeight);
+        pc_fragColor=vec4(mistColor/mistWeight*mistAlpha,opacity*mistAlpha);
+        return;
+    }
+
+    vec3 reflectionCoefficient`)
     .replace(output, `outputColor=aniccaFinishColor(outputColor,presence);
     vec3 behindColor=vec3(0.0); float behindPresence=0.0;
     // Trace the real surface behind a grazing edge; fading into the ground
@@ -127,7 +135,13 @@ export function buildLiquidFragmentSource(): string {
     if(atmosphere > .5) {
       premultiplied=mix(outputColor,behindColor,behindPresence*(1.0-presence)); visibility=1.0;
     }
-    pc_fragColor=vec4(premultiplied,opacity*visibility);`);
+    // While forming, let the diffuse colours carry more of the silhouette.
+    float density=mix(1.0,.43,cloudCoverage*(1.0-atmosphere));
+    visibility*=density;
+    premultiplied*=density;
+    float mistAlpha=min(.82,mistWeight)*(1.0-visibility);
+    premultiplied+=mistColor/max(mistWeight,.0001)*mistAlpha;
+    pc_fragColor=vec4(premultiplied,opacity*(visibility+mistAlpha));`);
 }
 
 export type LiquidRenderInteraction = {
@@ -235,7 +249,7 @@ export function createDialogueMetaballRenderer(
   const locations = new Map<string, WebGLUniformLocation | null>();
   const uniformNames = ["time", "resolution", "opacity", "_scale", "atmosphere", "edgeSoftness", "darkMode", "stageGround", "viewYaw", "viewPitch"];
   for (let index = 0; index < LIQUID_SEED_SLOTS; index += 1) {
-    for (const suffix of ["x", "y", "z", "r", "h", "b", "p", "g", "a", "d", "f", "w", "cr", "cg", "cb"]) {
+    for (const suffix of ["x", "y", "z", "r", "h", "b", "p", "g", "a", "d", "f", "w", "cr", "cg", "cb", "lr", "lg", "lb", "rr", "rg", "rb"]) {
       uniformNames.push(`s${index}${suffix}`);
     }
   }

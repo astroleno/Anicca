@@ -29,7 +29,11 @@ void main() {
   if(t < max_dist) {
   vec3 p = (rayOrigin + rayDirection*t);
   vec3 normal = calcNormal(p);
-  }
+    } else {
+        discard;
+    }
+
+    vec3 reflectionCoefficient = vec3(0.0);
   vec3 outputColor = vec3(1.0);
   pc_fragColor = vec4(outputColor, opacity);
 }`)
@@ -115,6 +119,7 @@ describe("dialogue liquid renderer", () => {
         center: [-0.1, 0.2],
         radius: 0.14,
         color: [0.76, 0.7, 0.9],
+        sourceColors: [[.9, .6, .5], [.5, .7, .9]],
         emphasis: 1
       }
     ], 2.5);
@@ -126,6 +131,8 @@ describe("dialogue liquid renderer", () => {
     expect(gl.uniform1f).toHaveBeenCalledWith(expect.objectContaining({ name: "s0cr" }), .76);
     expect(gl.uniform1f).toHaveBeenCalledWith(expect.objectContaining({ name: "s0cg" }), .7);
     expect(gl.uniform1f).toHaveBeenCalledWith(expect.objectContaining({ name: "s0cb" }), .9);
+    expect(gl.uniform1f).toHaveBeenCalledWith(expect.objectContaining({ name: "s0lr" }), .9);
+    expect(gl.uniform1f).toHaveBeenCalledWith(expect.objectContaining({ name: "s0rr" }), .5);
     expect(gl.drawArrays).toHaveBeenCalledWith(gl.TRIANGLES, 0, 3);
   });
 

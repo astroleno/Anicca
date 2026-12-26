@@ -79,12 +79,17 @@ export class LiquidMotion {
           const distance = (node: DialogueMetaballNode) => Math.hypot(node.center[0] - target.center[0], node.center[1] - target.center[1]);
           return !nearest || distance(item.node) < distance(nearest.node) ? item : nearest;
         }, null);
-        const sources = handoff ? [handoff] : origins.length ? origins : nearest ? [nearest] : [];
+        // The opening seed and its buds can enter before any renderer frame
+        // has sampled a centre. Use that incoming centre for the buds.
+        const opening = target.emergeFrom?.includes("empty-root") && !origins.length
+          ? targets.find(node => node.id === "empty-root") : undefined;
+        const sources = handoff ? [handoff.node] : origins.length ? origins.map(body => body.node)
+          : opening ? [opening] : nearest ? [nearest.node] : [];
         const emerging = !reduced && sources.length > 0;
         body = { node: { ...target,
-          center: emerging ? [sources.reduce((sum, source) => sum + source.node.center[0], 0) / sources.length,
-            sources.reduce((sum, source) => sum + source.node.center[1], 0) / sources.length] : [...target.center],
-          ...(emerging ? { spaceDepth: sources.reduce((sum, source) => sum + (source.node.spaceDepth ?? seedSpaceDepth(source.node.id)), 0) / sources.length } : {}),
+          center: emerging ? [sources.reduce((sum, source) => sum + source.center[0], 0) / sources.length,
+            sources.reduce((sum, source) => sum + source.center[1], 0) / sources.length] : [...target.center],
+          ...(emerging ? { spaceDepth: sources.reduce((sum, source) => sum + (source.spaceDepth ?? seedSpaceDepth(source.id)), 0) / sources.length } : {}),
           radius: emerging ? handoff?.node.radius ?? target.radius * .15 : target.radius },
           vx: handoff && !reduced ? handoff.vx : 0, vy: handoff && !reduced ? handoff.vy : 0,
           vz: handoff && !reduced ? handoff.vz : 0, vr: handoff && !reduced ? handoff.vr : 0,
