@@ -80,3 +80,10 @@ describe("in a chosen thinking space", () => {
     expect(readingInvitations(johariThinkingSpace(), [directed("open", .8, .7)], "row")).toEqual([]);
   });
 });
+
+it("keeps both sources together before ancestors when reading a synthesis on a phone", () => {
+  const nodes = [seed("focus", "focus", "合"), seed("反", "source", "反"), seed("older", "ancestor"),
+    seed("next", "child"), seed("正", "source", "正")];
+  const { row } = arrangeReadingOrbit(nodes, "focus", "row")!;
+  expect(row.map(node => node.id)).toEqual(["正", "反", "older", "next"]);
+});

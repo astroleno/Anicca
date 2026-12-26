@@ -18,6 +18,7 @@ import { captureReadingPosition, restoreReadingPosition, revealPassageSelection 
 import { ReadingComparison, WindowStudy } from "./WindowStudy";
 import { windowLabel } from "@/features/perspectives/johari";
 import { SeedPicker } from "./SeedPicker";
+import { ReadingSatellites } from "./ReadingSatellites";
 import { ReadingJump } from "./ReadingJump";
 import { SeedPrimaryActions } from "./SeedPrimaryActions";
 import { resolveSeedExpansionFrame } from "@/features/perspectives/seedExpansionFrame";
@@ -273,15 +274,7 @@ export function SeedInspector({ graph, nodeId, onFollowEvidence, comparisonAncho
           onClick={polarityOpen ? () => setPolarityOpen(false) : onClose}>{polarityOpen ? "返回阅读" : "返回"}</button>
       </div>
       {readingSatellites?.length && !polarityOpen && !combining && !activeEncounter && !choosingSentence && !inquiryComposer ? (
-        <div className={styles.readingSatellites} role="group" aria-label="相关种子">
-          {readingSatellites.map(satellite => (
-            <button key={satellite.id} type="button" data-reading-role="satellite" aria-label={`读「${satellite.label}」`}
-              onClick={() => onPick(satellite.id)}>
-              <span className={styles.readingSatelliteDrop} data-branch={satellite.branchType} aria-hidden="true" />
-              <span className={styles.readingSatelliteLabel}>{satellite.label}</span>
-            </button>
-          ))}
-        </div>
+        <ReadingSatellites key={instanceId} items={readingSatellites} onPick={onPick} />
       ) : null}
     <section ref={inspectorRef} className={styles.seedInspector} data-testid="dialogue-panel" aria-labelledby="conversation-panel-heading"
       data-mode={polarityOpen ? "polarity" : combining ? "combine" : "read"} data-selecting={selecting ? "true" : undefined}

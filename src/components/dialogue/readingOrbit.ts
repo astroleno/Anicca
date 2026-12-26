@@ -89,7 +89,13 @@ export function arrangeReadingOrbit(nodes: readonly DialogueStageNode[], focusId
   let row: DialogueStageNode[] = [];
   if (layout === "row") {
     const across = (node: DialogueStageNode) => directed && node.spatialCoordinates?.x !== undefined ? node.spatialCoordinates.x : dialecticLean(node);
-    row = others.slice(0, ROW_LIMIT).sort((a, b) => across(a) - across(b));
+    // Keep a synthesis's two immediate sources on the first phone screen.
+    // Preserve the chosen spatial direction within each pair.
+    const sourcePair = others[1]?.relation === "source";
+    row = others.slice(0, ROW_LIMIT).sort((a, b) => {
+      if (sourcePair && (a.relation === "source") !== (b.relation === "source")) return a.relation === "source" ? -1 : 1;
+      return across(a) - across(b);
+    });
   } else Object.assign(places, placeInGutters(others, directed));
   for (const node of others) places[node.id] ||= { role: "rest" };
   return { layout, places, row };

@@ -4818,13 +4818,13 @@
 .shell[data-reading="true"] .stageCanvas:has([data-reading-orbit="true"]) { opacity: 1; }
 .shell[data-reading="true"] .stageCanvas:has([data-reading-orbit="true"]) .stageMetaballMount {
   opacity: .84;
-  mask-image: linear-gradient(to right, black, black max(0px, 50% - 390px), #0004 calc(50% - 250px), #0004 calc(50% + 250px), black min(100%, 50% + 390px), black);
+  mask-image: linear-gradient(to right, black, black calc(50% - 390px), #0003 calc(50% - 250px), #0003 calc(50% + 250px), black calc(50% + 390px), black);
 }
-@media (max-width: 760px) {
+@media (max-width: 1119px) {
   .shell[data-reading="true"] .stageCanvas:has([data-reading-orbit="true"]) .stageMetaballMount { mask-image: none; opacity: .2; }
 }
 .shell[data-reading="true"] .stageNode[data-reading-role="rest"] .stageNodeInner { opacity: 0; }
-.shell[data-reading="true"] .stageNode[data-reading-role="satellite"] .stageNodeInner { opacity: .94; max-width: 124px; }
+.shell[data-reading="true"] .stageNode[data-reading-role="satellite"] .stageNodeInner { opacity: .94; max-width: 152px; }
 .shell[data-reading="true"] .stageNode[data-reading-role="satellite"]:is(:hover, :focus-visible) .stageNodeInner { opacity: 1; }
 .stageNode[data-reading-role="satellite"] .stageNodeInner strong { font-size: 13px; }
 .stageNode[data-reading-role="satellite"] .stageNodeInner small { font-size: 11px; }
@@ -4833,18 +4833,23 @@
 @media (max-width: 760px) {
   .stageNode[data-reading-role="main"] { --seed-diameter: min(300px, 76vw, var(--reading-main-max-diameter, 300px)); }
 }
-.readingSatellites {
+.stageNode[data-reading-role="main"] .seedSourceGlow { opacity: 0; }
+.readingSatellites { display: flex; flex: 0 0 auto; min-width: 0; }
+.satelliteRail {
   display: flex;
-  flex: 0 0 auto;
+  flex: 1;
+  min-width: 0;
   gap: 4px;
   overflow-x: auto;
   overscroll-behavior-x: contain;
   scrollbar-width: none;
-  scroll-snap-type: x proximity;
+  scroll-snap-type: x mandatory;
 }
-.readingSatellites button { scroll-snap-align: start; }
-.readingSatellites:has(:nth-child(3)) button { flex: 0 0 auto; max-width: 68%; padding-inline: 6px 10px; }
-.readingSatellites button:focus-visible { scroll-margin-inline: 8px; }
+.satelliteRail button { scroll-snap-align: start; }
+@media (max-width: 600px) {
+  .satelliteRail:has(:nth-child(3)) button { flex: 0 0 calc(50% - 2px); }
+}
+.readingSatellites .satellitePage { flex: 0 0 44px; justify-content: center; }
 .shell[data-keyboard-open="true"] .readingSatellites { display: none; }
 .readingSatellites button { display: flex; flex: 1 1 0; align-items: center; gap: 3px; min-width: 0; min-height: 44px;
   padding: 0 4px; border: 0; border-radius: 6px; background: transparent; color: var(--muted); text-align: left;
