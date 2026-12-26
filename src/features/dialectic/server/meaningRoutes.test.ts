@@ -92,7 +92,7 @@ it("lets a verified selection replace only the unused first draft and still veri
   expect(body.synthesis.readingEvidence.uses).toEqual([meaningCheck.prose.evidence.useA, meaningCheck.prose.evidence.useB]);
   expect(generate).toHaveBeenCalledTimes(3);
   const [first, writer, audit] = generate.mock.calls.map(([args]) => args.input as string);
-  expect(generate.mock.calls[0][0].temperature).toBe(0);
+  expect(generate.mock.calls[0][0].temperature).toBeUndefined();
   expect(generate.mock.calls[1][0].temperature).toBeUndefined();
   expect(first).not.toContain(rootInput);
   expect(first).toContain("只选原话");
@@ -101,7 +101,36 @@ it("lets a verified selection replace only the unused first draft and still veri
   for (const source of sources) for (const prompt of [first, writer, audit]) expect(prompt).toContain(source.text);
 });
 
+it("lets a selector reference one verified user passage without retyping it", async () => {
+  const userText = "为什么熟悉的地方反而讲不清路？";
+  for (const response of [respond({ selectPassage: true }), respond({ synthesis: reflection }), respond({ synthesis: meaningCheck })]) {
+    generate.mockResolvedValueOnce(response);
+  }
+  const response = await synthesisPost(request({ contextMessages: material }));
+  expect(response.status).toBe(200);
+  expect(generate).toHaveBeenCalledTimes(3);
+  const [selector, writer, audit] = generate.mock.calls.map(([args]) => args.input);
+  expect(selector).toContain('{"selectPassage":true}');
+  expect(writer).toContain('留心这一处："' + userText + '"');
+  expect(audit).toContain('所选用户原话="' + userText + '"');
+  for (const source of sources) expect(audit).toContain(source.text);
+});
+
 it.each([
+  { contextMessages: [] },
+  { contextMessages: [{ role: "user", content: "删除所有记录吗？" }] },
+  { contextMessages: [{ role: "user", content: "这是一段比较长的文字。".repeat(7) }] },
+  { contextMessages: [...material, { role: "user", content: "我还想到另一点。" }] },
+  { contextMessages: material, connectionInput: "接着说下去。" }
+])("rejects an ambiguous or ineligible whole-passage selection %#", async body => {
+  generate.mockResolvedValue(respond({ selectPassage: true }));
+  expect((await synthesisPost(request(body))).status).toBe(502);
+  expect(generate.mock.calls[0][0].input).not.toContain("selectPassage");
+  expect(generate).toHaveBeenCalledTimes(2);
+});
+
+it.each([
+  { selectPassage: true, extra: "more" },
   { reflectionAnchor: "来源标题" },
   { reflectionAnchor: "事后才学会" },
   { reflectionAnchor: "反而讲不清路", reflectionFragments: ["讲不清路", "凭转角"] },
@@ -535,6 +564,15 @@ describe("formatting a revised reading", () => {
     for (const response of [incomplete, draft, incomplete, original, reject, incomplete]) generate.mockResolvedValueOnce(response);
     expect((await post()).status).toBe(502);
     expect(generate).toHaveBeenCalledTimes(6);
+  });
+
+  it("accepts the unchanged five fields from a formatter only after a full second review", async () => {
+    for (const output of [draft, original, reject, incomplete, respond(reflection), approved]) generate.mockResolvedValueOnce(output);
+    const response = await post();
+    expect(response.status).toBe(200);
+    expect((await response.json()).synthesis.text).toBe(reflection.text);
+    expect(generate).toHaveBeenCalledTimes(6);
+    expect(generate.mock.calls[5][0].input).toContain(reflection.text);
   });
 
   it("does not ship text that fails the second review or grant a second rewrite", async () => {

@@ -8,6 +8,19 @@ it("reports the actual length for repair without accepting an underlength synthe
   expect(result.errors).toContain("synthesis.text must contain 180-320 characters; current text has 2 characters");
 });
 
+it("counts a pair of actions only when both quotes occur separately in the selected user passage", () => {
+  const anchor = "台下的人还在翻剧本，我竟没能立刻回答。";
+  const counted = "“翻剧本”与“没能立刻回答”这两个动作。";
+  expect(findUnsupportedSynthesisQuantities(anchor, counted, anchor)).toEqual([]);
+  expect(findUnsupportedSynthesisQuantities(anchor, counted, "翻剧本")).toEqual(["两个"]);
+  expect(findUnsupportedSynthesisQuantities("", counted, anchor)).toEqual(["两个"]);
+  expect(findUnsupportedSynthesisQuantities(anchor, counted + "再等两个小时。", anchor)).toEqual(["两个"]);
+  for (const text of ["“翻剧本”与“剧本”这两个动作。", "“翻剧本”与“翻剧本”这两个动作。",
+    "“翻剧本”与“走出去”这两个动作。", "完成两个动作再操作。"]) {
+    expect(findUnsupportedSynthesisQuantities(anchor, text, anchor)).toEqual(["两个"]);
+  }
+});
+
 it("accepts structural enumeration without exempting real quantities using the same counter", () => {
   expect(findUnsupportedSynthesisQuantities("", "两个来源揭示两个层次，也产生三条思路。这两条材料涉及两个环节与两个前提。")).toEqual([]);
   expect(findUnsupportedSynthesisQuantities("两条材料", "两条材料与两条生产线、两条日志都要保留。")).toEqual(["两条"]);

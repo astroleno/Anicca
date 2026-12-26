@@ -19,6 +19,7 @@ import {
   buildSynthesisExpansionPrompt,
   buildSynthesisFinalPrompt,
   parseSynthesisAudit,
+  onlyReflectionPassage,
   readReflectionAnchor,
   readReflectionFragments,
   recoverSynthesisJson,
@@ -136,6 +137,11 @@ async function generateSynthesisStage(
     // come from the client, a policy-gated request, a repair of the critic, or a lens.
     if (stage === "draft" && context.meaning && !draftCandidates?.length) {
       const parsed = parseStrictJsonObject(content);
+      if (parsed?.selectPassage === true && Object.keys(parsed).length === 1) {
+        const anchor = onlyReflectionPassage(context);
+        if (anchor) return { parsed, synthesis: null, deferred: undefined, cards, reflectionAnchor: anchor,
+          reflectionFragments: undefined, selectionOnly: true, errors: [], contractIssues: [] };
+      }
       if (parsed && "reflectionAnchor" in parsed) {
         const { reflectionAnchor: quote, reflectionFragments: fragments, ...draft } = parsed;
         const anchor = readReflectionAnchor(quote, context);
@@ -175,14 +181,11 @@ async function generateSynthesisStage(
 
   // Only the policy gate and the passage selector specify an alternate root
   // schema that must follow the optional lens example. Ordinary writing is unchanged.
-  const selection = stage === "draft" && !draftCandidates?.length && usesSelectionDraft(context);
-  const rootContract = selection || (stage === "draft" && draftCandidates?.length);
+  const rootContract = stage === "draft" && (draftCandidates?.length || usesSelectionDraft(context));
   const withLens = (stagePrompt: string) => (rootContract ? [lensPrompt, stagePrompt] : [stagePrompt, lensPrompt])
     .filter(Boolean).join("\n\n");
   const maxOutputTokens = context.perspective ? 1800 : 1400;
-  // Keep quote selection reproducible without constraining the independent writer.
-  const temperature = selection ? 0 : undefined;
-  const first = await trace.generate(stage, { client, input: withLens(prompt), maxOutputTokens, temperature });
+  const first = await trace.generate(stage, { client, input: withLens(prompt), maxOutputTokens });
   const analysis = analyze(first.text);
   const accepted = Boolean(analysis.selectionOnly || analysis.synthesis || analysis.deferred);
   trace.check(stage, accepted, false, undefined, { contractIssues: analysis.contractIssues });
@@ -414,13 +417,18 @@ export async function POST(req: NextRequest) {
               '只返回形如 {"synthesis":{"text":"原文","summary":"单行摘要","label":"不超过八字","stance":"合","change":"六至一百字的理解变化"}} 的对象。坐标如需保留，只能放在根对象。'
             ].filter(Boolean).join("\n")
           }, true, 12000, "contract");
-          const result = analyzeRevision(formatted.text);
+          // A field-only formatter may return the five fields without the
+          // outer key. Wrap only that exact shape, then enforce text equality.
+          const fields = parseUniqueJsonObject(formatted.text);
+          const outputText = "data" in fields && Object.keys(fields.data).sort().join(",") === "change,label,stance,summary,text"
+            ? JSON.stringify({ synthesis: fields.data }) : formatted.text;
+          const result = analyzeRevision(outputText);
           const unchanged = result.synthesis && !formatted.truncated && result.synthesis.text === reading.text.trim();
           trace!.check(stage, Boolean(unchanged), true, undefined, {
             contractIssues: unchanged || result.contractIssues.length ? result.contractIssues : ["synthesis_revision_mismatch"]
           });
           // finalizeSynthesisMeaning still audits the complete corrected result.
-          return unchanged && result.synthesis ? { synthesis: result.synthesis, outputText: formatted.text } : null;
+          return unchanged && result.synthesis ? { synthesis: result.synthesis, outputText } : null;
         } : undefined);
     }
 
