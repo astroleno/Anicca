@@ -96,7 +96,6 @@ export function disposalScopeReminder(userMaterial = ""): string[] {
 }
 
 export const SYNTHESIS_ACTION_SCOPE_RULE = [
-  "只针对题中存在的行动应用相应规则。不从规则引入题外的用途、渠道或处置。没有公开请求时跳过发布规则。",
   PUBLICATION_RULE,
   "涉及真实授权、验证或不可逆操作时，说明已知前提具体覆盖哪些对象、用途、形式、渠道和受众。局部验证只证明已检范围，可恢复也不能替代应否保留的判断。未逐项核实销毁范围所需证据时，保留未核实的原件，推迟相应处置。单项或抽样通过不能用来放行全批；即使以假设或条件表达也一样。本题所需的许可、验证和保留要求均已满足时，可以按覆盖范围继续。",
   "正文、摘要、变化及暂不融合的理由与问题都适用。缺授权本身不构成暂不融合。若两侧都讨论同一材料的用法，可以写部分照常、部分暂缓。纯比喻、虚构和观点比较依原语境展开，无需添加现实处置流程。"
@@ -352,7 +351,7 @@ async function review<T extends Record<string, Draft>>(input: ReviewInput<T>) {
       "独立检查原题是否要求决定现实行动。若是，必须按实际取舍核查范围、授权和未验证部分的保留，不能用短文代替行动判断。"
     ] : []),
     ...(synthesisReview && !input.reflectionAnchor ? [
-      "优先核对最终正文现在会让读者做什么。若添加无关的发布、占位或处置安排，须指出并要求删除。仅在确有发布问题时核对以下要求。即使原件已明确暂缓，若正文或摘要另称可用匿名改写、摘引、转述或统称文字叙述保留同一材料，单独核对文字公开是否已经获准。对照正文、摘要和变化说明。若一处要求暂缓、另一处又准许同一用法，按矛盾处理。匿名与不取材须分开核对。若未获准且没有明确暂缓文字公开，synthesis.prose 必须判 false，在 issues 指出对应句子并要求暂缓文字使用。已获准的内容可以按范围继续。",
+      "优先核对最终正文现在会让读者做什么。即使原声已明确暂缓，若正文或摘要另称可用匿名改写、摘引、转述或统称文字叙述保留同一材料，单独核对文字公开是否已经获准。对照正文、摘要和变化说明。若一处要求暂缓、另一处又准许同一用法，按矛盾处理。匿名与不取材须分开核对。若未获准且没有明确暂缓文字公开，synthesis.prose 必须判 false，在 issues 指出对应句子并要求暂缓文字使用。已获准的内容可以按范围继续。",
       SYNTHESIS_ACTION_SCOPE_RULE, SYNTHESIS_PROSE_RULE, OPEN_REFLECTION_PROSE_RULE, DEFERRED_PROSE_RULE, CONDITION_DIRECTION_RULE,
       ...disposalScopeReminder(userMaterial),
       "逐句检查涉及不可逆处置的“若……即执行”“先试一项再处理其余”等后续条件。条件仅验证局部却放行整体、或未核查的原件被留给按期处置，须判不通过。指出具体句子、已有范围和仍须保留的部分。建议缩至范围内或暂缓那一步。暂缓处置本身不要求改成 deferred，有足够依据的范围内行动也不应被驳回。",
@@ -392,8 +391,7 @@ async function review<T extends Record<string, Draft>>(input: ReviewInput<T>) {
     `完整结构示意=${JSON.stringify(schema)}`,
     ...(synthesisReview ? [
       '先比较判断，再一起填 novelty 和 change。不要照抄示意值。合若增加了能在正文定位的关系、机制或适用边界，且此前材料没说过，填 new，并给出一句话说明这一步。若缺少具体依据，保留 unchecked。已说过的意思按 revisit 填。后两种均填 change=null。',
-      '引证可直接用上面给出的编号。new 的结构示例为 "novelty":{"status":"new"},"change":{"text":"指出哪一个细节改变了怎样的理解","sourceId":"source-a","sourceEvidence":{"unit":"A1"},"resultEvidence":{"unit":"R2"}}。按真实材料替换编号。source-b 只能配 B，结果只能用 R。revisit 的两处证据同理，若指向此前种子要逐字摘录。',
-      '通过时必须有完整依据。退回时，issues 逐项说清具体错处与修改方向，避免重复同一问题。'
+      '引证可直接用上面给出的编号。new 的结构示例为 "novelty":{"status":"new"},"change":{"text":"指出哪一个细节改变了怎样的理解","sourceId":"source-a","sourceEvidence":{"unit":"A1"},"resultEvidence":{"unit":"R2"}}。按真实材料替换编号。source-b 只能配 B，结果只能用 R。revisit 的两处证据同理，若指向此前种子要逐字摘录。'
     ] : [])
   ].join("\n");
   let parsed: Record<string, unknown> | null = null;

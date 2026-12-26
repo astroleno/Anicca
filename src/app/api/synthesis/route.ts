@@ -128,7 +128,7 @@ async function generateSynthesisStage(
   const reading = context.meaning ? reflectiveReading("synthesis", context.perspective, context.views, context.rereading) : "";
   const lensPrompt = [thinkingSpacePrompt(context.perspective, "synthesis", context.meaning), reading].filter(Boolean).join("\n");
   const suppliedInput = [context.rootInput, context.connectionInput ?? "", context.userHistory];
-  function analyze(text: string) {
+  function analyze(text: string, passage?: string) {
     let { content } = perspectiveEnvelope(text, context.perspective);
     let cards = context.cards;
     let reflectionAnchor = context.reflectionAnchor;
@@ -137,9 +137,8 @@ async function generateSynthesisStage(
     // come from the client, a policy-gated request, a repair of the critic, or a lens.
     if (stage === "draft" && context.meaning && !draftCandidates?.length) {
       const parsed = parseStrictJsonObject(content);
-      if (parsed?.selectPassage === true && Object.keys(parsed).length === 1) {
-        const anchor = onlyReflectionPassage(context);
-        if (anchor) return { parsed, synthesis: null, deferred: undefined, cards, reflectionAnchor: anchor,
+      if (passage && parsed?.selectPassage === true && Object.keys(parsed).length === 1) {
+        return { parsed, synthesis: null, deferred: undefined, cards, reflectionAnchor: passage,
           reflectionFragments: undefined, selectionOnly: true, errors: [], contractIssues: [] };
       }
       if (parsed && "reflectionAnchor" in parsed) {
@@ -205,11 +204,21 @@ async function generateSynthesisStage(
     }
   }
 
+  // A failed quote copy must not send an open question through the full
+  // decision writer. Only offer a pointer on retry, and only for a unique,
+  // eligible user passage. Preserve the normal selector and writer unchanged.
+  const selectionAttempt = stage === "draft" && !draftCandidates?.length && !first.truncated
+    ? parseStrictJsonObject(perspectiveEnvelope(first.text, context.perspective).content) : null;
+  const passage = selectionAttempt && Object.keys(selectionAttempt).length === 1 &&
+    typeof selectionAttempt.reflectionAnchor === "string" ? onlyReflectionPassage(context) : undefined;
+  const selectionRepair = passage
+    ? withLens(prompt + '\n上次摘录不能在用户原话中逐字找到。仍须按上面的三种情况独立判断。仅在第一种情况下改为返回 {"selectPassage":true}，代表选取用户唯一一段亲笔原文，不重新抄写。')
+    : undefined;
   const expansion = analysis.contractIssues.length === 1 && analysis.contractIssues[0] === "synthesis_text_underlength"
     ? buildSynthesisExpansionPrompt(context, analysis.parsed, context.perspective, reading) : null;
   const repair = await trace.generate(stage, {
     client,
-    input: expansion ?? withLens(buildSynthesisContractRepairPrompt(context, first.text, analysis.errors, draftCandidates)),
+    input: selectionRepair ?? expansion ?? withLens(buildSynthesisContractRepairPrompt(context, first.text, analysis.errors, draftCandidates)),
     maxOutputTokens
   }, true, undefined, "contract");
   const outputText = expansion ? applySynthesisExpansion(first.text, repair.text) : repair.text;
@@ -217,7 +226,7 @@ async function generateSynthesisStage(
     trace.check(stage, false, true, undefined, { contractIssues: ["synthesis_expansion"] });
     return { ...analysis, outputText: "", usedContractRepair: true };
   }
-  const repaired = analyze(outputText);
+  const repaired = analyze(outputText, repair.truncated ? undefined : passage);
   trace.check(stage, Boolean(repaired.selectionOnly || repaired.synthesis || repaired.deferred), true, undefined, { contractIssues: repaired.contractIssues });
   return { ...repaired, outputText, usedContractRepair: true };
 }

@@ -101,15 +101,16 @@ it("lets a verified selection replace only the unused first draft and still veri
   for (const source of sources) for (const prompt of [first, writer, audit]) expect(prompt).toContain(source.text);
 });
 
-it("lets a selector reference one verified user passage without retyping it", async () => {
+it("recovers a miscopied quote by reference to the only verified user passage", async () => {
   const userText = "为什么熟悉的地方反而讲不清路？";
-  for (const response of [respond({ selectPassage: true }), respond({ synthesis: reflection }), respond({ synthesis: meaningCheck })]) {
+  for (const response of [respond({ reflectionAnchor: "明明熟悉的地方反而讲不清路" }), respond({ selectPassage: true }), respond({ synthesis: reflection }), respond({ synthesis: meaningCheck })]) {
     generate.mockResolvedValueOnce(response);
   }
   const response = await synthesisPost(request({ contextMessages: material }));
   expect(response.status).toBe(200);
-  expect(generate).toHaveBeenCalledTimes(3);
-  const [selector, writer, audit] = generate.mock.calls.map(([args]) => args.input);
+  expect(generate).toHaveBeenCalledTimes(4);
+  const [first, selector, writer, audit] = generate.mock.calls.map(([args]) => args.input);
+  expect(first).not.toContain("selectPassage");
   expect(selector).toContain('{"selectPassage":true}');
   expect(writer).toContain('留心这一处："' + userText + '"');
   expect(audit).toContain('所选用户原话="' + userText + '"');
@@ -123,9 +124,9 @@ it.each([
   { contextMessages: [...material, { role: "user", content: "我还想到另一点。" }] },
   { contextMessages: material, connectionInput: "接着说下去。" }
 ])("rejects an ambiguous or ineligible whole-passage selection %#", async body => {
-  generate.mockResolvedValue(respond({ selectPassage: true }));
+  generate.mockResolvedValueOnce(respond({ reflectionAnchor: "没有这句话" })).mockResolvedValueOnce(respond({ selectPassage: true }));
   expect((await synthesisPost(request(body))).status).toBe(502);
-  expect(generate.mock.calls[0][0].input).not.toContain("selectPassage");
+  expect(generate.mock.calls[1][0].input).not.toContain("selectPassage");
   expect(generate).toHaveBeenCalledTimes(2);
 });
 
