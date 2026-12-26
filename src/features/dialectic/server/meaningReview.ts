@@ -391,7 +391,10 @@ async function review<T extends Record<string, Draft>>(input: ReviewInput<T>) {
     `完整结构示意=${JSON.stringify(schema)}`,
     ...(synthesisReview ? [
       '先比较判断，再一起填 novelty 和 change。不要照抄示意值。合若增加了能在正文定位的关系、机制或适用边界，且此前材料没说过，填 new，并给出一句话说明这一步。若缺少具体依据，保留 unchecked。已说过的意思按 revisit 填。后两种均填 change=null。',
-      '引证可直接用上面给出的编号。new 的结构示例为 "novelty":{"status":"new"},"change":{"text":"指出哪一个细节改变了怎样的理解","sourceId":"source-a","sourceEvidence":{"unit":"A1"},"resultEvidence":{"unit":"R2"}}。按真实材料替换编号。source-b 只能配 B，结果只能用 R。revisit 的两处证据同理，若指向此前种子要逐字摘录。'
+      '引证可直接用上面给出的编号。new 的结构示例为 "novelty":{"status":"new"},"change":{"text":"指出哪一个细节改变了怎样的理解","sourceId":"source-a","sourceEvidence":{"unit":"A1"},"resultEvidence":{"unit":"R2"}}。按真实材料替换编号。source-b 只能配 B，结果只能用 R。revisit 的两处证据同理，若指向此前种子要逐字摘录。',
+      // Nothing from a rejected draft is shown. Save the metadata work
+      // for the independently verified replacement, never skip its evidence.
+      '先审正文。若不通过，只返回 {"synthesis":{"prose":{"pass":false,"issues":["具体缺陷和改法"]}}}，逐条指出原句与问题，保留全部实质异议，无需生成标题、增量和引证。通过才填写上面的完整结构，所有证据仍须核对。'
     ] : [])
   ].join("\n");
   let parsed: Record<string, unknown> | null = null;
