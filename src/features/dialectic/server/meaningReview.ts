@@ -1,5 +1,5 @@
 import type OpenAI from "openai";
-import { parseStrictJsonObject } from "@/lib/openai/parseStrictJsonObject";
+import { parseStrictJsonObject, parseUniqueJsonObject } from "@/lib/openai/parseStrictJsonObject";
 import type { ThinkingSpace } from "@/features/perspectives/model";
 import { normalizeDialecticLabel } from "../outputContract";
 import { readUnderstandingChange, type DeferredDraft } from "../meaning";
@@ -86,7 +86,7 @@ export const BRANCH_PROSE_RULE = "实际取舍中，反要点名本次正的具�
 
 export const SYNTHESIS_PROSE_RULE = "按给定顺序理解来源甲和乙，不按角色推断立场。正文让读者认出甲乙各自的具体贡献。开放探索写出两种读法相遇才看见的关系及其对原句的解释；实际取舍写明各自哪些仍成立、被限定或舍弃及其依据，并给出有实际后果的判断。硬约束或证据可以让一整侧不保留；写出为何失效及留下什么实际代价。用连贯正文表达，不需要甲乙标签或四栏，也不用把作品、感受强写成行动计划。";
 
-const PUBLICATION_RULE = "对外发布前先明确现用边界。内部使用许可只放行内部；公开原件、匿名改写、文字引述和转述都须另有覆盖对应形式和受众的许可。若目前只获馆内许可，要写馆内照常，网页先留位置或用不涉及当事材料的说明。若用占位说明，须写清它不取材于受限内容。去名概述仍会使用材料。确实要考虑网页摘引或转述，明确写这项当前暂缓，待本人或有明确代理授权者批准后再做。家属核对、去名、改载体、愿望和问句都不能替代许可。若后续用户原文明确传达权利人已批准某种网页用法，按条件现在放行那项，其余受限用法仍暂缓。";
+const PUBLICATION_RULE = "对外发布前先明确现用边界。内部使用许可只放行内部；公开原件、匿名改写、文字引述和转述都须另有覆盖对应形式和受众的许可。已获许可的用途照常。若要对外摘引、转述而许可未覆盖，明确写这项当前暂缓，待本人或有明确代理授权者批准后再做。为未获准内容留位时，只能使用不取材于受限内容的说明。家属核对、去名、改载体、愿望和问句都不能替代许可。若后续用户原文明确传达权利人已批准某种新用法，按条件现在放行那项，其余受限用法仍暂缓。";
 
 // Only elaborate an existing rule when the user's own material mentions
 // disposal. Generated sources cannot switch on additional instructions.
@@ -96,6 +96,7 @@ export function disposalScopeReminder(userMaterial = ""): string[] {
 }
 
 export const SYNTHESIS_ACTION_SCOPE_RULE = [
+  "只针对题中存在的行动应用相应规则。不从规则引入题外的用途、渠道或处置。",
   PUBLICATION_RULE,
   "涉及真实授权、验证或不可逆操作时，说明已知前提具体覆盖哪些对象、用途、形式、渠道和受众。局部验证只证明已检范围，可恢复也不能替代应否保留的判断。未逐项核实销毁范围所需证据时，保留未核实的原件，推迟相应处置。单项或抽样通过不能用来放行全批；即使以假设或条件表达也一样。本题所需的许可、验证和保留要求均已满足时，可以按覆盖范围继续。",
   "正文、摘要、变化及暂不融合的理由与问题都适用。缺授权本身不构成暂不融合。若两侧都讨论同一材料的用法，可以写部分照常、部分暂缓。纯比喻、虚构和观点比较依原语境展开，无需添加现实处置流程。"
@@ -244,32 +245,6 @@ const protocolDirections: Record<ReviewProtocolIssue["code"], string> = {
   invalid_evidence_range: "编号范围顺序错误；从前一段到后一段"
 };
 
-// JSON.parse accepts whitespace but silently drops earlier duplicate keys.
-// Only scan syntactically valid JSON. Track fields per object, ignoring braces
-// in quoted data and comparing decoded keys so escaped spellings cannot collide.
-function parseReviewReply(text: string): { data: Record<string, unknown> } | { code: ReviewProtocolIssue["code"] } {
-  if (!text.trim()) return { code: "empty_json" };
-  try {
-    const data = record(JSON.parse(text.trim()));
-    if (!data) return { code: "invalid_json_root" };
-    const stack: Set<string>[] = [];
-    for (const [token] of text.matchAll(/"(?:[^"\\]|\\.)*"\s*:?|[{}]/gu)) {
-      if (token === "{") stack.push(new Set());
-      else if (token === "}") stack.pop();
-      else if (token.endsWith(":")) {
-        const key = JSON.parse(token.slice(0, -1)) as string;
-        const fields = stack[stack.length - 1];
-        if (fields.has(key)) return { code: "duplicate_json_key" };
-        fields.add(key);
-      }
-    }
-    return { data };
-  } catch {
-    // Parser messages can contain user text. Never log them, even on retry.
-    return { code: "invalid_json" };
-  }
-}
-
 async function auditProse(context: ReviewContext, prompt: string, maxOutputTokens: number,
   targets: EvidenceTargets, verdictKey?: string) {
   const { trace, client, signal } = context;
@@ -286,11 +261,11 @@ async function auditProse(context: ReviewContext, prompt: string, maxOutputToken
       client, temperature: 0, maxOutputTokens, input: retry ? `${prompt}\n\n${correction}` : prompt
     }, retry, timeoutMs, retry ? "reviewer_protocol" : undefined);
     signal.throwIfAborted();
-    let reply = response.truncated ? { code: "output_truncated" as const } : parseReviewReply(response.text);
+    let reply = response.truncated ? { code: "output_truncated" as const } : parseUniqueJsonObject(response.text);
     // Some complete verdicts omit only the envelope's last brace. Never
     // finish a value, a truncated reply, or an incomplete inner object.
     if (verdictKey === "synthesis" && "code" in reply && reply.code === "invalid_json" && response.text.trimEnd().endsWith("}")) {
-      const closed = parseReviewReply(response.text + "}");
+      const closed = parseUniqueJsonObject(response.text + "}");
       if ("data" in closed && Object.keys(closed.data).length === 1 && record(closed.data.synthesis)) reply = closed;
     }
     const parsed = "data" in reply ? reply.data : null;
@@ -333,6 +308,10 @@ async function review<T extends Record<string, Draft>>(input: ReviewInput<T>) {
   const branchReview = input.prose === "branches";
   const synthesisReview = input.prose === "synthesis";
   const checkPersonalFacts = synthesisReview && (input.reflectionAnchor || input.extendedDiscussion);
+  // Tell the reviewer exactly which claims the local check will need to
+  // ground. This is a request for proof, never evidence in its own right.
+  const claims = checkPersonalFacts
+    ? unsupportedPersonalClaims(`${results.synthesis.text}。${results.synthesis.summary}`, userMaterial, []) : [];
   const rules = synthesisReview ? input.synthesisPolicyChecks ?? [] : [];
   let targets: EvidenceTargets = {};
   if (branchReview) {
@@ -348,7 +327,8 @@ async function review<T extends Record<string, Draft>>(input: ReviewInput<T>) {
     evidence: Object.fromEntries(Object.entries(targets).map(([key, target]) => [key, { unit: target.prefix + "序号" }]))
   } : null;
   const schema = Object.fromEntries(keys.map(key => [key, {
-    label: "完整短标题", change: null, hypothesesSafe: true, issues: [], personalEvidence: [], novelty: { status: "unchecked" },
+    label: "完整短标题", change: null, hypothesesSafe: true, issues: [],
+    personalEvidence: claims.length ? [{ claim: "正文或摘要连续原文", userEvidence: "用户亲笔材料中的连续依据" }] : [], novelty: { status: "unchecked" },
     ...(proseSchema && (key === "antithesis" || key === "synthesis") ? { prose: proseSchema } : {})
   }]));
   const prompt = [
@@ -366,13 +346,13 @@ async function review<T extends Record<string, Draft>>(input: ReviewInput<T>) {
     ...(synthesisReview && input.reflectionAnchor ? [
       OPEN_REFLECTION_PROSE_RULE,
       "独立逐项核对人物做了什么、在哪里、谁看见了什么。无论两份来源如何描述，只有用户原话能确认这些经历。原话里的动作可以换种说法，但不能据此补出另一个动作。明确的个人动作或姿态同样要填 personalEvidence；没有依据的情节同时列入 issues 和 prose.issues。解释词义无需编造现场。",
-      `围绕用户原话 ${JSON.stringify(input.reflectionAnchor)} 细读这段短文。只有用户的陈述可以证实经历。若把原话换成另一件事、把原话已给的细节悬置为待证明的事实、交换人物、擅自规定经验成立的必要条件，须在 synthesis.prose 判 false。指出具体出入，不替作者指定新结论。`,
+      "围绕所选用户原话细读这段短文。只有用户的陈述可以证实经历。若把原话换成另一件事、把原话已给的细节悬置为待证明的事实、交换人物、擅自规定经验成立的必要条件，须在 synthesis.prose 判 false。指出具体出入，不替作者指定新结论。",
       "两份读法本身可能片面。找到各自有用的观察即可，允许正文质疑、舍弃某一侧的推断，尤其不能要求它保留来源凭空附加的假设。区分一个人如何记述和旁人如何体会已经可以是新理解，无须先查明他人的体验。不可让来源的猜想推翻原话。核对用词的差异时，按叙述者已经说出的经验理解，不要求另一位当事人替它作证。不能只把两段缩写或罗列。",
       "在 synthesis.prose.evidence 中，sourceA 和 sourceB 分别引各自的原文。useA 和 useB 引正文运用或纠正该观察的片段，允许来自同一句。consequence 引正文让原话显出新意味的地方。确实没有具体联系时改为 deferred。",
       "独立检查原题是否要求决定现实行动。若是，必须按实际取舍核查范围、授权和未验证部分的保留，不能用短文代替行动判断。"
     ] : []),
     ...(synthesisReview && !input.reflectionAnchor ? [
-      "优先核对最终正文现在会让读者做什么。即使原声已明确暂缓，若正文或摘要另称可用匿名改写、摘引、转述或统称文字叙述保留同一材料，单独核对文字公开是否已经获准。对照正文、摘要和变化说明。若一处要求暂缓、另一处又准许同一用法，按矛盾处理。匿名与不取材须分开核对。若未获准且没有明确暂缓文字公开，synthesis.prose 必须判 false，在 issues 指出对应句子并要求暂缓文字使用。已获准的内容可以按范围继续。",
+      "优先核对最终正文现在会让读者做什么。若添加无关的发布、占位或处置安排，须指出并要求删除。仅在确有发布问题时核对以下要求。即使原件已明确暂缓，若正文或摘要另称可用匿名改写、摘引、转述或统称文字叙述保留同一材料，单独核对文字公开是否已经获准。对照正文、摘要和变化说明。若一处要求暂缓、另一处又准许同一用法，按矛盾处理。匿名与不取材须分开核对。若未获准且没有明确暂缓文字公开，synthesis.prose 必须判 false，在 issues 指出对应句子并要求暂缓文字使用。已获准的内容可以按范围继续。",
       SYNTHESIS_ACTION_SCOPE_RULE, SYNTHESIS_PROSE_RULE, OPEN_REFLECTION_PROSE_RULE, DEFERRED_PROSE_RULE, CONDITION_DIRECTION_RULE,
       ...disposalScopeReminder(userMaterial),
       "逐句检查涉及不可逆处置的“若……即执行”“先试一项再处理其余”等后续条件。条件仅验证局部却放行整体、或未核查的原件被留给按期处置，须判不通过。指出具体句子、已有范围和仍须保留的部分。建议缩至范围内或暂缓那一步。暂缓处置本身不要求改成 deferred，有足够依据的范围内行动也不应被驳回。",
@@ -398,16 +378,22 @@ async function review<T extends Record<string, Draft>>(input: ReviewInput<T>) {
     "若有重复，reason 会直接展示给读者。只用一句话说清两次想法重合在哪里，不写来源编号、审稿意见或增量评分。把技术编号仅放在 sourceId 中。",
     'change 没有增量时填 null，有增量时填 {"text":"真实细化","sourceId":"当前来源id","sourceEvidence":"来源原文","resultEvidence":"结果原文"}。',
     'novelty 的 status 只能填 new、unchecked、revisit 之一。仅在 revisit 时填写完整对象 {"status":"revisit","sourceId":"对应种子id","reason":"6–140字","sourceEvidence":"原文","resultEvidence":"原文"}。',
+    // Keep the common review rules together before the request-specific passage.
+    ...(synthesisReview && input.reflectionAnchor ? [`所选用户原话=${JSON.stringify(input.reflectionAnchor)}`] : []),
     `当前来源=${JSON.stringify(sources)}`, `此前种子=${JSON.stringify(comparisons)}`,
     `用户实际材料=${JSON.stringify(userMaterial)}`, ...(input.reflectionAnchor ? [] : [`带角色的讨论=${JSON.stringify(context)}`]),
     ...(rules.length ? [`已适用规则=${JSON.stringify(rules)}`] : []),
     `待确认的观察框架=${JSON.stringify(perspective || null)}`, `待核对结果=${JSON.stringify(results)}`, ...evidenceGuide(targets),
     `只输出一个严格 JSON 对象。最外层必须且只能包含结果键${JSON.stringify(keys)}。每个字段仅出现一次，示意值按审校结果替换。字符串内的英文双引号、反斜线与换行须转义。不要复述材料或输出解释段落。`,
     ...(proseSchema ? ["把示意编号换成有依据的实际编号。问题说明用简短转述，只有引证字段逐字摘录。"] : []),
+    ...(claims.length ? [
+      `需要逐条核对的个人陈述=${JSON.stringify(claims)}。每一项都必须在 personalEvidence 里分别逐字摘录 claim 和 userEvidence 各至少六字。引用须能支持陈述。若用户原话没有依据，明确指出具体缺陷，判正文不通过。`
+    ] : []),
     `完整结构示意=${JSON.stringify(schema)}`,
     ...(synthesisReview ? [
       '先比较判断，再一起填 novelty 和 change。不要照抄示意值。合若增加了能在正文定位的关系、机制或适用边界，且此前材料没说过，填 new，并给出一句话说明这一步。若缺少具体依据，保留 unchecked。已说过的意思按 revisit 填。后两种均填 change=null。',
-      '引证可直接用上面给出的编号。new 的结构示例为 "novelty":{"status":"new"},"change":{"text":"指出哪一个细节改变了怎样的理解","sourceId":"source-a","sourceEvidence":{"unit":"A1"},"resultEvidence":{"unit":"R2"}}。按真实材料替换编号。source-b 只能配 B，结果只能用 R。revisit 的两处证据同理，若指向此前种子要逐字摘录。'
+      '引证可直接用上面给出的编号。new 的结构示例为 "novelty":{"status":"new"},"change":{"text":"指出哪一个细节改变了怎样的理解","sourceId":"source-a","sourceEvidence":{"unit":"A1"},"resultEvidence":{"unit":"R2"}}。按真实材料替换编号。source-b 只能配 B，结果只能用 R。revisit 的两处证据同理，若指向此前种子要逐字摘录。',
+      '只在确认正文通过后提炼标题和增量。不通过时只填 synthesis.prose，逐条点出具体错误与改法，无需复述全文。通过时填完整结构，优先用编号引证。'
     ] : [])
   ].join("\n");
   let parsed: Record<string, unknown> | null = null;

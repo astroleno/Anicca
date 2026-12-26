@@ -92,6 +92,8 @@ it("lets a verified selection replace only the unused first draft and still veri
   expect(body.synthesis.readingEvidence.uses).toEqual([meaningCheck.prose.evidence.useA, meaningCheck.prose.evidence.useB]);
   expect(generate).toHaveBeenCalledTimes(3);
   const [first, writer, audit] = generate.mock.calls.map(([args]) => args.input as string);
+  expect(generate.mock.calls[0][0].temperature).toBe(0);
+  expect(generate.mock.calls[1][0].temperature).toBeUndefined();
   expect(first).not.toContain(rootInput);
   expect(first).toContain("只选原话");
   expect(writer).toContain("回到用户的原话");
@@ -391,6 +393,20 @@ it("keeps complete notes through review and repairs a false choice without reord
   expect(generate.mock.calls[3][0].input).toContain(issue);
 });
 
+it("asks for personal evidence on the first audit without treating a flagged claim as proof", async () => {
+  const claim = "你记得的是沿路的转角";
+  const userEvidence = "我一直记得沿路的转角";
+  const reading = { ...reflection, text: reflection.text + claim + "。" };
+  const approved = { ...meaningCheck, personalEvidence: [{ claim, userEvidence }] };
+  for (const reply of [respond({ reflectionAnchor: "沿路的转角" }), respond({ synthesis: reading }), respond({ synthesis: approved })]) {
+    generate.mockResolvedValueOnce(reply);
+  }
+  const response = await synthesisPost(request({ contextMessages: [{ role: "user", content: userEvidence }] }));
+  expect(response.status).toBe(200);
+  expect(generate).toHaveBeenCalledTimes(3);
+  expect(generate.mock.calls[2][0].input).toContain('需要逐条核对的个人陈述=["你记得的是沿路的转角"]');
+});
+
 describe("formatting a revised reading", () => {
   const reject = respond({ synthesis: { prose: { pass: false, issues: ["解释他为何能走却讲不清"] } } });
   const draft = respond({ synthesis: reflection, reflectionAnchor: "熟悉的地方" });
@@ -398,6 +414,86 @@ describe("formatting a revised reading", () => {
   const incomplete = respond({ synthesis: { ...reflection, stance: undefined } });
   const formatted = respond({ synthesis: reflection });
   const post = () => synthesisPost(request({ contextMessages: material, perspective: defaultThinkingSpace() }));
+
+  const broken = { text: '{"synthesis":{"text":"坏回包里的私有片段" "summary":}}' };
+  const approved = respond({ synthesis: meaningCheck });
+
+  it("repairs a dangling empty field after the critic locally, preserving quoted examples and the spatial sidecar", async () => {
+    const reading = { ...reflection, text: reflection.text + '原句里的「,}}」和「,""}」也要保留。' };
+    const wrapped = respond({ synthesis: reading, spatial: { synthesis: { scale: 0.3 } } });
+    const invalid = { text: wrapped.text.replace('},"spatial":', ',""},"spatial":') };
+    for (const response of [draft, invalid, approved]) generate.mockResolvedValueOnce(response);
+    const result = await post();
+    expect(result.status).toBe(200);
+    expect((await result.json()).synthesis).toMatchObject({
+      text: reading.text, perspective: { axes: expect.arrayContaining([expect.objectContaining({ id: "scale", value: 0.3 })]) }
+    });
+    expect(generate).toHaveBeenCalledTimes(3);
+    expect(generate.mock.calls[2][0].input).toContain(JSON.stringify(reading.text));
+  });
+
+  it("recovers only the missing envelope brace and still reviews every quoted passage", async () => {
+    const complete = respond({ synthesis: reflection, spatial: { synthesis: { scale: 0.6 } } });
+    for (const response of [draft, original, reject, { text: complete.text.slice(0, -1) + "  " }, approved]) {
+      generate.mockResolvedValueOnce(response);
+    }
+    const result = await post();
+    expect(result.status).toBe(200);
+    expect((await result.json()).synthesis).toMatchObject({
+      text: reflection.text, readingEvidence: { first: sources[0].text, second: sources[1].text },
+      perspective: { axes: expect.arrayContaining([expect.objectContaining({ id: "scale", value: 0.6 })]) }
+    });
+    expect(generate).toHaveBeenCalledTimes(5);
+    expect(generate.mock.calls[4][0].input).toContain(reflection.text);
+  });
+
+  it("replays an unreadable correction once from the audit and both sources, never the damaged response", async () => {
+    for (const response of [draft, original, reject, broken, formatted, approved]) generate.mockResolvedValueOnce(response);
+    const result = await post();
+    expect(result.status).toBe(200);
+    expect((await result.json()).synthesis.text).toBe(reflection.text);
+    expect(generate).toHaveBeenCalledTimes(6);
+    const retry = generate.mock.calls[4][0];
+    expect(retry.temperature).toBe(0);
+    expect(retry.input).toContain("解释他为何能走却讲不清");
+    for (const source of sources) expect(retry.input).toContain(source.text);
+    expect(retry.input).not.toContain("坏回包里的私有片段");
+    expect(generate.mock.calls[5][0].input).toContain(reflection.text);
+    const log = vi.mocked(console.info).mock.calls.at(-1)![0];
+    expect(log).not.toContain("坏回包里的私有片段");
+    expect(JSON.parse(log.slice("anicca.generation ".length))).toMatchObject({
+      outcome: "success", firstPassValid: false, repairCalls: 2,
+      checks: expect.arrayContaining([{ stage: "critic", repair: true, valid: false, contractIssues: ["synthesis_json"] }])
+    });
+  });
+
+  it.each([
+    [broken, broken],
+    [broken, { text: formatted.text.replace('"text":', '"text":"另一份答案","text":') }],
+    [broken, { ...formatted, truncated: true }],
+    [broken, respond({ synthesis: { ...reflection, text: reflection.text + "还要等30天。" } })],
+    [broken, formatted, reject],
+    [{ text: formatted.text.slice(0, -1) }, reject],
+    [{ ...formatted, truncated: true }],
+    [{ ...broken, truncated: true }],
+  ].map(replies => ({ replies })))("keeps broken, truncated and rejected corrections closed %#", async ({ replies }) => {
+    for (const response of [draft, original, reject, ...replies]) generate.mockResolvedValueOnce(response);
+    expect((await post()).status).toBe(502);
+    expect(generate).toHaveBeenCalledTimes(3 + replies.length);
+  });
+
+  it("does not mistake an empty rejection for a verdict or an instruction to rewrite", async () => {
+    const invalid = respond({ synthesis: { prose: { pass: false, issues: [] } } });
+    for (const response of [draft, original, invalid, invalid]) generate.mockResolvedValueOnce(response);
+    expect(await (await post()).json()).toMatchObject({ details: "reviewer_protocol_error" });
+    expect(generate).toHaveBeenCalledTimes(4);
+  });
+
+  it("does not replay malformed JSON when both format repairs have already been spent", async () => {
+    for (const response of [incomplete, draft, incomplete, original, reject, broken]) generate.mockResolvedValueOnce(response);
+    expect((await post()).status).toBe(502);
+    expect(generate).toHaveBeenCalledTimes(6);
+  });
 
   it("uses the unused critic format repair after revision and audits the result before delivery", async () => {
     for (const response of [draft, original, reject, incomplete, formatted, respond({ synthesis: meaningCheck })]) {

@@ -5,7 +5,7 @@ import { readThinkingSpaceRequest, thinkingSpacePrompt, type ThinkingSpace } fro
 import { perspectiveEnvelope, responsePerspective } from "@/features/perspectives/server";
 import { getDialecticModel, getDialecticOpenAiClient } from "@/lib/openai/client";
 import { createGenerationTrace, type GenerationTrace } from "@/features/dialectic/server/generationTrace";
-import { parseStrictJsonObject } from "@/lib/openai/parseStrictJsonObject";
+import { parseStrictJsonObject, parseUniqueJsonObject } from "@/lib/openai/parseStrictJsonObject";
 import { describeProviderFailure } from "@/lib/openai/providerErrors";
 import { ReviewerProtocolError, contextPassage, finalizeSynthesisMeaning, userReportedMaterial } from "@/features/dialectic/server/meaningReview";
 import type { DeferredDraft } from "@/features/dialectic/meaning";
@@ -21,6 +21,7 @@ import {
   parseSynthesisAudit,
   readReflectionAnchor,
   readReflectionFragments,
+  recoverSynthesisJson,
   usesSelectionDraft,
   SYNTHESIS_TEXT_MAX,
   type SynthesisAudit,
@@ -174,16 +175,31 @@ async function generateSynthesisStage(
 
   // Only the policy gate and the passage selector specify an alternate root
   // schema that must follow the optional lens example. Ordinary writing is unchanged.
-  const rootContract = stage === "draft" && (draftCandidates?.length || usesSelectionDraft(context));
+  const selection = stage === "draft" && !draftCandidates?.length && usesSelectionDraft(context);
+  const rootContract = selection || (stage === "draft" && draftCandidates?.length);
   const withLens = (stagePrompt: string) => (rootContract ? [lensPrompt, stagePrompt] : [stagePrompt, lensPrompt])
     .filter(Boolean).join("\n\n");
   const maxOutputTokens = context.perspective ? 1800 : 1400;
-  const first = await trace.generate(stage, { client, input: withLens(prompt), maxOutputTokens });
+  // Keep quote selection reproducible without constraining the independent writer.
+  const temperature = selection ? 0 : undefined;
+  const first = await trace.generate(stage, { client, input: withLens(prompt), maxOutputTokens, temperature });
   const analysis = analyze(first.text);
   const accepted = Boolean(analysis.selectionOnly || analysis.synthesis || analysis.deferred);
   trace.check(stage, accepted, false, undefined, { contractIssues: analysis.contractIssues });
   if (accepted) {
     return { ...analysis, outputText: first.text, usedContractRepair: false };
+  }
+
+  if (stage === "critic" && context.meaning && !context.cards.length && !first.truncated &&
+    analysis.contractIssues[0] === "synthesis_json") {
+    const recovered = recoverSynthesisJson(first.text);
+    if (recovered) {
+      const checked = analyze(recovered);
+      if (checked.synthesis) {
+        trace.check(stage, true, true);
+        return { ...checked, outputText: recovered, usedContractRepair: false };
+      }
+    }
   }
 
   const expansion = analysis.contractIssues.length === 1 && analysis.contractIssues[0] === "synthesis_text_underlength"
@@ -341,28 +357,51 @@ export async function POST(req: NextRequest) {
             ? `${buildSynthesisFinalPrompt(context, "synthesis" in previous ? previous.synthesis : finalContext.original, finalContext.audit)}\n待修正输出：${JSON.stringify(previousDraft)}`
             : [buildSynthesisCriticPrompt({ ...context, reflectionFragments: undefined }, previousDraft),
               context.reflectionAnchor ? `需修正的上一版：${JSON.stringify(previousDraft)}` : ""].filter(Boolean).join("\n\n");
-          const repairedOutput = await trace!.generate(stage, { client, maxOutputTokens: perspective ? 1800 : 1400,
-            input: [prompt, thinkingSpacePrompt(perspective, "synthesis", context.meaning),
-              context.meaning ? reflectiveReading("synthesis", perspective, context.views, context.rereading) : "",
-              `必须修复以下审校问题：${issues.join("；")}`,
-              context.reflectionAnchor ? "回到用户原话逐项改正，前一版和审校意见都不能补充事实。删掉越界的推测，不改写成假设。若删去后只剩复述，从两段中找出两种理解都绕不开的细节。试着拿掉那个词或调换先后，看看会失去哪层意思。只交付对原句的细读，别写试改过程。核对正文和摘要里谁对谁做了什么，别让标题或摘要把推测说成定论。" : "",
-              context.meaning && "synthesis" in previous
-                ? "返回改好的完整结果。synthesis 内只写且写全 text、summary、label、stance、change 五个字段，stance 为合。不要把审校意见、证据编号或坐标写进这五个字段。若确实缺少联系，仍按 deferred 格式单独返回。"
-                : ""
-            ].filter(Boolean).join("\n\n") }, true, 12000, "prose");
-          const analyzeRevision = (text: string) => analyzeSynthesisOutput(perspectiveEnvelope(text, perspective).content,
+          const revisionPrompt = [prompt, thinkingSpacePrompt(perspective, "synthesis", context.meaning),
+            context.meaning ? reflectiveReading("synthesis", perspective, context.views, context.rereading) : "",
+            `必须修复以下审校问题：${[...new Set(issues)].join("；")}`,
+            context.reflectionAnchor ? "回到用户原话逐项改正，前一版和审校意见都不能补充事实。删掉越界的推测，不改写成假设。若删去后只剩复述，从两段中找出两种理解都绕不开的细节。试着拿掉那个词或调换先后，看看会失去哪层意思。只交付对原句的细读，别写试改过程。核对正文和摘要里谁对谁做了什么，别让标题或摘要把推测说成定论。" : "",
+            context.meaning && "synthesis" in previous
+              ? "返回改好的完整结果。synthesis 内只写且写全 text、summary、label、stance、change 五个字段，stance 为合。不要把审校意见、证据编号或坐标写进这五个字段。若确实缺少联系，仍按 deferred 格式单独返回。正文引语用中文引号。只返回一个闭合的 JSON 对象，如有坐标，须与正文同属一个根对象。"
+              : ""
+          ].filter(Boolean).join("\n\n");
+          const revisionOptions = { client, maxOutputTokens: perspective ? 1800 : 1400, input: revisionPrompt };
+          const repairedOutput = await trace!.generate(stage, revisionOptions, true, 12000, "prose");
+          const analyzeRevision = (text: string) => analyzeSynthesisOutput(
+            "data" in parseUniqueJsonObject(text) ? perspectiveEnvelope(text, perspective).content : "",
             [rootInput, connectionInput, userHistory], { requireContract: true, meaning: context.meaning, reflectionAnchor: context.reflectionAnchor });
-          const repaired = analyzeRevision(repairedOutput.text);
-          trace!.check(stage, Boolean(repaired.synthesis || repaired.deferred), true, undefined, { contractIssues: repaired.contractIssues });
+          // Never publish a partial reply, even if the returned prefix parses.
+          const checkRevision = (reply: { text: string; truncated?: boolean }) => {
+            const result = analyzeRevision(reply.text);
+            trace!.check(stage, !reply.truncated && Boolean(result.synthesis || result.deferred), true, undefined, {
+              contractIssues: reply.truncated ? ["synthesis_truncated"] : result.contractIssues
+            });
+            return result;
+          };
+          const repaired = checkRevision(repairedOutput);
+          if (repairedOutput.truncated) return null;
           if (repaired.deferred) return { deferred: repaired.deferred, outputText: repairedOutput.text };
           if (repaired.synthesis) return { synthesis: repaired.synthesis, outputText: repairedOutput.text };
 
-          // A clean draft can leave one format repair for a different, revised
-          // critic output. At most two across draft + critic, never a second
-          // prose rewrite. Keep policy and final-review paths unchanged.
+          // At most two format repairs across draft + critic. No retry on a
+          // second semantic rejection, a policy decision or a final rewrite.
           if (stage !== "critic" || !context.meaning || candidates.length ||
-            (draft.usedContractRepair && output.usedContractRepair) ||
-            !("synthesis" in previous) || repairedOutput.truncated || repaired.contractIssues[0] !== "synthesis_keys") return null;
+            (draft.usedContractRepair && output.usedContractRepair) || !("synthesis" in previous)) return null;
+          if (repaired.contractIssues[0] === "synthesis_json") {
+            // If no lossless local fix exists, discard the unreadable
+            // reply and replay the reviewed task once with the spare slot.
+            const recovered = recoverSynthesisJson(repairedOutput.text);
+            const retry = recovered ? { text: recovered, truncated: false }
+              : await trace!.generate(stage, { ...revisionOptions, temperature: 0,
+                input: revisionPrompt + "\n上一回包无法解析。请从上述材料和审校意见重新提交修订结果。只输出紧凑 JSON，字符串内的英文双引号、反斜线和换行须转义。"
+              }, true, 12000, "contract");
+            const result = checkRevision(retry);
+            if (retry.truncated) return null;
+            if (result.synthesis) return { synthesis: result.synthesis, outputText: retry.text };
+            if (result.deferred) return { deferred: result.deferred, outputText: retry.text };
+            return null;
+          }
+          if (repaired.contractIssues[0] !== "synthesis_keys") return null;
           const reading = repaired.parsed?.synthesis;
           if (!reading || typeof reading !== "object" || !("text" in reading) ||
             typeof reading.text !== "string" || !reading.text.trim()) return null;
