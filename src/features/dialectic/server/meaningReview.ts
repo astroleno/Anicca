@@ -501,7 +501,7 @@ async function reviewDeferred(input: ReviewContext, deferred: DeferredDraft): Pr
 }
 
 export async function finalizeSynthesisMeaning<T extends Draft>(input: ReviewContext, initial: SynthesisOutcome<T>,
-  repair?: (issues: string[], candidate: SynthesisOutcome<T>) => Promise<SynthesisOutcome<T> | null>) {
+  repair?: (issues: string[], candidate: SynthesisOutcome<T>, lastAttempt?: true) => Promise<SynthesisOutcome<T> | null>) {
   async function check(candidate: SynthesisOutcome<T>) {
     if ("deferred" in candidate) {
       return { output: candidate, issues: input.meaning ? await reviewDeferred(input, candidate.deferred) : [] };
@@ -518,10 +518,21 @@ export async function finalizeSynthesisMeaning<T extends Draft>(input: ReviewCon
 
   let checked = await check(initial);
   if (checked.issues.length) {
-    const repaired = await repair?.(checked.issues, initial);
+    const firstIssues = checked.issues;
+    const repaired = await repair?.(firstIssues, initial);
     if (!repaired) return null;
     checked = await check(repaired);
-    if (checked.issues.length) return null;
+    if (checked.issues.length) {
+      // A correction can introduce a *different* defect. Never solicit
+      // another verdict on unchanged prose or on the same failed correction.
+      if (!input.reflectionAnchor || !("synthesis" in initial) || !("synthesis" in repaired) ||
+        initial.synthesis.text === repaired.synthesis.text || !checked.issues.some(issue => !firstIssues.includes(issue))) return null;
+      const last = await repair?.([...firstIssues, ...checked.issues], repaired, true);
+      if (!last || !("synthesis" in last) || last.synthesis.text === initial.synthesis.text ||
+        last.synthesis.text === repaired.synthesis.text) return null;
+      checked = await check(last);
+      if (checked.issues.length) return null;
+    }
   }
   input.signal.throwIfAborted();
   return checked.output;

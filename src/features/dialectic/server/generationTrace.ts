@@ -81,6 +81,11 @@ export function createGenerationTrace(endpoint: "branches" | "synthesis" | "pola
         call.elapsedMs = Math.round(performance.now() - callStarted);
       }
     },
+    // A fresh reading and its mandatory audit can only use the two
+    // unspent repair calls. No extension after a slow or retried request.
+    canRewriteReading() {
+      return calls.length === 5 && calls.every(call => call.providerCalls <= 1) && performance.now() - started < 12000;
+    },
     recordPolicyCards(candidates: DialecticPolicyCard[], applicable?: DialecticPolicyCard[]) {
       policyCards = {
         candidateIds: candidates.map(card => card.id),

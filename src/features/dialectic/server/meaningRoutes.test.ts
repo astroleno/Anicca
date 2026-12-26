@@ -448,6 +448,52 @@ describe("formatting a revised reading", () => {
   const broken = { text: '{"synthesis":{"text":"坏回包里的私有片段" "summary":}}' };
   const approved = respond({ synthesis: meaningCheck });
 
+  it("wraps a complete flat reading without asking the writer to copy it", async () => {
+    for (const response of [draft, respond(reflection), approved]) generate.mockResolvedValueOnce(response);
+    const result = await post();
+    expect(result.status).toBe(200);
+    expect((await result.json()).synthesis.text).toBe(reflection.text);
+    expect(generate).toHaveBeenCalledTimes(3);
+  });
+
+  it.each([respond({ ...reflection, extra: "unknown" }),
+    { text: respond(reflection).text.replace('"text":', '"text":"另一篇","text":') }])
+  ("does not wrap a reading with an ambiguous root", async invalid => {
+    for (const response of [draft, invalid, invalid]) generate.mockResolvedValueOnce(response);
+    expect((await post()).status).toBe(502);
+    expect(generate).toHaveBeenCalledTimes(3);
+  });
+
+  const secondIssue = "没有区分沿途认出和事后描述";
+  const rejectChanged = respond({ synthesis: { prose: { pass: false, issues: [secondIssue] } } });
+  const last = respond({ synthesis: { ...reflection, text: reflection.text + "认出转角时，未必已经为它取了名字。" } });
+  it.each([true, false])("rechecks a distinct rewrite against the same evidence after a new defect (approval %s)", async pass => {
+    for (const response of [draft, original, reject, formatted, rejectChanged, last, pass ? approved : reject]) {
+      generate.mockResolvedValueOnce(response);
+    }
+    const result = await post();
+    expect(result.status).toBe(pass ? 200 : 502);
+    if (pass) expect((await result.json()).synthesis.text).toContain("认出转角时");
+    expect(generate).toHaveBeenCalledTimes(7);
+    const revision = generate.mock.calls[5][0].input;
+    expect(revision).toContain("解释他为何能走却讲不清");
+    expect(revision).toContain(secondIssue);
+    for (const source of sources) expect(revision).toContain(source.text);
+    expect(generate.mock.calls[6][0].input).toContain("认出转角时");
+  });
+
+  it.each([[original], [formatted], [broken]].map(([reply]) => ({ reply })))("does not resubmit rejected or malformed prose %#", async ({ reply }) => {
+    for (const response of [draft, original, reject, formatted, rejectChanged, reply]) generate.mockResolvedValueOnce(response);
+    expect((await post()).status).toBe(502);
+    expect(generate).toHaveBeenCalledTimes(6);
+  });
+
+  it("does not allocate an extra rewrite if a repair call was spent already", async () => {
+    for (const response of [draft, incomplete, original, reject, formatted, rejectChanged]) generate.mockResolvedValueOnce(response);
+    expect((await post()).status).toBe(502);
+    expect(generate).toHaveBeenCalledTimes(6);
+  });
+
   it("repairs a dangling empty field after the critic locally, preserving quoted examples and the spatial sidecar", async () => {
     const reading = { ...reflection, text: reflection.text + '原句里的「,}}」和「,""}」也要保留。' };
     const wrapped = respond({ synthesis: reading, spatial: { synthesis: { scale: 0.3 } } });

@@ -117,6 +117,14 @@ function readSeedSources(value: unknown) {
     views: [sourceView(value[0].viewpoint), sourceView(value[1].viewpoint)] as SourceViews };
 }
 
+// Only a complete, unambiguous five-field reading can lose its outer key.
+// This restores the envelope only. No field is inferred or dropped.
+function wrapReading(text: string) {
+  const fields = parseUniqueJsonObject(text);
+  return "data" in fields && Object.keys(fields.data).sort().join(",") === "change,label,stance,summary,text"
+    ? JSON.stringify({ synthesis: fields.data }) : text;
+}
+
 async function generateSynthesisStage(
   trace: GenerationTrace,
   stage: "draft" | "critic" | "final",
@@ -185,11 +193,15 @@ async function generateSynthesisStage(
     .filter(Boolean).join("\n\n");
   const maxOutputTokens = context.perspective ? 1800 : 1400;
   const first = await trace.generate(stage, { client, input: withLens(prompt), maxOutputTokens });
-  const analysis = analyze(first.text);
+  const normalize = (reply: { text: string; truncated?: boolean }) =>
+    stage === "critic" && context.meaning && !context.cards.length && !reply.truncated
+      ? wrapReading(reply.text) : reply.text;
+  const firstText = normalize(first);
+  const analysis = analyze(firstText);
   const accepted = Boolean(analysis.selectionOnly || analysis.synthesis || analysis.deferred);
   trace.check(stage, accepted, false, undefined, { contractIssues: analysis.contractIssues });
   if (accepted) {
-    return { ...analysis, outputText: first.text, usedContractRepair: false };
+    return { ...analysis, outputText: firstText, usedContractRepair: false };
   }
 
   if (stage === "critic" && context.meaning && !context.cards.length && !first.truncated &&
@@ -218,10 +230,10 @@ async function generateSynthesisStage(
     ? buildSynthesisExpansionPrompt(context, analysis.parsed, context.perspective, reading) : null;
   const repair = await trace.generate(stage, {
     client,
-    input: selectionRepair ?? expansion ?? withLens(buildSynthesisContractRepairPrompt(context, first.text, analysis.errors, draftCandidates)),
+    input: selectionRepair ?? expansion ?? withLens(buildSynthesisContractRepairPrompt(context, firstText, analysis.errors, draftCandidates)),
     maxOutputTokens
   }, true, undefined, "contract");
-  const outputText = expansion ? applySynthesisExpansion(first.text, repair.text) : repair.text;
+  const outputText = expansion ? applySynthesisExpansion(firstText, repair.text) : normalize(repair);
   if (outputText === null) {
     trace.check(stage, false, true, undefined, { contractIssues: ["synthesis_expansion"] });
     return { ...analysis, outputText: "", usedContractRepair: true };
@@ -361,16 +373,19 @@ export async function POST(req: NextRequest) {
         : output.synthesis ? { synthesis: output.synthesis, outputText: output.outputText } : null;
       if (!candidate) return null;
       return finalizeSynthesisMeaning<SynthesisResult>(meaningInput, candidate, stage === "critic" || context.meaning
-        ? async (issues, previous) => {
+        ? async (issues, previous, lastAttempt) => {
+          if (lastAttempt && (stage !== "critic" || !context.meaning || candidates.length ||
+            !context.reflectionAnchor || !trace!.canRewriteReading())) return null;
           const previousDraft = "deferred" in previous ? previous.deferred : previous.synthesis;
           // The audit sees the full sources. A missing qualification may have
-          // been cut from a draft excerpt, so restore it for the single repair.
+          // been cut from a draft excerpt, so restore it for the correction.
           const prompt = finalContext
             ? `${buildSynthesisFinalPrompt(context, "synthesis" in previous ? previous.synthesis : finalContext.original, finalContext.audit)}\n待修正输出：${JSON.stringify(previousDraft)}`
             : [buildSynthesisCriticPrompt({ ...context, reflectionFragments: undefined }, previousDraft),
               context.reflectionAnchor ? `需修正的上一版：${JSON.stringify(previousDraft)}` : ""].filter(Boolean).join("\n\n");
           const revisionPrompt = [prompt, thinkingSpacePrompt(perspective, "synthesis", context.meaning),
             context.meaning ? reflectiveReading("synthesis", perspective, context.views, context.rereading) : "",
+            lastAttempt ? "两次审校发现了不同的问题。回到原话和甲乙原文，重新组织短文，同时解决两次指出的问题。分清谁在说、谁在听。原话未确定的读法只说明它在什么条件下成立，指出哪一处细节能区分两种理解。不要复用旧结论或提及审校。" : "",
             `必须修复以下审校问题：${[...new Set(issues)].join("；")}`,
             context.reflectionAnchor ? "回到用户原话逐项改正，前一版和审校意见都不能补充事实。删掉越界的推测，不改写成假设。若删去后只剩复述，从两段中找出两种理解都绕不开的细节。试着拿掉那个词或调换先后，看看会失去哪层意思。只交付对原句的细读，别写试改过程。核对正文和摘要里谁对谁做了什么，别让标题或摘要把推测说成定论。" : "",
             context.meaning && "synthesis" in previous
@@ -378,7 +393,9 @@ export async function POST(req: NextRequest) {
               : ""
           ].filter(Boolean).join("\n\n");
           const revisionOptions = { client, maxOutputTokens: perspective ? 1800 : 1400, input: revisionPrompt };
-          const repairedOutput = await trace!.generate(stage, revisionOptions, true, 12000, "prose");
+          const revision = await trace!.generate(stage, revisionOptions, true, 12000, "prose");
+          const repairedOutput = stage === "critic" && context.meaning && !candidates.length && !revision.truncated
+            ? { ...revision, text: wrapReading(revision.text) } : revision;
           const analyzeRevision = (text: string) => analyzeSynthesisOutput(
             "data" in parseUniqueJsonObject(text) ? perspectiveEnvelope(text, perspective).content : "",
             [rootInput, connectionInput, userHistory], { requireContract: true, meaning: context.meaning, reflectionAnchor: context.reflectionAnchor });
@@ -395,9 +412,8 @@ export async function POST(req: NextRequest) {
           if (repaired.deferred) return { deferred: repaired.deferred, outputText: repairedOutput.text };
           if (repaired.synthesis) return { synthesis: repaired.synthesis, outputText: repairedOutput.text };
 
-          // At most two format repairs across draft + critic. No retry on a
-          // second semantic rejection, a policy decision or a final rewrite.
-          if (stage !== "critic" || !context.meaning || candidates.length ||
+          // Do not spend another repair after the last independent rewrite.
+          if (lastAttempt || stage !== "critic" || !context.meaning || candidates.length ||
             (draft.usedContractRepair && output.usedContractRepair) || !("synthesis" in previous)) return null;
           if (repaired.contractIssues[0] === "synthesis_json") {
             // If no lossless local fix exists, discard the unreadable
@@ -428,9 +444,7 @@ export async function POST(req: NextRequest) {
           }, true, 12000, "contract");
           // A field-only formatter may return the five fields without the
           // outer key. Wrap only that exact shape, then enforce text equality.
-          const fields = parseUniqueJsonObject(formatted.text);
-          const outputText = "data" in fields && Object.keys(fields.data).sort().join(",") === "change,label,stance,summary,text"
-            ? JSON.stringify({ synthesis: fields.data }) : formatted.text;
+          const outputText = wrapReading(formatted.text);
           const result = analyzeRevision(outputText);
           const unchanged = result.synthesis && !formatted.truncated && result.synthesis.text === reading.text.trim();
           trace!.check(stage, Boolean(unchanged), true, undefined, {
