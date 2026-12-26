@@ -51,6 +51,7 @@ export function DialogueComposer({
   const compactProgress = quiet && pendingAction && elapsed < 30;
   const pendingLabel = pendingAction === "synthesis" ? "合成中…" : pendingAction === "branches" ? "生成中…" : undefined;
   const clock = <span aria-label="已用时间">{elapsed} 秒</span>;
+  const canRemember = Boolean(onRemember && value.trim() && !pendingAction);
   const annotating = inquiryTarget?.intent === "note";
   const fieldRef = useRef<HTMLTextAreaElement | null>(null);
   const attachField = useCallback((field: HTMLTextAreaElement | null) => {
@@ -136,13 +137,13 @@ export function DialogueComposer({
           }} />
       </label>
       <div className={styles.composerActions}>
-        {onRemember && value.trim() && !pendingAction ? <button type="button" className={styles.secondaryButton} disabled={disabled} onClick={onRemember}>先记下</button> : null}
+        {canRemember ? <button type="button" title="只保存想法，暂不推演" className={styles.secondaryButton} disabled={disabled} onClick={onRemember}>先记下</button> : null}
         {pendingAction && onCancel ? (
           <button type="button" className={styles.secondaryButton} onClick={onCancel}>取消</button>
         ) : null}
-        <button type="submit" className={styles.primaryButton} aria-label={pendingLabel} disabled={disabled || !value.trim()}>
+        <button type="submit" className={styles.primaryButton} title={canRemember ? "生成正反两种思路" : undefined} aria-label={pendingLabel} disabled={disabled || !value.trim()}>
           {pendingLabel ? <>{pendingLabel}{compactProgress ? clock : null}</> : annotating ? "保存批注" : inquiryTarget ? "追问" : connectionTarget ? "再试一次" :
-            <><span className={styles.screenReaderOnly}>生成</span><StageIcon name="send" /></>}
+            canRemember ? <span className={styles.generateLabel}>生成</span> : <><span className={styles.screenReaderOnly}>生成</span><StageIcon name="send" /></>}
         </button>
       </div>
       {draftSaveError ? <p className={styles.draftSaveError} role="status">草稿暂时未能保存，请先保留这段文字。</p> : null}

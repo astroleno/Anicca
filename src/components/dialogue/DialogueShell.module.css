@@ -4547,6 +4547,19 @@
 .shell .composer:not([data-inline]) .primaryButton:has(svg):enabled:is(:hover, :focus-visible) {
   background: radial-gradient(circle closest-side, var(--text) 79%, transparent 84%);
 }
+.generateLabel {
+  display: block;
+  margin: -4px;
+  padding: 6px 10px;
+  border-radius: 18px;
+  background: var(--focus-ring);
+  color: var(--stage-ground);
+  white-space: nowrap;
+}
+.primaryButton:enabled:is(:hover, :focus-visible) .generateLabel { background: var(--text); }
+@media (max-width: 440px) {
+  .composerActions:has(.generateLabel) { gap: 6px; padding-left: 4px; }
+}
 .shell .composer:not([data-inline]):focus-within :is(.composerField, .composerActions) {
   border-bottom: 1px solid var(--focus-ring);
 }

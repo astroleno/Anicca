@@ -2460,7 +2460,7 @@ export function DialogueShell() {
         </div> : null}
         {expandedResultId && !readingOpen && !hasPendingRequest ? <div className={styles.sourceContextBar} aria-label="来源展开" data-testid="dialogue-source-context" data-stage-label-chrome="top">
           <span>来源 · {seedLabel(graphSnapshot.graph, seedConceptId(graphSnapshot.graph, seedInstances, expandedResultId) || "")}</span>
-          <button type="button" onClick={() => handleSelectNode(expandedResultId)}>阅读合</button>
+          <button type="button" onClick={() => handleSelectNode(expandedResultId)}>阅读全文</button>
           <button type="button" onClick={() => setExpandedResultId(null)}>收起来源</button>
         </div> : null}
         {stageText.shown && !expandedResultId && !readingOpen && !hasPendingRequest && visibleExpansion ? <div className={styles.explorationContext}
@@ -2485,7 +2485,7 @@ export function DialogueShell() {
           className={styles.explorationContext} role="region" aria-label="本轮合流" data-testid="dialogue-synthesis-context" data-stage-label-chrome="top" data-whisper="true">
           <span>合流 · {seedLabel(graphSnapshot.graph, view.currentNode.id)}</span>
           <p className={styles.synthesisInsight}>{readUnderstandingChange(graphSnapshot.graph.nodes[view.currentNode.id]?.meta?.change) || view.currentNode.summary || graphSnapshot.graph.nodes[view.currentNode.id]?.meta?.summary}</p>
-          <button type="button" onClick={() => setReadingOpen(true)}>阅读合</button>
+          <button type="button" onClick={() => setReadingOpen(true)}>阅读全文</button>
           <button type="button" onClick={handleExpandSources}>展开来源</button>
         </div> : null}
         <div

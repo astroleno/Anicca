@@ -2794,7 +2794,7 @@ describe("DialogueShell", () => {
     expect(result.meta?.connectionInput).toBe("在同一作品里保留探索与收束的不同阶段。");
     expect(branchGraphStore.getGraph().deferredSyntheses?.[requestId].resolvedNodeId).toBe(result.id);
     fireEvent.click(await screen.findByRole("button", { name: "舞台文字" }));
-    await user.click(await screen.findByRole("button", { name: "阅读合" }));
+    await user.click(await screen.findByRole("button", { name: "阅读全文" }));
     expect(await screen.findByLabelText("这一步的理解变化")).toHaveTextContent("把相斥的路线");
   });
 

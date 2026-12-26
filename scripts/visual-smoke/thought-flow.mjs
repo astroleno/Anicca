@@ -514,7 +514,7 @@ export async function runThoughtFlow(browser, { baseUrl, outputDir, setActivePag
         await closeReading();
         await sourceContext.waitFor();
       }
-      const readSynthesis = () => activate(sourceContext.getByRole("button", { name: "阅读合", exact: true }));
+      const readSynthesis = () => activate(sourceContext.getByRole("button", { name: "阅读全文", exact: true }));
       let dragEvidence;
       if (dragPersistence && spec.width === 320) {
         await readSynthesis();
