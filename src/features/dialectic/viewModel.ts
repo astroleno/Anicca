@@ -133,11 +133,11 @@ function getBreadcrumbIds(graph: Graph, focusNodeId: string | null): string[] {
 
   while (cursor && graph.nodes[cursor] && !visited.has(cursor)) {
     visited.add(cursor);
-    path.unshift(cursor);
+    path.push(cursor);
     cursor = getBreadcrumbParentId(graph, graph.nodes[cursor]);
   }
 
-  return path;
+  return path.reverse();
 }
 
 function getUserDisplayChildren(graph: Graph, userNode: AniccaNode): string[] {
@@ -152,16 +152,18 @@ function getUserDisplayChildren(graph: Graph, userNode: AniccaNode): string[] {
     });
 }
 
-function getSynthesisEventIdsByLineageParent(graph: Graph, lineageParentId: string): string[] {
-  return Object.values(graph.nodes)
-    .filter(
-      (node) =>
-        node.kind === "assistant" &&
-        node.branchType === "合" &&
-        node.meta?.lineageParentId === lineageParentId
-    )
-    .map((node) => node.id)
-    .sort((leftId, rightId) => byCreatedAt(graph, leftId, rightId));
+// The graph is mutable. Build this once per projection, never cache it by
+// graph identity. Actions use insertion order, the sidebar uses chronology.
+function indexSyntheses(nodes: AniccaNode[]) {
+  const byParent = new Map<string, string[]>();
+  for (const node of nodes) {
+    const parent = node.meta?.lineageParentId;
+    if (node.kind !== "assistant" || node.branchType !== "合" || !parent) continue;
+    const ids = byParent.get(parent);
+    if (ids) ids.push(node.id);
+    else byParent.set(parent, [node.id]);
+  }
+  return byParent;
 }
 
 function getAssistantDisplayChildren(graph: Graph, assistantNode: AniccaNode): string[] {
@@ -182,88 +184,57 @@ function getDisplayChildren(graph: Graph, node: AniccaNode): string[] {
   return [];
 }
 
-function buildSidebarItems(graph: Graph, focusNodeId: string | null, breadcrumbIds: string[]): DialogueSidebarItem[] {
+type SidebarStep = { id: string; depth: number; parentId: string | null; event?: boolean };
+
+function buildSidebarItems(
+  graph: Graph, focusNodeId: string | null, breadcrumbIds: string[], events: Map<string, string[]>, nodes: AniccaNode[]
+): DialogueSidebarItem[] {
   const items: DialogueSidebarItem[] = [];
   const focusPath = new Set(breadcrumbIds);
   const visited = new Set<string>();
+  const stack: SidebarStep[] = [];
 
-  const walk = (nodeId: string, depth: number, parentId: string | null) => {
-    if (visited.has(nodeId) || !graph.nodes[nodeId]) {
-      return;
-    }
+  // Preserve depth-first order, including all descendants before the parent's
+  // synthesis events. A long sequence of continuations must not exhaust the stack.
+  const walk = (root: string) => {
+    if (visited.has(root)) return;
+    stack.push({ id: root, depth: 0, parentId: null });
+    while (stack.length) {
+      const { id, depth, parentId, event } = stack.pop()!;
+      if (visited.has(id)) continue;
+      const node = graph.nodes[id];
+      if (!node) continue;
+      visited.add(id);
+      const poleLabel = !event && polarityLabel(node.meta?.polarity);
+      items.push({
+        id: node.id, parentId, depth, label: getNodeLabel(node),
+        kind: node.kind, branchType: node.branchType,
+        displayRole: event ? "synthesis-event" : "node",
+        ...(poleLabel ? { poleLabel } : {}),
+        summary: node.meta?.summary || (event || node.kind === "user" ? getNodePreview(node) : undefined),
+        isFocused: node.id === focusNodeId,
+        isOnFocusedPath: focusPath.has(node.id),
+        sourceLabels: (node.meta?.sourceNodeIds ?? []).flatMap(sourceId =>
+          graph.nodes[sourceId] ? [getNodeLabel(graph.nodes[sourceId])] : [])
+      });
 
-    visited.add(nodeId);
-    const node = graph.nodes[nodeId];
-    const sourceLabels = node.meta?.sourceNodeIds?.length
-      ? node.meta.sourceNodeIds
-          .map((sourceId) => graph.nodes[sourceId])
-          .filter((source): source is AniccaNode => Boolean(source))
-          .map((source) => getNodeLabel(source))
-      : [];
-
-    items.push({
-      id: node.id,
-      parentId,
-      depth,
-      label: getNodeLabel(node),
-      kind: node.kind,
-      branchType: node.branchType,
-      displayRole: "node",
-      ...(polarityLabel(node.meta?.polarity) ? { poleLabel: polarityLabel(node.meta?.polarity) } : {}),
-      summary: node.meta?.summary || (node.kind === "user" ? getNodePreview(node) : undefined),
-      isFocused: node.id === focusNodeId,
-      isOnFocusedPath: focusPath.has(node.id),
-      sourceLabels
-    });
-
-    for (const childId of getDisplayChildren(graph, node)) {
-      walk(childId, depth + 1, node.id);
-    }
-
-    if (node.kind === "user") {
-      for (const eventId of getSynthesisEventIdsByLineageParent(graph, node.id)) {
-        if (visited.has(eventId)) {
-          continue;
+      const syntheses = node.kind === "user" ? events.get(id) : undefined;
+      if (syntheses) {
+        const sorted = [...syntheses].sort((a, b) => byCreatedAt(graph, a, b));
+        for (let i = sorted.length - 1; i >= 0; i--) {
+          stack.push({ id: sorted[i], depth: depth + 1, parentId: id, event: true });
         }
-
-        visited.add(eventId);
-        const eventNode = graph.nodes[eventId];
-        const eventSourceLabels = eventNode.meta?.sourceNodeIds?.length
-          ? eventNode.meta.sourceNodeIds
-              .map((sourceId) => graph.nodes[sourceId])
-              .filter((source): source is AniccaNode => Boolean(source))
-              .map((source) => getNodeLabel(source))
-          : [];
-
-        items.push({
-          id: eventNode.id,
-          parentId: node.id,
-          depth: depth + 1,
-          label: getNodeLabel(eventNode),
-          kind: eventNode.kind,
-          branchType: eventNode.branchType,
-          displayRole: "synthesis-event",
-          summary: eventNode.meta?.summary || getNodePreview(eventNode),
-          isFocused: eventNode.id === focusNodeId,
-          isOnFocusedPath: focusPath.has(eventNode.id),
-          sourceLabels: eventSourceLabels
-        });
-
-        for (const childId of getAssistantDisplayChildren(graph, eventNode)) {
-          walk(childId, depth + 2, eventNode.id);
-        }
+      }
+      const children = getDisplayChildren(graph, node);
+      for (let i = children.length - 1; i >= 0; i--) {
+        stack.push({ id: children[i], depth: depth + 1, parentId: id });
       }
     }
   };
-
-  for (const rootId of [...graph.entryIds].sort((leftId, rightId) => byCreatedAt(graph, leftId, rightId))) {
-    walk(rootId, 0, null);
-  }
-
-  // Cross-theme synthesis has no artificial common user anchor. Keep it, its
-  // descendants, and imported independent seeds reachable in history.
-  for (const id of Object.keys(graph.nodes)) walk(id, 0, null);
-
+  const roots = graph.entryIds.filter(id => graph.nodes[id]).sort((a, b) => byCreatedAt(graph, a, b));
+  for (const id of roots) walk(id);
+  // Cross-theme syntheses, their descendants and independent imports still belong in history.
+  for (const node of nodes) walk(node.id);
   return items;
 }
 
@@ -342,8 +313,8 @@ function buildComposerTarget(graph: Graph, focusNodeId: string | null): Dialogue
   };
 }
 
-function buildSynthesisActions(graph: Graph): DialogueSynthesisAction[] {
-  return Object.values(graph.nodes)
+function buildSynthesisActions(graph: Graph, nodes: AniccaNode[], events: Map<string, string[]>): DialogueSynthesisAction[] {
+  return nodes
     .filter((node) => node.kind === "user")
     .map((userNode) => {
       const assistants = userNode.children
@@ -355,21 +326,16 @@ function buildSynthesisActions(graph: Graph): DialogueSynthesisAction[] {
         return null;
       }
 
-      const synthesis = Object.values(graph.nodes).find(
-        (node) =>
-          node.kind === "assistant" &&
-          node.branchType === "合" &&
-          node.meta?.lineageParentId === userNode.id
-      );
+      const synthesisId = events.get(userNode.id)?.[0] ?? null;
 
       return {
         key: `${userNode.id}:${thesis.id}:${antithesis.id}`,
         lineageParentId: userNode.id,
         thesisId: thesis.id,
         antithesisId: antithesis.id,
-        synthesisId: synthesis?.id || null,
+        synthesisId,
         label: `${getNodeLabel(thesis)} / ${getNodeLabel(antithesis)}`,
-        available: !synthesis
+        available: !synthesisId
       };
     })
     .filter((action): action is DialogueSynthesisAction => Boolean(action))
@@ -540,7 +506,7 @@ function getGrowthChildPosition(index: number, count: number): GrowthStageSeed {
   };
 }
 
-function buildStageNodes(graph: Graph, focusNodeId: string | null): DialogueStageNode[] {
+function buildStageNodes(graph: Graph, focusNodeId: string | null, breadcrumbIds: string[]): DialogueStageNode[] {
   if (!focusNodeId || !graph.nodes[focusNodeId]) {
     return [];
   }
@@ -548,7 +514,6 @@ function buildStageNodes(graph: Graph, focusNodeId: string | null): DialogueStag
   const nodes: DialogueStageNode[] = [];
   const focusNode = graph.nodes[focusNodeId];
   const preset = getStageLayoutPreset(focusNode);
-  const breadcrumbIds = getBreadcrumbIds(graph, focusNodeId);
   const ancestorIds = breadcrumbIds.slice(0, -1);
 
   ancestorIds.forEach((ancestorId, index) => {
@@ -609,6 +574,7 @@ function buildStageNodes(graph: Graph, focusNodeId: string | null): DialogueStag
     const child = graph.nodes[childId];
     return Boolean(child.meta?.growth) && !child.branchType;
   });
+  let growthIndex = 0;
   childIds.forEach((childId, index) => {
     const child = graph.nodes[childId];
     let position: StageSeed | null = null;
@@ -623,7 +589,7 @@ function buildStageNodes(graph: Graph, focusNodeId: string | null): DialogueStag
     }
 
     if (!position && child.meta?.growth && !child.branchType) {
-      const growthPosition = getGrowthChildPosition(growthChildren.indexOf(childId), growthChildren.length);
+      const growthPosition = getGrowthChildPosition(growthIndex++, growthChildren.length);
       position = growthPosition.wide;
       compactPosition = growthPosition.compact;
     }
@@ -651,11 +617,23 @@ function buildStageNodes(graph: Graph, focusNodeId: string | null): DialogueStag
   return nodes;
 }
 
-export function deriveDialogueView(graph: Graph, requestedFocusNodeId: string | null): DialogueView {
+export function dialogueFocus(graph: Graph, requestedFocusNodeId: string | null) {
   const focusNodeId = requestedFocusNodeId && graph.nodes[requestedFocusNodeId]
     ? requestedFocusNodeId
     : graph.entryIds[graph.entryIds.length - 1] || null;
   const breadcrumbIds = getBreadcrumbIds(graph, focusNodeId);
+  const composerTarget = buildComposerTarget(graph, focusNodeId);
+
+  return {
+    focusNodeId, composerTarget, breadcrumbIds,
+    focusSnapshotId: `focus:${focusNodeId || "root"}|target:${composerTarget.nodeId || "root"}|trail:${breadcrumbIds.join(">")}`
+  };
+}
+
+export function deriveDialogueView(graph: Graph, requestedFocusNodeId: string | null): DialogueView {
+  const { focusNodeId, composerTarget, breadcrumbIds, focusSnapshotId } = dialogueFocus(graph, requestedFocusNodeId);
+  const nodes = Object.values(graph.nodes);
+  const events = indexSyntheses(nodes);
   const breadcrumb = breadcrumbIds.map((nodeId) => {
     const node = graph.nodes[nodeId];
     return {
@@ -666,16 +644,14 @@ export function deriveDialogueView(graph: Graph, requestedFocusNodeId: string | 
       ...(polarityLabel(node.meta?.polarity) ? { poleLabel: polarityLabel(node.meta?.polarity) } : {})
     };
   });
-  const composerTarget = buildComposerTarget(graph, focusNodeId);
-
   return {
     focusNodeId,
     breadcrumb,
-    sidebarItems: buildSidebarItems(graph, focusNodeId, breadcrumbIds),
+    sidebarItems: buildSidebarItems(graph, focusNodeId, breadcrumbIds, events, nodes),
     currentNode: buildCurrentNode(graph, focusNodeId),
     composerTarget,
-    availableSynthesisActions: buildSynthesisActions(graph),
-    focusSnapshotId: `focus:${focusNodeId || "root"}|target:${composerTarget.nodeId || "root"}|trail:${breadcrumbIds.join(">")}`,
-    stageNodes: projectDialogueScene(graph, buildStageNodes(graph, focusNodeId)).nodes
+    availableSynthesisActions: buildSynthesisActions(graph, nodes, events),
+    focusSnapshotId,
+    stageNodes: projectDialogueScene(graph, buildStageNodes(graph, focusNodeId, breadcrumbIds)).nodes
   };
 }

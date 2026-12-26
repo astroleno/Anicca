@@ -1,5 +1,5 @@
 import { BranchGraphStore } from "@/store/branchGraph";
-import { deriveDialogueView } from "@/features/dialectic/viewModel";
+import { deriveDialogueView, dialogueFocus } from "@/features/dialectic/viewModel";
 import { projectGrowthSessionToGraph } from "@/features/growth/graphProjection";
 import { runGrowthSession } from "@/features/growth/orchestrator";
 
@@ -215,5 +215,66 @@ describe("deriveDialogueView", () => {
       parentId: synthesisId,
       displayRole: "node"
     });
+  });
+});
+
+describe("history projection under load", () => {
+  it("does not rescan the workspace per root or project unrelated nodes just to check focus", () => {
+    const store = new BranchGraphStore();
+    for (let i = 0; i < 40; i++) {
+      const root = store.createUserNode("question" + i);
+      const { thesisId, antithesisId } = store.createAssistantPair(root, { thesis: {}, antithesis: {} });
+      store.createSynthesisAssistant([thesisId, antithesisId]);
+    }
+    const graph = store.getGraph();
+    let scans = 0;
+    graph.nodes = new Proxy(graph.nodes, {
+      ownKeys(target) { scans++; return Reflect.ownKeys(target); }
+    });
+    const snapshot = dialogueFocus(graph, graph.entryIds[0]);
+    expect(scans).toBe(0);
+    const view = deriveDialogueView(graph, graph.entryIds[0]);
+    expect(view.focusSnapshotId).toBe(snapshot.focusSnapshotId);
+    expect(view.sidebarItems).toHaveLength(160);
+    expect(scans).toBeLessThanOrEqual(2);
+  });
+
+  it("visits a deep imported history once and tolerates dangling entries and cycles", () => {
+    const graph = new BranchGraphStore().getGraph();
+    const n = 6000;
+    for (let index = 0; index < n; index++) {
+      const id = "step" + index;
+      graph.nodes[id] = {
+        id, kind: "assistant", branchType: "正", text: id, createdAt: "2026-12-01",
+        parents: index ? ["step" + (index - 1)] : [],
+        children: index + 1 < n ? ["step" + (index + 1)] : ["step0"]
+      };
+    }
+    graph.entryIds = ["missing", "step0"];
+    const lastId = "step" + (n - 1);
+    const view = deriveDialogueView(graph, lastId);
+    expect(view.sidebarItems).toHaveLength(n);
+    expect(view.breadcrumb).toHaveLength(n);
+    expect(view.sidebarItems[n - 1]).toMatchObject({ id: lastId, depth: n - 1, isFocused: true });
+    expect(dialogueFocus(graph, lastId).focusSnapshotId).toBe(view.focusSnapshotId);
+  });
+
+  it("keeps insertion order for actions and chronological order for repeated syntheses on a mutable graph", () => {
+    const store = new BranchGraphStore();
+    const root = store.createUserNode("如何接手？");
+    const { thesisId, antithesisId } = store.createAssistantPair(root, {
+      thesis: { text: "继续", label: "继续" }, antithesis: { text: "退出", label: "退出" }
+    });
+    const graph = store.getGraph();
+    expect(deriveDialogueView(graph, root).availableSynthesisActions[0].available).toBe(true);
+    const first = store.createSynthesisAssistant([thesisId, antithesisId], { text: "先交接" });
+    const earlier = store.createSynthesisAssistant([antithesisId, thesisId], { text: "写好记录" });
+    graph.nodes[earlier].createdAt = "2001-01-01";
+    const continuation = store.createChildUserNode(earlier, "补充");
+    const view = deriveDialogueView(graph, continuation);
+    expect(view.availableSynthesisActions[0]).toMatchObject({ synthesisId: first, available: false });
+    expect(view.sidebarItems.map(item => item.id)).toEqual([root, thesisId, antithesisId, earlier, continuation, first]);
+    expect(view.sidebarItems[3]).toMatchObject({ displayRole: "synthesis-event", sourceLabels: ["继续", "退出"] });
+    expect(dialogueFocus(graph, null).focusSnapshotId).toBe(deriveDialogueView(graph, null).focusSnapshotId);
   });
 });

@@ -62,7 +62,7 @@ import { createClientId, DialogueErrorState, PendingRequest, useDialogueUiStore 
 import {
   DialogueComposerTarget,
   DialogueSynthesisAction,
-  deriveDialogueView
+  deriveDialogueView, dialogueFocus
 } from "@/features/dialectic/viewModel";
 import { projectGrowthSessionToGraph } from "@/features/growth/graphProjection";
 import { runGrowthSession } from "@/features/growth/orchestrator";
@@ -508,7 +508,7 @@ function getSynthesisPendingComposerTarget(pendingRequest: PendingRequest): Dial
 function shouldAutoFocusPendingResult(pendingRequest: PendingRequest, graph: Graph) {
   const currentFocusedNodeId = useDialogueUiStore.getState().focusedNodeId;
   if (!currentFocusedNodeId && pendingRequest.focusSnapshotId.startsWith("focus:root|")) return true;
-  return deriveDialogueView(graph, currentFocusedNodeId).focusSnapshotId === pendingRequest.focusSnapshotId;
+  return dialogueFocus(graph, currentFocusedNodeId).focusSnapshotId === pendingRequest.focusSnapshotId;
 }
 
 type SeedExpansionResult = { sourceId: string; firstId: string; secondId: string; axis?: ThinkingAxis; lens?: string; fromComposer?: boolean };
