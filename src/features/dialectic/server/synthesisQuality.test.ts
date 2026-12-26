@@ -28,7 +28,9 @@ it("keeps non-decision synthesis and its contract repair free of the old five-se
     expect(prompt).toContain("180–320");
     expect(prompt).not.toContain("严格写五句");
     expect(prompt).toContain("关联薄弱");
-    expect(prompt).toContain("正文指代当前来源时称‘甲乙’或‘两侧’");
+    expect(prompt).toContain("不用甲乙代称读法");
+    expect(prompt).toContain("不要写‘两份来源’等计数");
+    expect(prompt).toContain("保留用户原话给出的真实份数");
   }
 });
 
@@ -177,6 +179,7 @@ it.each([false, true])("keeps both qualifications when rereading opposite poles 
   const prompt = buildSynthesisCriticPrompt(context, { ...a, stance: "合" });
   expect(prompt).toContain(JSON.stringify([thesis.text, antithesis.text]));
   expect(prompt).toContain("我想走近路");
+  expect(prompt).toContain("不用甲乙代称读法");
   expect(prompt).not.toContain(context.rootInput);
   expect(prompt).not.toContain(JSON.stringify(context.reflectionFragments));
 });

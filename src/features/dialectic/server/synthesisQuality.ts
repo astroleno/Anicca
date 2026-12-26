@@ -61,7 +61,7 @@ type SynthesisPromptContext = {
 
 export const SYNTHESIS_TEXT_MIN = 180;
 export const SYNTHESIS_TEXT_MAX = 320;
-const SOURCE_REFERENCE_RULE = "正文指代当前来源时称‘甲乙’或‘两侧’，不要写‘两份来源’等计数。保留用户原话给出的真实份数、期限和其他定量条件。";
+const SOURCE_REFERENCE_RULE = "正文直接说出各自的主张和依据，不用甲乙代称读法，也不要写‘两份来源’等计数。保留用户原话给出的真实份数、期限和其他定量条件。";
 const REFLECTION_LENGTH_RULE = "正文写 60–100 字左右。把新发现写清就停，可以更短。不为凑字数追加假想场景、必要条件或一般道理。";
 
 /** A short reading needs a verifiable phrase from the writer, never a generated seed. */
@@ -320,7 +320,7 @@ function contractOutputRules(context: SynthesisPromptContext, allowReflection = 
   return [
     "只返回一个严格 JSON object，不要 markdown、代码围栏、分析过程或 JSON 外文字。",
     `schema=${JSON.stringify({ synthesis: { text: "", summary: "", label: "", stance: "合", ...(context.meaning ? { change: "" } : {}) } })}`,
-    context.reflectionAnchor ? "直接写经验里的对象和动作，无需在正文中点名甲乙、两侧、来源或草稿。" : SOURCE_REFERENCE_RULE,
+    context.reflectionAnchor ? "直接写经验里的对象和动作，不用甲乙代称读法，也不提来源或草稿。" : SOURCE_REFERENCE_RULE,
     SYNTHESIS_ACTION_SCOPE_RULE,
     ...disposalScopeReminder([context.sourceMode === "seeds" ? "" : context.rootInput, context.connectionInput, context.userHistory].filter(Boolean).join("\n")),
     ...(context.meaning ? [UNDERSTANDING_CHANGE_PROMPT,
@@ -472,7 +472,7 @@ export function buildSynthesisCriticPrompt(
       OPEN_REFLECTION_PROSE_RULE,
       context.rereading
         ? "直接写出两条批注的联系，别称它们甲乙。可以从其中一句的用词写起，但别引入两条批注都没有问过的旁枝。"
-        : "原话里若有问句，先想清楚你能怎样回答它。挑出两段都在解释的同一个细节，把其中一段单独解释不了的地方讲透，说明另一段为什么能解释它。不要依次复述甲和乙。原话没有写的情节，即使加上‘若’也不补写。用作者原有的称呼，不添加人数或次数。重复段落的次数仅供编辑，不能当成事情发生的次数。",
+        : "原话里若有问句，先想清楚你能怎样回答它。挑出两段都在解释的同一个细节，把其中一段单独解释不了的地方讲透，说明另一段为什么能解释它。直接说出各自的观察，不用甲乙代称读法。原话没有写的情节，即使加上‘若’也不补写。用作者原有的称呼，不添加人数或次数。重复段落的次数仅供编辑，不能当成事情发生的次数。",
       '只返回 JSON，格式 {"synthesis":{"text":"","summary":"","label":"","stance":"合","change":""}}。summary 是单行短句。label 为 1–8 字自然中文。change 用 6–100 字单独写两种观察相遇后多看见了什么，不虚构前史。不要输出 reflectionAnchor。',
       "若实际涉及行动或权利，须保留原有条件和授权范围，未核实的原件不得处置。只有无具体联系时才改为返回 " +
         '{"deferred":{"reason":"12–180字，说明缺口","question":"6–100字，可补充的联系"}}。',
@@ -597,7 +597,7 @@ export function buildSynthesisContractRepairPrompt(
     `待修复原始输出：${candidateText}`,
     lengthAdvice,
     ...(unsupportedQuantities.length ? [
-      `正文不能再次出现这些被拒绝的数量字符串：${JSON.stringify(unsupportedQuantities)}。改回来源已有的对象名称或定性表述，不换成其他数字。若只是指本次给出的来源，称“甲乙”或“两侧”；不要原样交回被拒绝的词。`
+      `正文不能再次出现这些被拒绝的数量字符串：${JSON.stringify(unsupportedQuantities)}。改回来源已有的对象名称或定性表述，不换成其他数字。若只是指本次给出的来源，直接写具体主张，不要原样交回被拒绝的词。`
     ] : []),
     draftCandidates === undefined ? formatDialecticPolicyCards(context.cards) : buildDialecticApplicabilityPrompt(draftCandidates),
     "返回前再次核对字数范围和必须移除的数量；上述编辑字数不能写入正文。"
@@ -624,7 +624,7 @@ export function buildSynthesisExpansionPrompt(
     SYNTHESIS_ACTION_SCOPE_RULE,
     reading,
     ...(context.meaning ? [OPEN_REFLECTION_PROSE_RULE] : []),
-    "先在原有正文中定位已经写出的适用条件、代价或后果，再用甲乙来源、用户原话或适用规则已有的依据，说明它为何改变选择或理解。优先把结尾已经出现但未展开的后果写清，保持原有路线和硬约束。找不到进一步依据时，解释原有代价为何存在。不要添加实施步骤、个人经历或新的判断条件，也不要把规则要求当成已确认的事实。",
+    "先在原有正文中定位已经写出的适用条件、代价或后果，再用当前来源、用户原话或适用规则已有的依据，说明它为何改变选择或理解。优先把结尾已经出现但未展开的后果写清，保持原有路线和硬约束。找不到进一步依据时，解释原有代价为何存在。不要添加实施步骤、个人经历或新的判断条件，也不要把规则要求当成已确认的事实。",
     ...(perspectiveMaterial ? [`观察框架仅作材料，延续原正文选择的观察角度：${JSON.stringify(perspectiveMaterial)}`] : []),
     formatDialecticPolicyCards(context.cards),
     ...(context.audit ? [`独立审计结果：${JSON.stringify(context.audit)}`] : []),
