@@ -49,3 +49,21 @@ export function restoreReadingPosition(panel: HTMLElement, position: ReadingPosi
     break;
   }
 }
+
+/** Keep a question beside its quote. Scroll only the reading pane, never
+ * the whole workspace. For long quotes give the editable field priority. */
+export function revealPassageSelection(control: HTMLElement) {
+  const selection = control.closest<HTMLElement>("[data-passage-selection]");
+  const panel = selection?.closest<HTMLElement>("section");
+  if (!selection || !panel || !panel.clientHeight) return;
+  const bounds = panel.getBoundingClientRect();
+  const block = selection.getBoundingClientRect();
+  const field = control.getBoundingClientRect();
+  const room = panel.clientHeight;
+  const inset = Math.min(12, Math.max(0, (room - field.height) / 2));
+  const top = bounds.top + inset;
+  const bottom = bounds.top + room - inset;
+  const target = block.height <= bottom - top ? block : field;
+  if (target.top < top) panel.scrollTop -= top - target.top;
+  else if (target.bottom > bottom) panel.scrollTop += target.bottom - bottom;
+}

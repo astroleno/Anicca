@@ -1,4 +1,4 @@
-import { captureReadingPosition, restoreReadingPosition } from "./readingPosition";
+import { captureReadingPosition, restoreReadingPosition, revealPassageSelection } from "./readingPosition";
 
 it("keeps a character on the same visible line when a long single paragraph reflows", () => {
   const panel = document.createElement("section"), passage = document.createElement("div"), paragraph = document.createElement("p");
@@ -22,4 +22,25 @@ it("keeps a character on the same visible line when a long single paragraph refl
     if (descriptor) Object.defineProperty(Range.prototype, "getBoundingClientRect", descriptor);
     else Reflect.deleteProperty(Range.prototype, "getBoundingClientRect");
   }
+});
+
+it.each([
+  { quoteTop: 60, height: 140, expected: 448 },
+  { quoteTop: 140, height: 140, expected: 500 },
+  { quoteTop: 225, height: 140, expected: 577 },
+  // The full selection cannot fit. Keep the field in reach.
+  { quoteTop: -100, height: 490, expected: 602 }
+])("keeps a question with its quote without moving the outer page ($quoteTop)", ({ quoteTop, height, expected }) => {
+  const panel = document.createElement("section");
+  const selection = document.createElement("div");
+  const field = document.createElement("textarea");
+  selection.dataset.passageSelection = "";
+  selection.append(field); panel.append(selection);
+  panel.scrollTop = 500;
+  Object.defineProperty(panel, "clientHeight", { value: 200 });
+  panel.getBoundingClientRect = () => new DOMRect(0, 100, 320, 200);
+  selection.getBoundingClientRect = () => new DOMRect(0, quoteTop, 320, height);
+  field.getBoundingClientRect = () => new DOMRect(0, quoteTop + height - 44, 280, 44);
+  revealPassageSelection(field);
+  expect(panel.scrollTop).toBe(expected);
 });

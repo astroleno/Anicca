@@ -14,10 +14,11 @@ import { SeedPassage } from "./SeedPassage";
 import { inquiryLabel, readAnnotation, readInquiryOrigin, resolveInquiryQuoteStart, type PassageTarget } from "@/features/dialectic/inquiry";
 import { readNovelty } from "@/features/dialectic/novelty";
 import type { ReadingPosition } from "@/lib/persist/readingState";
-import { captureReadingPosition, restoreReadingPosition } from "./readingPosition";
+import { captureReadingPosition, restoreReadingPosition, revealPassageSelection } from "./readingPosition";
 import { ReadingComparison, WindowStudy } from "./WindowStudy";
 import { windowLabel } from "@/features/perspectives/johari";
 import { SeedPicker } from "./SeedPicker";
+import { ReadingJump } from "./ReadingJump";
 import { SeedPrimaryActions } from "./SeedPrimaryActions";
 import { resolveSeedExpansionFrame } from "@/features/perspectives/seedExpansionFrame";
 
@@ -130,6 +131,8 @@ export function SeedInspector({ graph, nodeId, onFollowEvidence, comparisonAncho
         readingPositionRef.current = captureReadingPosition(panel);
       } else {
         restoreReadingPosition(panel, readingPositionRef.current);
+        const field = panel.querySelector<HTMLTextAreaElement>("[data-passage-selection] textarea");
+        if (field) revealPassageSelection(field);
       }
       placedScrollTop = panel.scrollTop;
     };
@@ -261,6 +264,8 @@ export function SeedInspector({ graph, nodeId, onFollowEvidence, comparisonAncho
           : readingBack && !polarityOpen && !combining && !selecting ?
             <button type="button" className={styles.seedTrailBack} onClick={readingBack.follow}>← 回到「{readingBack.label}」</button>
           : <span>{polarityOpen ? (nearSeed ? seedLabel(graph, nodeId) : `从「${seedLabel(graph, nodeId)}」继续`) : combining ? "组合" : activeEncounter ? "暂不融合" : note ? "我的批注" : inquiry ? inquiryLabel(inquiry.intent) : origin ? "极性视角" : node.branchType || "想法"}</span>}
+        {!polarityOpen && !combining && !activeEncounter && !selecting && !inquiryComposer &&
+          <ReadingJump key={nodeId} panelRef={inspectorRef} onIntent={onReadingIntent} />}
         {!polarityOpen && !combining && !activeEncounter && onInquiry && node.text?.trim() ? <button type="button"
           className={styles.seedSentenceTrigger} aria-label={!choosingSentence && !inquiryTarget ? "选句追问或批注" : undefined} disabled={busy} aria-expanded={choosingSentence}
           onClick={() => { onReadingIntent?.(); setSelectionRequest(value => value + 1); }}>{choosingSentence ? "返回全文" : inquiryTarget?.intent === "note" ? "换一句批注" : inquiryTarget ? "换一句追问" : "选句"}</button> : null}

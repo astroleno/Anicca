@@ -14,6 +14,13 @@ const drawings = {
     {[5, 12, 19].map(x => <circle key={x} cx={x} cy="12" r="1.55" />)}
   </g>,
   reset: <path d="M4 10a8 8 0 1 1 1 6M4 4.5V10h5.5" />,
+  write: <path d="m5 15 11-11a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Zm9-9 3 3M12 20h8" />,
+  split: <>
+    <path d="M12 19v-4c0-5-6-3-6-8m6 8c0-5 6-3 6-8"/>
+    <circle cx="6" cy="5" r="2"/><circle cx="18" cy="5" r="2"/>
+  </>,
+  combine: <><circle cx="8.5" cy="12" r="6"/><circle cx="15.5" cy="12" r="6"/></>,
+  poles: <path d="M3 12h18m-4-4 4 4-4 4M7 8l-4 4 4 4m5-10v12"/>,
   send: <path d="M12 20V4m-6.5 6.5L12 4l6.5 6.5" />
 };
 

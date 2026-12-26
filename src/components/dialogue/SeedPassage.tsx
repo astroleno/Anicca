@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { inquiryQuoteStart, inquirySentenceRanges, resolveInquiryQuoteStart, type PassageTarget } from "@/features/dialectic/inquiry";
+import { revealPassageSelection } from "./readingPosition";
 import styles from "./SeedPassage.module.css";
 
 function sourceOffset(passage: HTMLElement, container: Node, offset: number): number | undefined {
@@ -103,7 +104,11 @@ export function SeedPassage({ nodeId, text, className, busy, onInquiry, inquiryT
   const chooseSentence = (sentence: { quote: string; quoteStart: number }) => {
     setSelectedQuote(sentence); setChoosing(false);
     if (inquiryTarget) onInquiry?.({ ...inquiryTarget, ...sentence });
-    else requestAnimationFrame(() => action.current?.focus({ preventScroll: true }));
+    else requestAnimationFrame(() => {
+      if (!action.current) return;
+      action.current.focus({ preventScroll: true });
+      revealPassageSelection(action.current);
+    });
   };
   const passageText = (start: number, end = text.length) => {
     const quoteStart = returnedOffset;
@@ -130,7 +135,7 @@ export function SeedPassage({ nodeId, text, className, busy, onInquiry, inquiryT
           onClick={() => chooseSentence(sentence)}>{sentence.quote}</button>)}
       </div> : quoteOffset >= 0 && onInquiry ? <>
         {quoteOffset > 0 ? <p data-passage-start={0}>{passageText(0, quoteOffset)}</p> : null}
-        <div className={styles.selection} aria-label="围绕选句继续" data-seed-meaning
+        <div className={styles.selection} data-passage-selection aria-label="围绕选句继续" data-seed-meaning
           onKeyDown={event => { if (event.key === "Escape" && !inquiryTarget) { event.stopPropagation(); setSelectedQuote(null); } }}>
           <blockquote data-passage-start={quoteOffset} aria-label={inquiryTarget?.intent === "note" ? "批注的原句" : inquiryTarget ? "本次追问的原句" : undefined}>{passageText(quoteOffset, quoteOffset + activeQuote.length)}</blockquote>
           {inquiryTarget && inquiryComposer ? inquiryComposer : <div>

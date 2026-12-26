@@ -6,6 +6,7 @@ import type { DialogueErrorState } from "@/features/dialectic/store";
 import type { DialogueComposerTarget } from "@/features/dialectic/viewModel";
 import styles from "./DialogueShell.module.css";
 import { seedTitle } from "@/features/dialectic/seedTitle";
+import { revealPassageSelection } from "./readingPosition";
 import { StageIcon } from "./StageIcon";
 import { inquiryLabel, type PassageTarget } from "@/features/dialectic/inquiry";
 
@@ -60,9 +61,11 @@ export function DialogueComposer({
   const fitField = useCallback(() => {
     const field = fieldRef.current;
     if (!field) return;
+    const oldHeight = field.style.height;
     field.style.height = "44px";
     field.style.height = `${Math.min(110, Math.max(44, field.scrollHeight))}px`;
     field.style.overflowY = field.scrollHeight > 110 ? "auto" : "hidden";
+    if (oldHeight !== field.style.height && document.activeElement === field) revealPassageSelection(field);
   }, []);
   useLayoutEffect(fitField, [value, fitField]);
   useEffect(() => {

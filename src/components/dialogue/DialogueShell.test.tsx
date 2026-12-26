@@ -389,9 +389,16 @@ describe("DialogueShell", () => {
     fireEvent.click(screen.getByRole("button", { name: "追问前提" }));
     const field = screen.getByRole("textbox", { name: "输入" });
     await waitFor(() => expect(field).toHaveFocus());
-    const form = screen.getByTestId("dialogue-composer"), scroll = vi.fn(); form.scrollIntoView = scroll;
+    const panel = screen.getByTestId("dialogue-panel");
+    const selection = screen.getByLabelText("围绕选句继续");
+    Object.defineProperty(panel, "clientHeight", { get: () => viewport.height - 130 });
+    panel.getBoundingClientRect = () => new DOMRect(0, 100, 320, panel.clientHeight);
+    selection.getBoundingClientRect = () => new DOMRect(0, 260 - panel.scrollTop, 310, 160);
+    field.getBoundingClientRect = () => new DOMRect(0, 376 - panel.scrollTop, 270, 44);
     viewport.height = 338; events.dispatchEvent(new Event("resize"));
-    await waitFor(() => expect(scroll).toHaveBeenCalledWith({ block: "nearest" }));
+    await waitFor(() => expect(field.getBoundingClientRect().bottom).toBeLessThanOrEqual(panel.getBoundingClientRect().bottom));
+    expect(selection.getBoundingClientRect().top).toBeGreaterThanOrEqual(panel.getBoundingClientRect().top);
+    expect(field).toHaveFocus();
   });
 
   it("restores a quoted inquiry, commits one response and preserves newer writing", async () => {

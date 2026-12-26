@@ -27,6 +27,7 @@ import {
 import { buildWorkspaceContext } from "@/chat/workspaceContext";
 import { BranchSidebar } from "@/components/dialogue/BranchSidebar";
 import { BubbleStage, hasStageLiquid } from "@/components/dialogue/BubbleStage";
+import { revealPassageSelection } from "./readingPosition";
 import { SeedInspector, type ComparisonAnchor, type InquiryReadingReturn } from "@/components/dialogue/SeedInspector";
 import { SeedPrimaryActions } from "@/components/dialogue/SeedPrimaryActions";
 import { SeedReadingContent } from "@/components/dialogue/SeedReadingContent";
@@ -727,7 +728,7 @@ export function DialogueShell() {
         focusFrame = window.requestAnimationFrame(() => {
           focusFrame = null;
           const field = composerTextareaRef.current;
-          if (field && document.activeElement === field) field.closest<HTMLElement>('form[data-inline="true"]')?.scrollIntoView?.({ block: "nearest" });
+          if (field && document.activeElement === field) revealPassageSelection(field);
         });
       }
     });
@@ -1024,7 +1025,7 @@ export function DialogueShell() {
     window.setTimeout(() => {
       const field = composerTextareaRef.current;
       field?.focus({ preventScroll: true });
-      if (field?.closest('[data-inline="true"]')) field.scrollIntoView?.({ block: "nearest" });
+      if (field) revealPassageSelection(field);
     }, 0);
   }, []);
 
@@ -2421,7 +2422,9 @@ export function DialogueShell() {
           onSelectionPending={setStageSelectionPending}
           onPrimaryAction={(nodeId) => {
             if (!nodeId) {
-              focusComposerSoon();
+              // Keep the touch gesture's activation when opening the keyboard.
+              if (composerTextareaRef.current) composerTextareaRef.current.focus({ preventScroll: true });
+              else focusComposerSoon();
             }
           }}
           emptyDraftLength={isEmptyWorkspace ? draft.trim().length : 0}

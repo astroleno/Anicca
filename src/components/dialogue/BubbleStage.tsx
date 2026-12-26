@@ -1339,6 +1339,7 @@ export function BubbleStage({
                   style={{ "--draft": Math.min(1, emptyDraftLength / 48).toFixed(3) } as CSSProperties}
                   onClick={() => onPrimaryAction?.(null)}>
                   <span className={styles.emptySeedBody} aria-hidden="true" />
+                  <span className={styles.emptySeedCue} aria-hidden="true"><StageIcon name="write" />写下第一句</span>
                   <span className={styles.screenReaderOnly}>{emptyStageHint}</span>
                 </button>
                 {emptyAction ? (
@@ -1509,7 +1510,8 @@ export function BubbleStage({
                     {!quiet && compactSynthesis && synthesisSize.tier !== "distant" ? <small data-synthesis-marker>{marker}</small> : null}
                     {!quiet && compactOrdinarySeed && ordinaryMarker ? <small data-ordinary-marker>{ordinaryMarker}</small> : null}
                     <strong>{quiet ? seedTitle(label, wideTitle ? 9 : 7) : label}</strong>
-                    {!quiet && !isCommonParent && !compactSynthesis && !compactOrdinarySeed && (node.sourceRole === "source" ? <small>来源{pole || node.branchType ? ` · ${pole || node.branchType}` : ""}</small>
+                    {!quiet && !isCommonParent && !compactSynthesis && !compactOrdinarySeed && (node.sourceRole === "source" && orbitRole === "satellite" ? <small>{pole || node.branchType || "源"}</small>
+                      : node.sourceRole === "source" ? <small>来源{pole || node.branchType ? ` · ${pole || node.branchType}` : ""}</small>
                       : pole || node.branchType ? <small>{pole || node.branchType}</small> : null)}
                     {node.instanceNumber ? <em className={styles.seedInstanceMark}>分身 {node.instanceNumber}</em> : null}
                   </span>

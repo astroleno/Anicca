@@ -310,3 +310,32 @@ it("offers grounded overlap without hiding recent ideas, duplicating a candidate
   expect(buttons[1]).toHaveTextContent("脚步声");
   expect(onPick).not.toHaveBeenCalled();
 });
+
+it("lets a reader glance back and resume, without taking a bookmark to another seed", () => {
+  const store = new BranchGraphStore();
+  const root = store.createUserNode("第一颗种子。".repeat(50));
+  const other = store.createUserNode("另一颗种子。".repeat(50));
+  const onReadingIntent = vi.fn();
+  const read = (id: string) => <SeedInspector graph={store.getGraph()} nodeId={id} combining={false} busy={false}
+    onReadingIntent={onReadingIntent} onClose={vi.fn()} onWrite={vi.fn()} onCombine={vi.fn()} onPick={vi.fn()} onSplit={vi.fn()} />;
+  const { rerender } = render(read(root));
+  const panel = screen.getByTestId("dialogue-panel");
+  Object.defineProperties(panel, { clientHeight: { value: 300 }, scrollHeight: { value: 1500 } });
+  expect(screen.queryByRole("button", { name: "回到开头" })).toBeNull();
+  panel.scrollTop = 627;
+  fireEvent.scroll(panel);
+  fireEvent.click(screen.getByRole("button", { name: "回到开头" }));
+  expect(panel.scrollTop).toBe(0);
+  fireEvent.click(screen.getByRole("button", { name: "回到刚才的阅读位置" }));
+  expect(panel.scrollTop).toBe(627);
+  expect(onReadingIntent).toHaveBeenCalledTimes(2);
+  fireEvent.click(screen.getByRole("button", { name: "回到开头" }));
+  panel.scrollTop = 80;
+  fireEvent.scroll(panel);
+  expect(screen.queryByRole("button", { name: "回到刚才的阅读位置" })).toBeNull();
+  panel.scrollTop = 380;
+  fireEvent.scroll(panel);
+  fireEvent.click(screen.getByRole("button", { name: "回到开头" }));
+  rerender(read(other));
+  expect(screen.queryByRole("button", { name: "回到刚才的阅读位置" })).toBeNull();
+});
