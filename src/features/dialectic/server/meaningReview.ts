@@ -518,7 +518,7 @@ export async function finalizeSynthesisMeaning<T extends Draft>(input: ReviewCon
 
   let checked = await check(initial);
   if (checked.issues.length) {
-    const firstIssues = checked.issues;
+    const firstIssues: string[] = checked.issues;
     const repaired = await repair?.(firstIssues, initial);
     if (!repaired) return null;
     checked = await check(repaired);
