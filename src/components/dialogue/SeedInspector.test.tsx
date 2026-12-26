@@ -292,3 +292,21 @@ it("searches beyond the visible batch, shows why a match appeared and preserves 
   expect(input).toHaveFocus();
   expect(props.onClose).not.toHaveBeenCalled();
 });
+
+it("offers grounded overlap without hiding recent ideas, duplicating a candidate or sending an automatic request", () => {
+  const store = new BranchGraphStore();
+  store.createUserNode("第一次进花园，看到手写的浇水记录。");
+  store.createUserNode("刚才在门外听到了脚步声。");
+  const root = store.createUserNode("退出花园轮值，要把浇水记录留给谁？");
+  const onPick = vi.fn();
+  render(<SeedInspector graph={store.getGraph()} nodeId={root} combining busy={false}
+    onPick={onPick} onClose={vi.fn()} onWrite={vi.fn()} onCombine={vi.fn()} onSplit={vi.fn()} />);
+  const options = within(screen.getByRole("group", { name: "选择组合对象" }));
+  expect(options.getByText("两段都提到")).toBeInTheDocument();
+  const buttons = options.getAllByRole("button");
+  expect(buttons).toHaveLength(2);
+  expect(buttons[0]).toHaveTextContent("「花园」");
+  expect(buttons[0]).toHaveTextContent("「浇水」");
+  expect(buttons[1]).toHaveTextContent("脚步声");
+  expect(onPick).not.toHaveBeenCalled();
+});

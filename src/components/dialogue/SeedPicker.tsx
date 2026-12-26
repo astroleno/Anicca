@@ -7,6 +7,7 @@ import { savedView, windowLabel, windowOf } from "@/features/perspectives/johari
 import { perspectiveLabel, seedPerspectiveLabel } from "@/features/perspectives/model";
 import { polarityLabel } from "@/features/perspectives/polarity";
 import { searchSeeds, seedSearchFields } from "@/features/retrieval/seedSearch";
+import { sharedPassages } from "@/features/retrieval/sharedPassages";
 import { SearchExcerpt } from "./SearchExcerpt";
 import styles from "./DialogueShell.module.css";
 
@@ -43,12 +44,21 @@ export function SeedPicker({ graph, node, companionId, busy, onPick }: {
     const cross = current.region ? other.filter(({ item }) => item.region && item.region !== current.region &&
       item.parents.some(id => node.parents.includes(id))) : [];
     const crossIds = new Set(cross.map(hit => hit.item.id));
+    const remaining = other.filter(hit => !crossIds.has(hit.item.id));
+    const byId = new Map(remaining.map(hit => [hit.item.id, hit]));
+    const overlap = sharedPassages(node, remaining.map(hit => graph.nodes[hit.item.id]));
+    const suggestions = overlap.map(({ id, terms }) => {
+      const hit = byId.get(id)!;
+      byId.delete(id);
+      return { ...hit, terms, field: hit.item.fields.find(field => field.name === "正文") };
+    });
     return [
       { title: "本轮另一端", rows: companion },
       { title: "同一母题 · 其他视窗", rows: cross },
-      { title: companion.length || cross.length ? "其他想法" : "", rows: other.filter(hit => !crossIds.has(hit.item.id)) }
+      { title: "两段都提到", rows: suggestions },
+      { title: companion.length || cross.length || suggestions.length ? "其他想法" : "", rows: [...byId.values()] }
     ];
-  }, [results, searching, companionId, current.region, node.parents]);
+  }, [results, searching, companionId, current.region, graph, node]);
 
   const update = (value: string) => { setQuery(value); setLimit(PAGE_SIZE); };
   const clear = () => { update(""); search.current?.focus(); };
@@ -74,7 +84,12 @@ export function SeedPicker({ graph, node, companionId, busy, onPick }: {
           {title ? <p className={styles.seedPickerHeading}>{title}</p> : null}
           {visible.map(hit => <button key={hit.item.id} type="button" disabled={busy} onClick={() => onPick(hit.item.id)}>
             <small>{hit.item.role}</small>
-            <span>{hit.item.title}<SearchExcerpt hit={hit} /></span>
+            <span>{hit.item.title}
+              {!searching && hit.terms.length ? <span className={styles.sharedWords}>
+                {hit.terms.map(word => "「" + word + "」").join(" ")}
+              </span> : null}
+              <SearchExcerpt hit={hit} />
+            </span>
           </button>)}
         </div> : null;
       })}

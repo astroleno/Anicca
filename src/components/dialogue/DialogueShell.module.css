@@ -4222,6 +4222,7 @@
 .seedPicker button { display: flex; align-items: center; gap: 12px; text-align: left; min-height: 48px; border: 0; border-radius: 8px; background: transparent; padding: 10px 0; color: #342d46; cursor: pointer; }
 .seedPicker button:hover:not(:disabled) { text-decoration: underline; text-underline-offset: 4px; }
 .seedPicker small { flex-shrink: 0; color: #806394; }
+.sharedWords { display: block; margin-top: 4px; color: var(--focus-ring); font: 12px/1.75 var(--anicca-font-interface); }
 .pickerSection { display: grid; min-width: 0; gap: 4px; }
 .pickerSection > button { width: 100%; overflow-wrap: anywhere; }
 .pickerSection > button > span { min-width: 0; line-height: 1.6; }
