@@ -456,6 +456,61 @@ describe("DialogueShell", () => {
     expect(screen.queryByRole("button", { name: "阅读新回应" })).not.toBeInTheDocument();
   });
 
+  it.each([true, false])("follows a comparison and returns to its open source button (unique quote: %s)", async unique => {
+    const quote = "时间久了就会淡忘。";
+    const a = branchGraphStore.createUserNode("曾经熟悉的路。🌱" + quote + (unique ? "" : quote));
+    const b = branchGraphStore.createUserNode("重走一遍就认出了转角。");
+    const useA = "太久没走，说不出路名。", useB = "走到转角时，脚步却没有迟疑。";
+    const consequence = "有些记忆只在路上出现。";
+    const id = branchGraphStore.createSynthesisAssistant([a, b], {
+      label: "熟悉的路", text: useA + useB + consequence,
+      readingEvidence: { first: quote, second: "认出了转角。", uses: [useA, useB], consequence }
+    });
+    useDialogueUiStore.setState({ focusedNodeId: id, composerParentId: b });
+    seedActiveWorkspaceFromCurrentGraph();
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    render(<DialogueShell />);
+    fireEvent.change(screen.getByRole("textbox", { name: "输入" }), { target: { value: "先保留这份草稿" } });
+    fireEvent.click(screen.getByTestId("dialogue-stage-node-" + id));
+    const details = (await screen.findByText("合流前后")).closest("details")!;
+    details.open = true;
+    expect(details).toHaveTextContent(useA);
+    expect(details).toHaveTextContent(useB);
+    fireEvent.click(details.querySelector("button")!);
+    await waitFor(() => expect(useDialogueUiStore.getState().focusedNodeId).toBe(a));
+    const marker = screen.getByTestId("dialogue-panel").querySelector("mark");
+    if (unique) {
+      expect(marker).toHaveTextContent(quote);
+      expect(marker).toHaveFocus();
+    } else expect(marker).toBeNull();
+    fireEvent.click(await screen.findByRole("button", { name: /回到「熟悉的路」/ }));
+    const returned = (await screen.findByText("合流前后")).closest("details")!;
+    expect(returned.open).toBe(true);
+    expect(returned.querySelector("button")).toHaveFocus();
+    expect(useDialogueUiStore.getState().composerParentId).toBe(b);
+    expect(screen.getByRole("textbox", { name: "输入" })).toHaveValue("先保留这份草稿");
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("backs out of a search before leaving the picker and keeps the passage on the next Escape", async () => {
+    const a = branchGraphStore.createUserNode("把问题带回到这里。");
+    branchGraphStore.createUserNode("另一个想法。");
+    useDialogueUiStore.setState({ focusedNodeId: a });
+    seedActiveWorkspaceFromCurrentGraph();
+    render(<DialogueShell />);
+    fireEvent.click(screen.getByTestId("dialogue-stage-node-" + a));
+    fireEvent.click(await screen.findByRole("button", { name: "组合" }));
+    const search = await screen.findByRole("textbox", { name: "搜索种子" });
+    fireEvent.change(search, { target: { value: "另一个" } });
+    fireEvent.keyDown(search, { key: "Escape" });
+    expect(search).toHaveValue("");
+    fireEvent.keyDown(search, { key: "Escape" });
+    await waitFor(() => expect(screen.getByTestId("dialogue-panel")).toHaveAttribute("data-mode", "read"));
+    expect(screen.getByTestId("dialogue-panel").querySelector("[data-seed-passage]")).toHaveTextContent("把问题带回到这里。");
+    expect(useDialogueUiStore.getState().focusedNodeId).toBe(a);
+  });
+
   it.each(["first", "second", "legacy repeat", "wrong offset"] as const)("returns to an inquiry source with %s location data", async location => {
     const quote = "共同维护依赖明确的分工。";
     const sourceText = `${quote}\n🌱后来条件不同。${quote}\n还有正文。`;

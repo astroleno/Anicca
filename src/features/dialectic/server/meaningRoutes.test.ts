@@ -265,6 +265,7 @@ it("keeps conflicting Johari assumptions in draft, short critic, audit and repai
   expect(generate.mock.calls[3][0].input).toContain(invalid.issues[0]);
   const result = await response.json();
   expect(result.synthesis.readingEvidence).toEqual({ first: sources[0].text, second: sources[1].text,
+    uses: [meaningCheck.prose.evidence.useA, meaningCheck.prose.evidence.useB],
     consequence: meaningCheck.prose.evidence.consequence });
 });
 

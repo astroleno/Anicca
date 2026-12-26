@@ -10,22 +10,33 @@ import styles from "./WindowStudy.module.css";
 
 type Reader = { graph: Graph; nodeId: string; onPick(id: string): void };
 
-export function ReadingComparison({ graph, nodeId, onPick }: Reader) {
+export function ReadingComparison({ graph, nodeId, onPick, onFollow }: Reader & {
+  onFollow?(id: string, quote: string, button: HTMLButtonElement): void;
+}) {
   const reading = readingEvidence(graph, nodeId);
   if (!reading) return null;
   const { first, second, synthesis, evidence } = reading;
-  return <details className={styles.disclosure} data-seed-meaning>
+  const { uses, consequence } = evidence;
+  const together = uses && uses[0] === uses[1] ? uses[0] : undefined;
+  return <details className={styles.disclosure} data-seed-meaning data-reading-comparison>
     <summary>{synthesis ? "合流前后" : "正反的分歧"}</summary>
     <div className={styles.passages}>
       {[first, second].map((node, index) => {
         const name = [node.branchType || "想法", windowLabel(savedView(node)), seedLabel(graph, node.id)].filter(Boolean).join(" · ");
+        const quote = index ? evidence.second : evidence.first;
+        const linked = uses?.[index];
         return <div key={node.id}>
-          {node.id === nodeId ? <span>{name}</span> : <button type="button" onClick={() => onPick(node.id)}>{name} ↗</button>}
-          <blockquote>{index ? evidence.second : evidence.first}</blockquote>
+          {node.id === nodeId ? <span>{name}</span> : <button type="button" data-evidence-source={node.id}
+            onClick={event => onFollow ? onFollow(node.id, quote, event.currentTarget) : onPick(node.id)}>{name} ↗</button>}
+          <blockquote>{quote}</blockquote>
+          {linked && !together && linked !== quote && linked !== consequence ?
+            <p className={styles.correspondence}><span>合中</span>{linked}</p> : null}
         </div>;
       })}
-      {(synthesis || !evidence.second.includes(evidence.consequence)) ? <div>
-        <span>{synthesis ? "合 · 两处相遇" : "反 · 推论怎样改变"}</span><blockquote>{evidence.consequence}</blockquote>
+      {together && together !== consequence ?
+        <p className={styles.correspondence}><span>两段合在这一句</span>{together}</p> : null}
+      {(synthesis || !evidence.second.includes(consequence)) ? <div>
+        <span>{synthesis ? "合 · 两处相遇" : "反 · 推论怎样改变"}</span><blockquote>{consequence}</blockquote>
       </div> : null}
     </div>
   </details>;

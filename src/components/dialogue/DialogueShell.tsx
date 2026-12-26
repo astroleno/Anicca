@@ -27,7 +27,7 @@ import {
 import { buildWorkspaceContext } from "@/chat/workspaceContext";
 import { BranchSidebar } from "@/components/dialogue/BranchSidebar";
 import { BubbleStage, hasStageLiquid } from "@/components/dialogue/BubbleStage";
-import { SeedInspector, type InquiryReadingReturn } from "@/components/dialogue/SeedInspector";
+import { SeedInspector, type ComparisonAnchor, type InquiryReadingReturn } from "@/components/dialogue/SeedInspector";
 import { SeedPrimaryActions } from "@/components/dialogue/SeedPrimaryActions";
 import { SeedReadingContent } from "@/components/dialogue/SeedReadingContent";
 import { arrangeReadingOrbit, READING_COLUMN_MAX_WIDTH, readingOrbitLayoutForSize, type ReadingOrbitLayout } from "./readingOrbit";
@@ -511,6 +511,19 @@ function shouldAutoFocusPendingResult(pendingRequest: PendingRequest, graph: Gra
   return dialogueFocus(graph, currentFocusedNodeId).focusSnapshotId === pendingRequest.focusSnapshotId;
 }
 
+type ComparisonStep = {
+  nodeId: string;
+  instanceId: string;
+  quote?: InquiryReadingReturn;
+  anchor: ComparisonAnchor;
+};
+type ReadingVisit = {
+  nodeId: string;
+  quote?: InquiryReadingReturn;
+  trail?: ComparisonStep[];
+  resume?: ComparisonAnchor;
+};
+
 type SeedExpansionResult = { sourceId: string; firstId: string; secondId: string; axis?: ThinkingAxis; lens?: string; fromComposer?: boolean };
 
 export function DialogueShell() {
@@ -582,7 +595,7 @@ export function DialogueShell() {
   const [activeInstanceId, setActiveInstanceId] = useState<string | null>(null);
   const [expandedResultId, setExpandedResultId] = useState<string | null>(null);
   const [expansionResult, setExpansionResult] = useState<SeedExpansionResult | null>(null);
-  const [inquiryReturn, setInquiryReturn] = useState<InquiryReadingReturn>();
+  const [readingVisit, setReadingVisit] = useState<ReadingVisit>();
   const [unrevealedSourceId, setUnrevealedSourceId] = useState<string | null>(null);
   const [seedArrivals, setSeedArrivals] = useState<{ sessionId: string; requestId: string; origins: Record<string, string[]> } | null>(null);
   useEffect(() => {
@@ -636,7 +649,7 @@ export function DialogueShell() {
     setActiveInstanceId(null); setExpandedResultId(null); setExpansionResult(null); setUnrevealedSourceId(null); setSeedArrivals(null);
     setEvolutionOpen(false); setInquiryResult(null); setPolarityRequest(0); setStageSelectionPending(false);
     setActiveDeferredId(null); setConnectionTargetId(null);
-    setInquiryReturn(undefined);
+    setReadingVisit(undefined);
   }, [workspaceSessionId]);
   const pendingAction = useDialogueUiStore((state) => state.pendingAction);
   const pending = useDialogueUiStore((state) => state.pending);
@@ -807,7 +820,9 @@ export function DialogueShell() {
   // local search indexes a new identity on commit, never on a draft keystroke.
   const readingGraph = useMemo(() => ({ ...graphSnapshot.graph }), [graphSnapshot]);
   const view = useMemo(() => deriveDialogueView(graphSnapshot.graph, focusedNodeId), [graphSnapshot, focusedNodeId]);
-  const returnedQuote = inquiryReturn?.sourceNodeId === view.currentNode?.id ? inquiryReturn : undefined;
+  const visit = readingVisit?.nodeId === view.currentNode?.id ? readingVisit : undefined;
+  const returnedQuote = visit?.quote;
+  const previousReading = visit?.trail?.[visit.trail.length - 1];
   const focusedInstanceId = seedConceptId(graphSnapshot.graph, seedInstances, activeInstanceId) === view.focusNodeId
     ? activeInstanceId : view.focusNodeId;
   const visibleExpansion = useMemo<SeedExpansionResult | null>(() => {
@@ -962,14 +977,14 @@ export function DialogueShell() {
   useEffect(() => { setGenerationAnnouncement(null); }, [workspaceSessionId]);
 
   useEffect(() => {
-    if (!readingOpen) setInquiryReturn(undefined);
+    if (!readingOpen) setReadingVisit(undefined);
   }, [readingOpen]);
 
   useEffect(() => {
-    if (!readingOpen || roundtableArtifactRef.current || returnedQuote) return;
+    if (!readingOpen || roundtableArtifactRef.current || (!combineSourceId && (returnedQuote || visit?.resume))) return;
     const timer = window.setTimeout(() => document.getElementById("conversation-panel-heading")?.focus({ preventScroll: true }), 0);
     return () => window.clearTimeout(timer);
-  }, [readingOpen, view.currentNode?.id, combineSourceId, returnedQuote]);
+  }, [readingOpen, view.currentNode?.id, combineSourceId, returnedQuote, visit?.resume]);
 
   useEffect(() => {
     if ((!readingOpen && !lineageOpen) || roundtableArtifact || evolutionOpen) return;
@@ -1079,7 +1094,7 @@ export function DialogueShell() {
     return () => window.clearTimeout(timeout);
   }, [synthesisRevealId]);
 
-  const handleSelectNode = (nodeId: string, fromOverview = false, returnToQuote?: InquiryReadingReturn) => {
+  const handleSelectNode = (nodeId: string, fromOverview = false, destination?: ReadingVisit) => {
     setStageSelectionPending(false);
     setPolarityRequest(0);
     attentionVersionRef.current += 1;
@@ -1095,7 +1110,6 @@ export function DialogueShell() {
     }
     const conceptId = seedConceptId(graphSnapshot.graph, seedInstances, nodeId);
     if (!conceptId) return;
-    setInquiryReturn(returnToQuote);
     if (conceptId === unrevealedSourceId) setUnrevealedSourceId(null);
     if (inquiryResult?.responseId === conceptId) setInquiryResult(null);
     if (fromOverview) setCombineSourceId(null);
@@ -1103,12 +1117,27 @@ export function DialogueShell() {
       seedConceptId(graphSnapshot.graph, seedInstances, id) === conceptId)) setExpansionResult(null);
     setActiveInstanceId(nodeId);
     startTransition(() => {
+      setReadingVisit(destination);
       setFocusedNodeId(conceptId);
       // Browsing is independent of the destination of unfinished writing.
       if (!hasPendingRequest && !draft.trim() && !inquiryTarget && !connectionTargetId) setComposerParentId(conceptId);
     });
     setLineageOpen(false);
     setReadingOpen(true);
+  };
+
+  const followEvidence = (instanceId: string, quote: InquiryReadingReturn, anchor: ComparisonAnchor) => {
+    const nodeId = view.currentNode?.id;
+    if (!nodeId) return;
+    const step = { nodeId, instanceId: focusedInstanceId || nodeId, quote: returnedQuote, anchor };
+    // The trail belongs to this single excursion. Ordinary browsing and closing the reader clear it.
+    handleSelectNode(instanceId, true, { nodeId: quote.sourceNodeId, quote, trail: [...(visit?.trail || []).slice(-15), step] });
+  };
+  const returnToComparison = () => {
+    if (!previousReading) return;
+    const { instanceId, nodeId, quote, anchor } = previousReading;
+    const id = seedConceptId(graphSnapshot.graph, seedInstances, instanceId) === nodeId ? instanceId : nodeId;
+    handleSelectNode(id, true, { nodeId, quote, resume: anchor, trail: visit?.trail?.slice(0, -1) });
   };
 
   const handleSelectStageNode = (nodeId: string) => {
@@ -2502,7 +2531,11 @@ export function DialogueShell() {
               inquiryTarget={inquiryTarget?.sourceNodeId === view.currentNode.id ? inquiryTarget : undefined}
               inquiryComposer={inlineInquiry ? composer : undefined}
               inquiryReturn={returnedQuote}
-              onReturnToInquirySource={target => handleSelectNode(target.sourceNodeId, true, target)}
+              onReturnToInquirySource={target => handleSelectNode(target.sourceNodeId, true, { nodeId: target.sourceNodeId, quote: target })}
+              onFollowEvidence={followEvidence} comparisonAnchor={visit?.resume}
+              readingBack={previousReading && readingGraph.nodes[previousReading.nodeId]
+                ? { label: seedLabel(readingGraph, previousReading.nodeId), follow: returnToComparison } : undefined}
+              onCancelCombine={() => setCombineSourceId(null)}
               companionId={companionId}
               getReadingPosition={getReadingPosition} onRememberPosition={rememberReadingPosition}
               onReadingIntent={noticeReadingIntent}
@@ -2510,7 +2543,7 @@ export function DialogueShell() {
                 ? () => handleSelectNode(inquiryResult.responseId) : undefined}
               onExpandPolarity={(axisId, frame) => void handlePolarityExpansion(view.currentNode!.id, axisId, frame)}
               onWrite={() => { setInquiryTarget(null); setConnectionTargetId(null); setComposerParentId(view.currentNode!.id); focusComposerSoon(); }}
-              onCombine={() => { setInquiryReturn(undefined); setCombineSourceId(focusedInstanceId || view.currentNode!.id); setSelectedPair(null); }}
+              onCombine={() => { setCombineSourceId(focusedInstanceId || view.currentNode!.id); setSelectedPair(null); }}
               onCreateInstance={handleCreateInstance}
               onRemoveInstance={handleRemoveInstance}
               onExpandSources={handleExpandSources}

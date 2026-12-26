@@ -270,7 +270,8 @@ export class BranchGraphStore {
       meta: this.buildMeta({
         ...opts,
         readingEvidence: evidence && normalizedSourceIds[0] !== sourceNodeIds[0]
-          ? { ...evidence, first: evidence.second, second: evidence.first } : evidence,
+          ? { ...evidence, first: evidence.second, second: evidence.first,
+            ...(evidence.uses ? { uses: [evidence.uses[1], evidence.uses[0]] as [string, string] } : {}) } : evidence,
         sourceInstanceIds: opts?.sourceInstanceIds?.length === sourceNodeIds.length
           ? normalizedSourceIds.map(sourceId => opts.sourceInstanceIds![sourceNodeIds.indexOf(sourceId)]) : undefined,
         sourceNodeIds: normalizedSourceIds,

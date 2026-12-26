@@ -2,13 +2,25 @@ import type { Graph } from "@/types/anicca";
 import { fissionPair } from "./seeds";
 
 /** References are stored as short, literal passages. No private reviewer text is retained. */
-export type ReadingEvidence = { first: string; second: string; consequence: string };
+export type ReadingEvidence = {
+  first: string;
+  second: string;
+  consequence: string;
+  /** How the result uses each source, in the same order as first and second. */
+  uses?: [string, string];
+};
+
+function passage(value: unknown): value is string {
+  return typeof value === "string" && Boolean(value.trim()) && value.length <= 440 && Array.from(value).length <= 220;
+}
 
 export function readEvidence(value: unknown): ReadingEvidence | undefined {
   if (!value || typeof value !== "object") return;
-  const { first, second, consequence } = value as ReadingEvidence;
-  if ([first, second, consequence].every(part => typeof part === "string" && part.trim() && Array.from(part).length <= 220))
-    return { first, second, consequence };
+  const { first, second, consequence, uses } = value as Partial<ReadingEvidence>;
+  if (!passage(first) || !passage(second) || !passage(consequence)) return;
+  if (Array.isArray(uses) && uses.length === 2 && passage(uses[0]) && passage(uses[1]))
+    return { first, second, consequence, uses: [uses[0], uses[1]] };
+  return { first, second, consequence };
 }
 
 /** Older workspaces may not contain evidence. Recheck all owners after import or edits. */
@@ -23,5 +35,6 @@ export function readingEvidence(graph: Graph, id: string) {
   const evidence = readEvidence(owner?.meta?.readingEvidence);
   if (!evidence || !first?.text?.includes(evidence.first) || !second?.text?.includes(evidence.second) ||
     !owner?.text?.includes(evidence.consequence) || (synthesis && !ids.every(key => node.parents.includes(key)))) return;
+  if (evidence.uses && (!synthesis || !evidence.uses.every(part => owner.text!.includes(part)))) delete evidence.uses;
   return { first, second, synthesis, evidence };
 }

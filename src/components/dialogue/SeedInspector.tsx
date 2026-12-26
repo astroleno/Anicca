@@ -23,7 +23,9 @@ import { resolveSeedExpansionFrame } from "@/features/perspectives/seedExpansion
 
 export type InquiryReadingReturn = Pick<PassageTarget, "sourceNodeId" | "quote" | "quoteStart">;
 
-export function SeedInspector({ graph, nodeId, instanceId = nodeId, instances = {}, space = defaultThinkingSpace(), combining, busy, activeDeferredId, onContinueDeferred, onClose, onSplit, onExpandPolarity, onWrite, onCombine, onReadTogether, onPick, onCreateInstance, onRemoveInstance, onExpandSources, onInquiry, inquiryTarget, inquiryComposer, inquiryReturn, onReturnToInquirySource, companionId, getReadingPosition, onRememberPosition, onReadingIntent, onReadNewResponse, readingSatellites, polarityRequest = 0, polarityAnchor, useCurrentAngle: controlledAngle, onUseCurrentAngleChange }: {
+export type ComparisonAnchor = { sourceId: string; top: number };
+
+export function SeedInspector({ graph, nodeId, onFollowEvidence, comparisonAnchor, readingBack, onCancelCombine, instanceId = nodeId, instances = {}, space = defaultThinkingSpace(), combining, busy, activeDeferredId, onContinueDeferred, onClose, onSplit, onExpandPolarity, onWrite, onCombine, onReadTogether, onPick, onCreateInstance, onRemoveInstance, onExpandSources, onInquiry, inquiryTarget, inquiryComposer, inquiryReturn, onReturnToInquirySource, companionId, getReadingPosition, onRememberPosition, onReadingIntent, onReadNewResponse, readingSatellites, polarityRequest = 0, polarityAnchor, useCurrentAngle: controlledAngle, onUseCurrentAngleChange }: {
   graph: Graph; nodeId: string; combining: boolean; busy: boolean;
   instanceId?: string; instances?: SeedInstances;
   space?: ThinkingSpace;
@@ -34,6 +36,10 @@ export function SeedInspector({ graph, nodeId, instanceId = nodeId, instances = 
   onExpandPolarity?(axisId: string, frame: ThinkingSpace): void;
   onInquiry?(target: PassageTarget): void;
   inquiryTarget?: PassageTarget; inquiryComposer?: ReactNode; companionId?: string;
+  onFollowEvidence?(instanceId: string, target: InquiryReadingReturn, anchor: ComparisonAnchor): void;
+  comparisonAnchor?: ComparisonAnchor;
+  readingBack?: { label: string; follow(): void };
+  onCancelCombine?(): void;
   inquiryReturn?: InquiryReadingReturn; onReturnToInquirySource?(target: InquiryReadingReturn): void;
   getReadingPosition?(id: string): ReadingPosition | undefined; onRememberPosition?(id: string, position: ReadingPosition): void;
   onReadingIntent?(): void; onReadNewResponse?(): void;
@@ -104,12 +110,21 @@ export function SeedInspector({ graph, nodeId, instanceId = nodeId, instances = 
   }, [picker]);
   useLayoutEffect(() => {
     const panel = inspectorRef.current;
-    if (!panel) return;
-    readingPositionRef.current = inquiryReturn ? { scrollTop: 0 } : getReadingPosition?.(nodeId) || { scrollTop: 0 };
+    if (!panel || combining) return;
+    readingPositionRef.current = inquiryReturn && !comparisonAnchor ? { scrollTop: 0 } : getReadingPosition?.(nodeId) || { scrollTop: 0 };
     const marker = panel.querySelector<HTMLElement>("[data-inquiry-return-offset]");
+    const comparison = panel.querySelector<HTMLDetailsElement>("[data-reading-comparison]");
+    const source = comparisonAnchor && comparison && Array.from(comparison.querySelectorAll<HTMLButtonElement>("[data-evidence-source]"))
+      .find(button => button.dataset.evidenceSource === comparisonAnchor.sourceId);
+    if (comparison && source) comparison.open = true;
     let placedScrollTop = panel.scrollTop;
     const restore = () => {
-      if (marker?.isConnected) {
+      if (source?.isConnected && comparisonAnchor) {
+        const top = source.getBoundingClientRect().top - panel.getBoundingClientRect().top;
+        const limit = Math.max(0, panel.clientHeight - source.offsetHeight);
+        panel.scrollTop += top - Math.min(limit, Math.max(0, comparisonAnchor.top));
+        readingPositionRef.current = captureReadingPosition(panel);
+      } else if (marker?.isConnected) {
         const top = marker.getBoundingClientRect().top - panel.getBoundingClientRect().top;
         panel.scrollTop += top - Math.min(80, panel.clientHeight / 4);
         readingPositionRef.current = captureReadingPosition(panel);
@@ -119,7 +134,7 @@ export function SeedInspector({ graph, nodeId, instanceId = nodeId, instances = 
       placedScrollTop = panel.scrollTop;
     };
     restore();
-    if (inquiryReturn) (marker || panel.querySelector<HTMLElement>("h2"))?.focus({ preventScroll: true });
+    if (inquiryReturn || comparisonAnchor) (source || marker || panel.querySelector<HTMLElement>("h2"))?.focus({ preventScroll: true });
     let disposed = false, interacted = false, frame = 0;
     const interact = () => { interacted = true; };
     const scrolled = () => { if (Math.abs(panel.scrollTop - placedScrollTop) > 1) interact(); };
@@ -132,14 +147,14 @@ export function SeedInspector({ graph, nodeId, instanceId = nodeId, instances = 
     // reader has started interacting with it.
     void document.fonts?.ready.then(() => { if (!disposed && !interacted) { cancelAnimationFrame(frame); frame = requestAnimationFrame(afterLayout); } });
     panel.addEventListener("pointerdown", interact, true); panel.addEventListener("wheel", interact, true); panel.addEventListener("keydown", interact, true);
-    if (inquiryReturn) panel.addEventListener("scroll", scrolled);
+    if (inquiryReturn || comparisonAnchor) panel.addEventListener("scroll", scrolled);
     return () => {
       disposed = true; cancelAnimationFrame(frame);
       panel.removeEventListener("pointerdown", interact, true); panel.removeEventListener("wheel", interact, true); panel.removeEventListener("keydown", interact, true);
-      if (inquiryReturn) panel.removeEventListener("scroll", scrolled);
+      if (inquiryReturn || comparisonAnchor) panel.removeEventListener("scroll", scrolled);
       onRememberPosition?.(nodeId, readingPositionRef.current);
     };
-  }, [nodeId, getReadingPosition, inquiryReturn, onRememberPosition]);
+  }, [nodeId, combining, getReadingPosition, inquiryReturn, comparisonAnchor, onRememberPosition]);
   useLayoutEffect(() => {
     const panel = inspectorRef.current;
     if (!panel) return;
@@ -232,14 +247,19 @@ export function SeedInspector({ graph, nodeId, instanceId = nodeId, instances = 
   return (
     <div className={styles.seedInspectorFrame} data-near-seed={nearSeed || undefined}
       onKeyDown={event => {
-        if (event.nativeEvent.isComposing || event.key !== "Escape" || !polarityOpen) return;
+        if (event.defaultPrevented || event.nativeEvent.isComposing || event.key !== "Escape") return;
+        if (!polarityOpen && !(combining && onCancelCombine)) return;
         event.preventDefault();
         event.stopPropagation();
-        setPolarityOpen(false);
+        if (polarityOpen) setPolarityOpen(false);
+        else onCancelCombine?.();
       }}>
       <div className={styles.seedReadingToolbar}>
         {onReadNewResponse ? <button type="button" className={styles.seedNewResponse} onClick={onReadNewResponse}
           aria-label="阅读新回应">新回应已保存 · 阅读</button>
+          : combining && onCancelCombine ? <button type="button" className={styles.seedTrailBack} onClick={onCancelCombine}>← 回到阅读</button>
+          : readingBack && !polarityOpen && !combining && !selecting ?
+            <button type="button" className={styles.seedTrailBack} onClick={readingBack.follow}>← 回到「{readingBack.label}」</button>
           : <span>{polarityOpen ? (nearSeed ? seedLabel(graph, nodeId) : `从「${seedLabel(graph, nodeId)}」继续`) : combining ? "组合" : activeEncounter ? "暂不融合" : note ? "我的批注" : inquiry ? inquiryLabel(inquiry.intent) : origin ? "极性视角" : node.branchType || "想法"}</span>}
         {!polarityOpen && !combining && !activeEncounter && onInquiry && node.text?.trim() ? <button type="button"
           className={styles.seedSentenceTrigger} aria-label={!choosingSentence && !inquiryTarget ? "选句追问或批注" : undefined} disabled={busy} aria-expanded={choosingSentence}
@@ -306,7 +326,15 @@ export function SeedInspector({ graph, nodeId, instanceId = nodeId, instances = 
             busy={busy} onInquiry={!polarityOpen && node.text?.trim() ? onInquiry : undefined}
             inquiryTarget={inquiryTarget} inquiryComposer={inquiryComposer} returnedQuote={inquiryReturn} onSelectionChange={setSelectionActive}
             showEntry={false} selectionRequest={selectionRequest} onChoosingChange={setChoosingSentence} />
-          {!selecting && !polarityOpen ? <ReadingComparison graph={graph} nodeId={nodeId} onPick={onPick} /> : null}
+          {!selecting && !polarityOpen ? <ReadingComparison graph={graph} nodeId={nodeId} onPick={onPick}
+            onFollow={onFollowEvidence && ((id, quote, button) => {
+              const panel = inspectorRef.current;
+              if (!panel) return;
+              const quoteStart = resolveInquiryQuoteStart(graph.nodes[id]?.text || "", { quote });
+              const instance = sources.find(key => seedConceptId(graph, instances, key) === id);
+              onFollowEvidence(instance || id, { sourceNodeId: id, quote, quoteStart },
+                { sourceId: id, top: button.getBoundingClientRect().top - panel.getBoundingClientRect().top });
+            })} /> : null}
           {sources.length && !selecting && !polarityOpen ? <OriginalThoughts graph={graph} resultId={nodeId} onPick={onPick} /> : null}
           {!selecting && !polarityOpen ? <PassageNotes node={node} graph={graph} onPick={onPick}
             busy={busy} onWrite={onInquiry} onReadTogether={onReadTogether} /> : null}

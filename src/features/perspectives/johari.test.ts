@@ -1,6 +1,6 @@
 import { BranchGraphStore } from "@/store/branchGraph";
 import { commitSynthesisResult } from "@/features/dialectic/controller";
-import { readingEvidence } from "@/features/dialectic/readingEvidence";
+import { readEvidence, readingEvidence } from "@/features/dialectic/readingEvidence";
 import { reflectiveReading } from "@/features/dialectic/server/reflectiveReading";
 import { defaultThinkingSpace, johariThinkingSpace } from "./model";
 import { JOHARI_REGIONS, savedView, sourceView, synthesisFrame, windowFrame, windowLabel, windowOf, windowQuestion } from "./johari";
@@ -75,14 +75,27 @@ it("keeps literal passages with their owners even when the graph stores 正 befo
   const consequence = "让出答案和让出下一次被问的机会，是两件事。";
   const id = commitSynthesisResult(store, {
     thesisId: r.antithesisId, antithesisId: l.thesisId, frame: synthesisFrame(b, a, defaultThinkingSpace()),
-    response: { requestId: "q", synthesis: { text: consequence, summary: "下一次", label: "下一次", stance: "合",
-      readingEvidence: { first: "我的本意还未说出口。", second: "对方渐渐不再问我。", consequence } } }
+    response: { requestId: "q", synthesis: { text: "沉默未必能让人看见本意。提问却可能就此停下。" + consequence, summary: "下一次", label: "下一次", stance: "合",
+      readingEvidence: { first: "我的本意还未说出口。", second: "对方渐渐不再问我。", consequence,
+        uses: ["沉默未必能让人看见本意。", "提问却可能就此停下。"] } } }
   });
   store.setGraph(JSON.parse(JSON.stringify(store.getGraph())));
   const graph = store.getGraph();
-  expect(readingEvidence(graph, id)?.evidence).toEqual({ first: "对方渐渐不再问我。", second: "我的本意还未说出口。", consequence });
+  const baseEvidence = { first: "对方渐渐不再问我。", second: "我的本意还未说出口。", consequence };
+  expect(readingEvidence(graph, id)?.evidence).toEqual({ ...baseEvidence, uses: ["提问却可能就此停下。", "沉默未必能让人看见本意。"] });
+  graph.nodes[id].text = "提问却可能就此停下。" + consequence;
+  expect(readingEvidence(graph, id)?.evidence).toEqual(baseEvidence);
+  expect(graph.nodes[id].meta?.readingEvidence?.uses).toHaveLength(2);
   expect(savedView(graph.nodes[id])?.focus).toEqual({ horizon: 1 });
   expect(resolveSeedExpansionFrame(graph.nodes[id], a).frame.focus).toEqual({ horizon: 1 });
   graph.nodes[r.antithesisId].text = "我后来改了主意。";
   expect(readingEvidence(graph, id)).toBeUndefined();
+});
+
+it("keeps old comparisons intact when optional correspondence is incomplete or malformed", () => {
+  const base = { first: "黄昏的树", second: "清晨的树", consequence: "谁照见了影子" };
+  for (const uses of [undefined, null, "树", [], ["树"], ["树", " "], [null, "树"], ["树", "影", "叶"], ["树", "🐦".repeat(221)]])
+    expect(readEvidence({ ...base, uses })).toEqual(base);
+  const uses = ["树", "🐦".repeat(220)];
+  expect(readEvidence({ ...base, uses })).toEqual({ ...base, uses });
 });

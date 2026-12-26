@@ -205,8 +205,10 @@ function proseVerdict(value: unknown, targets: EvidenceTargets, priorEvidence?: 
     const target = targets[field]!;
     return target.text.slice(target.units.get(unit)!.start, target.units.get(through ?? unit)!.end);
   }
-  return { issues: [], passages: { first: quote(targets.thesis ? "thesis" : "sourceA"),
-    second: quote(targets.thesis ? "premise" : "sourceB"), consequence: quote("consequence") } };
+  const passages: ReadingEvidence = { first: quote(targets.thesis ? "thesis" : "sourceA"),
+    second: quote(targets.thesis ? "premise" : "sourceB"), consequence: quote("consequence") };
+  if (targets.useA && targets.useB) passages.uses = [quote("useA"), quote("useB")];
+  return { issues: [], passages };
 }
 
 const protocolDirections: Record<ReviewProtocolIssue["code"], string> = {
