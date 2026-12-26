@@ -21,6 +21,7 @@ import {
   parseSynthesisAudit,
   readReflectionAnchor,
   readReflectionFragments,
+  usesSelectionDraft,
   SYNTHESIS_TEXT_MAX,
   type SynthesisAudit,
   SynthesisResult,
@@ -171,8 +172,10 @@ async function generateSynthesisStage(
     return { ...analyzeSynthesisOutput(content, suppliedInput, { requireContract: stage !== "draft", meaning: context.meaning, reflectionAnchor }), cards, reflectionAnchor, reflectionFragments, selectionOnly: false };
   }
 
-  // In a gated draft the root metadata contract must follow the optional lens example.
-  const withLens = (stagePrompt: string) => (stage === "draft" ? [lensPrompt, stagePrompt] : [stagePrompt, lensPrompt])
+  // Only the policy gate and the passage selector specify an alternate root
+  // schema that must follow the optional lens example. Ordinary writing is unchanged.
+  const rootContract = stage === "draft" && (draftCandidates?.length || usesSelectionDraft(context));
+  const withLens = (stagePrompt: string) => (rootContract ? [lensPrompt, stagePrompt] : [stagePrompt, lensPrompt])
     .filter(Boolean).join("\n\n");
   const maxOutputTokens = context.perspective ? 1800 : 1400;
   const first = await trace.generate(stage, { client, input: withLens(prompt), maxOutputTokens });

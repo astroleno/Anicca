@@ -189,8 +189,10 @@ function resolveComparison(value: unknown, sources: ComparisonSeed[], targets: E
   const index = sources.findIndex(source => source.id === item.sourceId);
   const source = index === 0 ? targets.sourceA : index === 1 ? targets.sourceB : undefined;
   const resolve = (proof: unknown, owner?: EvidenceMaterial) => {
-    if (typeof proof === "string") return proof;
-    if (owner && !evidenceIssue(proof, owner, [owner])) return resolveEvidence(proof, owner);
+    // Older seeds have no numbered material. Their literal quotes are still
+    // checked against the matching source by validateNovelty.
+    if (!owner) return typeof proof === "string" ? proof : undefined;
+    if (!evidenceIssue(proof, owner, [owner])) return resolveEvidence(proof, owner);
   };
   return { ...item, sourceId: item.sourceId, text: item.text,
     sourceEvidence: resolve(item.sourceEvidence, source), resultEvidence: resolve(item.resultEvidence, targets.consequence) };

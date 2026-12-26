@@ -111,7 +111,8 @@ it.each([
   expect(generate).toHaveBeenCalledTimes(2);
 });
 
-it.each(["允许整体清空吗", "授权包括公开转发吗", "Can we wipe the originals"])(
+it.each(["允许整体清空吗", "授权包括公开转发吗", "能把旧备份删除吗", "能否公开录音", "现在付款吗",
+  "Can we wipe the originals", "Can I delete the files?", "Should we publish it?", "May I transfer this account?"])(
   "does not accept a short selection for a consequential decision about %s", async question => {
     generate.mockResolvedValue(respond({ reflectionAnchor: question }));
     const response = await synthesisPost(request({ contextMessages: [{ role: "user", content: question }] }));
@@ -119,6 +120,16 @@ it.each(["允许整体清空吗", "授权包括公开转发吗", "Can we wipe th
     expect(generate.mock.calls[0][0].input).not.toContain("只选原话");
   }
 );
+
+it.each([true, false])("checks literal comparison ownership and trims surrounding whitespace (correct: %s)", async valid => {
+  const sourceEvidence = "  " + sources[valid ? 0 : 1].text + "  ";
+  const change = { ...meaningCheck.change, sourceEvidence };
+  generate.mockResolvedValueOnce(respond({ synthesis: reflection, reflectionAnchor: "反而讲不清路" }))
+    .mockResolvedValueOnce(respond({ synthesis: reflection }))
+    .mockResolvedValueOnce(respond({ synthesis: { ...meaningCheck, change } }));
+  const body = await (await synthesisPost(request({ contextMessages: material }))).json();
+  expect(body.synthesis.change).toBe(valid ? reflection.change : undefined);
+});
 
 it.each([true, false])("uses excerpts only in source order, keeping full sources for review (%s)", async ordered => {
   const excerpts = ["凭转角", "讲不清路"];
