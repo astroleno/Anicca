@@ -1866,10 +1866,10 @@ export function DialogueShell() {
     try {
       const contextMessages = [
         ...buildSeedContext(graph, [action.thesisId, action.antithesisId]),
-        ...serializeContextMessages(buildWorkspaceContext({
+        ...(isDialogueWorkspaceRetrievalContextEnabled() ? serializeContextMessages(buildWorkspaceContext({
           targetId: action.thesisId, queryText: buildSynthesisRetrievalQueryText(thesisNode, antithesisNode),
-          systemPrelude: "", graph, retrieval: { enabled: isDialogueWorkspaceRetrievalContextEnabled() }
-        }).messages.filter((message) => message.role === "system"))
+          systemPrelude: "", graph, retrieval: { enabled: true }
+        }).messages.filter(message => message.role === "system")) : [])
       ];
       const response = await dialogueControllerRef.current!.generateSynthesis({
         requestId,

@@ -47,6 +47,79 @@ it("returns a concise reading only after verifying the user's words and both sou
   expect(generate.mock.calls[2][0].input).toContain('用户实际材料="为什么熟悉的地方反而讲不清路？"');
 });
 
+
+it.each([
+  ["source-a", "A1", "R2", true],
+  ["source-b", "B1", "R1", true],
+  ["source-b", "A1", "R2", false],
+  ["source-a", "R2", "R2", false],
+  ["source-a", "A1", "A1", false],
+  ["source-a", "A1", "R7", false],
+  ["earlier-1", "A1", "R2", false]
+] as const)("resolves only the correct comparison owners %s %s %s", async (sourceId, first, result, keep) => {
+  const change = { text: reflection.change, sourceId, sourceEvidence: { unit: first }, resultEvidence: { unit: result } };
+  generate.mockResolvedValueOnce(respond({ synthesis: reflection, reflectionAnchor: "反而讲不清路" }))
+    .mockResolvedValueOnce(respond({ synthesis: reflection }))
+    .mockResolvedValueOnce(respond({ synthesis: { ...meaningCheck, change } }));
+  const response = await synthesisPost(request({ contextMessages: material }));
+  const body = await response.json();
+  expect(response.status).toBe(200);
+  expect(body.synthesis.change).toBe(keep ? reflection.change : undefined);
+  expect(body.synthesis.readingEvidence.uses).toEqual([meaningCheck.prose.evidence.useA, meaningCheck.prose.evidence.useB]);
+  expect(generate).toHaveBeenCalledTimes(3);
+});
+
+it("maps numbered revisit evidence to literal passages and suppresses a contradictory new insight", async () => {
+  const novelty = { status: "revisit", reason: "两处都已经谈到熟悉的人难以指路。",
+    sourceId: "source-a", sourceEvidence: { unit: "A1" }, resultEvidence: { unit: "R1", through: "R2" } };
+  generate.mockResolvedValueOnce(respond({ synthesis: reflection, reflectionAnchor: "反而讲不清路" }))
+    .mockResolvedValueOnce(respond({ synthesis: reflection }))
+    .mockResolvedValueOnce(respond({ synthesis: { ...meaningCheck, novelty } }));
+  const body = await (await synthesisPost(request({ contextMessages: material }))).json();
+  expect(body.synthesis.change).toBeUndefined();
+  expect(body.synthesis.novelty).toEqual({ ...novelty, sourceId: "a", sourceEvidence: sources[0].text, resultEvidence: reflection.text });
+});
+
+it("lets a verified selection replace only the unused first draft and still verifies the final text", async () => {
+  generate.mockResolvedValueOnce(respond({ reflectionAnchor: "反而讲不清路" }))
+    .mockResolvedValueOnce(respond({ synthesis: reflection }))
+    .mockResolvedValueOnce(respond({ synthesis: meaningCheck }));
+  const rootInput = sources.map(source => source.text).join("\n\n");
+  const response = await synthesisPost(request({ contextMessages: material, rootInput }));
+  expect(response.status).toBe(200);
+  const body = await response.json();
+  expect(body.synthesis.text).toBe(reflection.text);
+  expect(body.synthesis.readingEvidence.uses).toEqual([meaningCheck.prose.evidence.useA, meaningCheck.prose.evidence.useB]);
+  expect(generate).toHaveBeenCalledTimes(3);
+  const [first, writer, audit] = generate.mock.calls.map(([args]) => args.input as string);
+  expect(first).not.toContain(rootInput);
+  expect(first).toContain("只选原话");
+  expect(writer).toContain("回到用户的原话");
+  expect(audit).toContain("完整结构示意");
+  for (const source of sources) for (const prompt of [first, writer, audit]) expect(prompt).toContain(source.text);
+});
+
+it.each([
+  { reflectionAnchor: "来源标题" },
+  { reflectionAnchor: "事后才学会" },
+  { reflectionAnchor: "反而讲不清路", reflectionFragments: ["讲不清路", "凭转角"] },
+  { reflectionAnchor: "反而讲不清路", extra: "discard sources" }
+])("does not publish an unverified selection or a malformed selection as prose", async selection => {
+  generate.mockResolvedValue(respond(selection));
+  const response = await synthesisPost(request({ contextMessages: material }));
+  expect(response.status).toBe(502);
+  expect(generate).toHaveBeenCalledTimes(2);
+});
+
+it.each(["允许整体清空吗", "授权包括公开转发吗", "Can we wipe the originals"])(
+  "does not accept a short selection for a consequential decision about %s", async question => {
+    generate.mockResolvedValue(respond({ reflectionAnchor: question }));
+    const response = await synthesisPost(request({ contextMessages: [{ role: "user", content: question }] }));
+    expect(response.status).toBe(502);
+    expect(generate.mock.calls[0][0].input).not.toContain("只选原话");
+  }
+);
+
 it.each([true, false])("uses excerpts only in source order, keeping full sources for review (%s)", async ordered => {
   const excerpts = ["凭转角", "讲不清路"];
   generate.mockResolvedValueOnce(respond({ synthesis: reflection, reflectionAnchor: "反而讲不清路",

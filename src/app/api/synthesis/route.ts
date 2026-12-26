@@ -134,11 +134,23 @@ async function generateSynthesisStage(
     // come from the client, a policy-gated request, a repair of the critic, or a lens.
     if (stage === "draft" && context.meaning && !draftCandidates?.length) {
       const parsed = parseStrictJsonObject(content);
-      if (parsed && "reflectionAnchor" in parsed && "synthesis" in parsed) {
+      if (parsed && "reflectionAnchor" in parsed) {
         const { reflectionAnchor: quote, reflectionFragments: fragments, ...draft } = parsed;
-        reflectionAnchor = readReflectionAnchor(quote, context);
-        if (reflectionAnchor) reflectionFragments = readReflectionFragments(fragments, context);
-        content = JSON.stringify(draft);
+        const anchor = readReflectionAnchor(quote, context);
+        // The independent writer never reads an anchored draft's prose. A literal
+        // selection can replace that draft only, never the writer or the audit.
+        if (anchor && context.sourceMode === "seeds" && !Object.keys(draft).length) {
+          const excerpts = readReflectionFragments(fragments, context);
+          if (fragments === undefined || excerpts) {
+            return { parsed, synthesis: null, deferred: undefined, cards, reflectionAnchor: anchor,
+              reflectionFragments: excerpts, selectionOnly: true, errors: [], contractIssues: [] };
+          }
+        }
+        if ("synthesis" in draft) {
+          reflectionAnchor = anchor;
+          if (reflectionAnchor) reflectionFragments = readReflectionFragments(fragments, context);
+          content = JSON.stringify(draft);
+        }
       }
     }
     if (draftCandidates?.length) {
@@ -148,7 +160,7 @@ async function generateSynthesisStage(
       ]);
       if (selected === null) {
         return {
-          parsed: null, synthesis: null, deferred: undefined, cards: [], reflectionAnchor: undefined, reflectionFragments: undefined,
+          parsed: null, synthesis: null, deferred: undefined, cards: [], reflectionAnchor: undefined, reflectionFragments: undefined, selectionOnly: false,
           errors: ["applicablePolicyCards must contain distinct candidate IDs, object, action and exact evidence from the supplied material"],
           contractIssues: ["synthesis_applicable_cards"] as const
         };
@@ -156,17 +168,18 @@ async function generateSynthesisStage(
       cards = selected;
       content = JSON.stringify(draft);
     }
-    return { ...analyzeSynthesisOutput(content, suppliedInput, { requireContract: stage !== "draft", meaning: context.meaning, reflectionAnchor }), cards, reflectionAnchor, reflectionFragments };
+    return { ...analyzeSynthesisOutput(content, suppliedInput, { requireContract: stage !== "draft", meaning: context.meaning, reflectionAnchor }), cards, reflectionAnchor, reflectionFragments, selectionOnly: false };
   }
 
   // In a gated draft the root metadata contract must follow the optional lens example.
-  const withLens = (stagePrompt: string) => (draftCandidates?.length ? [lensPrompt, stagePrompt] : [stagePrompt, lensPrompt])
+  const withLens = (stagePrompt: string) => (stage === "draft" ? [lensPrompt, stagePrompt] : [stagePrompt, lensPrompt])
     .filter(Boolean).join("\n\n");
   const maxOutputTokens = context.perspective ? 1800 : 1400;
   const first = await trace.generate(stage, { client, input: withLens(prompt), maxOutputTokens });
   const analysis = analyze(first.text);
-  trace.check(stage, Boolean(analysis.synthesis || analysis.deferred), false, undefined, { contractIssues: analysis.contractIssues });
-  if (analysis.synthesis || analysis.deferred) {
+  const accepted = Boolean(analysis.selectionOnly || analysis.synthesis || analysis.deferred);
+  trace.check(stage, accepted, false, undefined, { contractIssues: analysis.contractIssues });
+  if (accepted) {
     return { ...analysis, outputText: first.text, usedContractRepair: false };
   }
 
@@ -183,7 +196,7 @@ async function generateSynthesisStage(
     return { ...analysis, outputText: "", usedContractRepair: true };
   }
   const repaired = analyze(outputText);
-  trace.check(stage, Boolean(repaired.synthesis || repaired.deferred), true, undefined, { contractIssues: repaired.contractIssues });
+  trace.check(stage, Boolean(repaired.selectionOnly || repaired.synthesis || repaired.deferred), true, undefined, { contractIssues: repaired.contractIssues });
   return { ...repaired, outputText, usedContractRepair: true };
 }
 
@@ -281,7 +294,7 @@ export async function POST(req: NextRequest) {
       draftContext,
       candidates
     );
-    if (!draft.synthesis && !draft.deferred) {
+    if (!draft.selectionOnly && !draft.synthesis && !draft.deferred) {
       trace.finish("invalid_output");
       return invalidModelOutput(requestId, "synthesis draft failed contract after one repair");
     }
@@ -293,7 +306,7 @@ export async function POST(req: NextRequest) {
       trace,
       "critic",
       client,
-      buildSynthesisCriticPrompt(context, (draft.synthesis || draft.deferred)!),
+      buildSynthesisCriticPrompt(context, draft.synthesis || draft.deferred),
       context
     );
     const meaningInput = {

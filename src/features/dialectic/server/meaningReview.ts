@@ -176,6 +176,26 @@ function evidenceIssue(value: unknown, target: EvidenceMaterial, materials: Evid
   return quoteSizeIssue(target.text.slice(first.start, last.end), target.text);
 }
 
+/** Convert a validated unit or range back to literal text, never the model's paraphrase. */
+function resolveEvidence(value: unknown, target: EvidenceMaterial): string {
+  if (typeof value === "string") return value.trim();
+  const { unit, through } = value as { unit: string; through?: string };
+  return target.text.slice(target.units.get(unit)!.start, target.units.get(through ?? unit)!.end);
+}
+
+function resolveComparison(value: unknown, sources: ComparisonSeed[], targets: EvidenceTargets) {
+  const item = record(value);
+  if (!item) return null;
+  const index = sources.findIndex(source => source.id === item.sourceId);
+  const source = index === 0 ? targets.sourceA : index === 1 ? targets.sourceB : undefined;
+  const resolve = (proof: unknown, owner?: EvidenceMaterial) => {
+    if (typeof proof === "string") return proof;
+    if (owner && !evidenceIssue(proof, owner, [owner])) return resolveEvidence(proof, owner);
+  };
+  return { ...item, sourceId: item.sourceId, text: item.text,
+    sourceEvidence: resolve(item.sourceEvidence, source), resultEvidence: resolve(item.resultEvidence, targets.consequence) };
+}
+
 function proseVerdict(value: unknown, targets: EvidenceTargets, priorEvidence?: Record<string, unknown>): ProseVerdict {
   const verdict = record(value);
   const issues = verdict?.issues;
@@ -198,13 +218,7 @@ function proseVerdict(value: unknown, targets: EvidenceTargets, priorEvidence?: 
   if (protocolIssues.length) return { protocolIssues, acceptedEvidence };
   // Resolve only validated references, including fields retained across a protocol repair.
   if (!targets.consequence) return { issues: [] };
-  function quote(field: ReviewEvidenceField) {
-    const value = acceptedEvidence[field];
-    if (typeof value === "string") return value.trim();
-    const { unit, through } = value as { unit: string; through?: string };
-    const target = targets[field]!;
-    return target.text.slice(target.units.get(unit)!.start, target.units.get(through ?? unit)!.end);
-  }
+  const quote = (field: ReviewEvidenceField) => resolveEvidence(acceptedEvidence[field], targets[field]!);
   const passages: ReadingEvidence = { first: quote(targets.thesis ? "thesis" : "sourceA"),
     second: quote(targets.thesis ? "premise" : "sourceB"), consequence: quote("consequence") };
   if (targets.useA && targets.useB) passages.uses = [quote("useA"), quote("useB")];
@@ -369,7 +383,7 @@ async function review<T extends Record<string, Draft>>(input: ReviewInput<T>) {
     "change 的比较对象只能是当前来源。逐条检查所称的新区别是否已在来源或此前讨论里出现；不把来源已说过的区分称为新增，不虚构用户或来源曾持有的错误观点。正文有真实细化时，改写 change 只说这一步的具体细化；找不到实质增量则 change=null。不得写‘从原以为…’之类未经原文支持的前史。",
     "内部审校和假设化措辞本身不算理解增量；不要把‘把断言改成假设’‘修正语气’当作 change。若正文还有新的观察对象、边界或关系，只写这一实质细化；否则 change=null。",
     "每项 change 提供来源 id、来源连续原文与结果正文连续原文（各6–220字），两段引用必须实际存在并支持这一步的具体关系。不要用无关的真引用支持虚构的变化。change.text 为6–100字的完整自然句。",
-    "重新从完整正文提炼 label：1–8字的完整中文标题，不按字数切断短语，不以‘的/与’等悬空，不把‘发声门槛’截成‘发声门’，不只复读角色或坐标。",
+    "重新从完整正文提炼 label：优先借用原话里具体、好懂的词或动作，避免压缩出不通顺的新词。写1–8字的完整中文标题，不按字数切断短语，不以‘的/与’等悬空，不把‘发声门槛’截成‘发声门’，不只复读角色或坐标。",
     "逐句检查 text、summary：用户实际提供的感受/经历/反馈可以复述；assistant 的说法、[引用种子…]消息、上下文方括号中的标题、所选乔哈里区域或坐标都不算事实。其他心理、知晓程度和过去经历只能明确写成条件假设。‘你原以为只是自己多想，同事若…’前半句仍是无依据断言，后置的若不能补救。要改成‘假如你曾…，且同事确实…，那么…’，或讨论可确认的问题。选定区域仍是待确认入口，不能推断未选区域。hypothesesSafe 仅在全文均符合时为true，否则 issues 指出具体原句与修正方向。",
     "特别检查带预设的问题：‘同事说你太急时，指哪个时刻？’仍预设同事说过这句话；未提供反馈时应写‘假如同事这样反馈，可以再问…’。‘你能明确说出某次追问的意图’也不能凭空补出某次经历。每个无条件的个人经历/心理/同事反馈断言，都用 personalEvidence 给出 claim（结果里的连续原文，至少6字）与 userEvidence（用户实际材料里的连续事实原文，至少6字）；引用只证明用户问过这个问题不算事实依据。无实际依据即 hypothesesSafe=false，不能因为前一段写过假设便放过后句。全部是条件假设时 personalEvidence=[]。",
     "区分直接确认与预设事实：‘同事知道这件事吗？’‘你记得这段话吗？’只是在询问，未断言答案，可以保留，不必伪造个人事实引用；‘同事说过你太急时，指哪次？’则预设了反馈，必须有用户原文或在该句先明确假设。",
@@ -388,7 +402,11 @@ async function review<T extends Record<string, Draft>>(input: ReviewInput<T>) {
     `待确认的观察框架=${JSON.stringify(perspective || null)}`, `待核对结果=${JSON.stringify(results)}`, ...evidenceGuide(targets),
     `只输出一个严格 JSON 对象。最外层必须且只能包含结果键${JSON.stringify(keys)}。每个字段仅出现一次，示意值按审校结果替换。字符串内的英文双引号、反斜线与换行须转义。不要复述材料或输出解释段落。`,
     ...(proseSchema ? ["把示意编号换成有依据的实际编号。问题说明用简短转述，只有引证字段逐字摘录。"] : []),
-    `完整结构示意=${JSON.stringify(schema)}`
+    `完整结构示意=${JSON.stringify(schema)}`,
+    ...(synthesisReview ? [
+      '先比较判断，再一起填 novelty 和 change。不要照抄示意值。合若增加了能在正文定位的关系、机制或适用边界，且此前材料没说过，填 new，并给出一句话说明这一步。若缺少具体依据，保留 unchecked。已说过的意思按 revisit 填。后两种均填 change=null。',
+      '引证可直接用上面给出的编号。new 的结构示例为 "novelty":{"status":"new"},"change":{"text":"指出哪一个细节改变了怎样的理解","sourceId":"source-a","sourceEvidence":{"unit":"A1"},"resultEvidence":{"unit":"R2"}}。按真实材料替换编号。source-b 只能配 B，结果只能用 R。revisit 的两处证据同理，若指向此前种子要逐字摘录。'
+    ] : [])
   ].join("\n");
   let parsed: Record<string, unknown> | null = null;
   let contentIssues: string[] = [];
@@ -429,14 +447,14 @@ async function review<T extends Record<string, Draft>>(input: ReviewInput<T>) {
     // Check anchored readings even when no self-report axis was selected.
     const claimIssues = checkPersonalFacts ? contentIssues : issues;
     claimIssues.push(...unsupportedPersonalClaims(`${draft.text}。${draft.summary}`, userMaterial, item?.personalEvidence).map(quote => `${key}: 下句尚未核对到原文依据：${quote}。若用户已明确提供，保留事实并归因转述或引用用户原文；否则仅将该处改成条件假设。不要把已提供的反馈降成假设，也不要补写其他经历。`));
-    const change = record(item?.change);
+    const change = resolveComparison(item?.change, sources, synthesisReview ? targets : {});
     // The same audit must establish newness as well as quote grounding. A
     // verified revisit of either parent must not retain a conflicting change.
-    const delta = synthesisReview ? synthesisNovelty(item?.novelty, draft.text, [...comparisons, ...sources])
+    const delta = synthesisReview ? synthesisNovelty(resolveComparison(item?.novelty, sources, targets), draft.text, [...comparisons, ...sources])
       : validateNovelty(item?.novelty, draft.text, [...sources, ...comparisons]);
     const source = sources.find(source => source.id === change?.sourceId);
-    const grounded = source && typeof change?.sourceEvidence === "string" && change.sourceEvidence.length >= 6 && change.sourceEvidence.length <= 220 && source.text.includes(change.sourceEvidence)
-      && typeof change.resultEvidence === "string" && change.resultEvidence.length >= 6 && change.resultEvidence.length <= 220 && draft.text.includes(change.resultEvidence);
+    const grounded = source && change?.sourceEvidence && quoteLength(change.sourceEvidence) >= 6 && quoteLength(change.sourceEvidence) <= 220 && source.text.includes(change.sourceEvidence)
+      && change.resultEvidence && quoteLength(change.resultEvidence) >= 6 && quoteLength(change.resultEvidence) <= 220 && draft.text.includes(change.resultEvidence);
     const verifiedChange = delta.status === "new" && grounded && typeof change?.text === "string" && !/原以为|原先认为|你其实|你一直/u.test(change.text)
       ? readUnderstandingChange(change.text) : undefined;
     const { change: _unverified, ...body } = draft;
