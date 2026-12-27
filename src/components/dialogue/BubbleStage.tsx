@@ -1161,8 +1161,9 @@ export function BubbleStage({
     const { thesis, antithesis } = pendingSynthesisMark;
     const color = ({ node }: typeof thesis) =>
       node.semanticColor ?? semanticSeedColor(stageSeedRole(node), node.generation, seedColorPolarity(node.perspective));
-    pendingSourceColors = thesis.position.x <= antithesis.position.x
-      ? [color(thesis), color(antithesis)] : [color(antithesis), color(thesis)];
+    // The result slots, citations and saved source identities all use the
+    // request order. Crossing the two drops must not flip the new pearl.
+    pendingSourceColors = [color(thesis), color(antithesis)];
   }
   const pendingBranchOrigin = pendingAnchor?.node.id || (nodes.length === 0 ? "empty-root" : undefined);
   const spaceControls = nodes.length > 0 && metaballRendererState !== "fallback" ? (
@@ -1374,7 +1375,7 @@ export function BubbleStage({
             {!nodes.length && !pendingBranchNodes ? (
               <>
                 <button type="button" className={styles.emptySeed}
-                  aria-label="点此输入一个想法" data-testid="dialogue-empty-stage-hint"
+                  aria-label="写下第一句，点此输入一个想法" data-testid="dialogue-empty-stage-hint"
                   data-forming={emptyDraftLength > 0 ? "true" : undefined}
                   style={{ "--draft": Math.min(1, emptyDraftLength / 48).toFixed(3) } as CSSProperties}
                   onClick={() => onPrimaryAction?.(null)}>

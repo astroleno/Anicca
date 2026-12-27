@@ -1260,7 +1260,7 @@ describe("BubbleStage", () => {
       />
     );
 
-    const root = screen.getByRole("button", { name: "点此输入一个想法" });
+    const root = screen.getByRole("button", { name: "写下第一句，点此输入一个想法" });
     fireEvent.click(root);
 
     expect(onPrimaryAction).toHaveBeenCalledWith(null);
@@ -1553,6 +1553,25 @@ describe("BubbleStage", () => {
     expect(parseFloat(screen.getByTestId("dialogue-stage-node-thesis").style.left)).toBeCloseTo(28 + 22 * .4);
     expect(parseFloat(screen.getByTestId("dialogue-stage-node-antithesis").style.left)).toBeCloseTo(72 - 22 * .4);
     expect(screen.getByTestId("dialogue-stage-pending-synthesis-node").style.left).toBe("50%");
+  });
+
+  it.each([true, false])("preserves the saved pigment order when the sources cross (reversed %s)", reversed => {
+    const left: [number, number, number] = [.98, .75, .61], right: [number, number, number] = [.54, .72, .98];
+    const nodes: DialogueStageNode[] = [
+      { id: "one", label: "前一段", kind: "user", relation: "child", seedX: 80, seedY: 60, semanticColor: left },
+      { id: "two", label: "后一段", kind: "user", relation: "child", seedX: 20, seedY: 60, semanticColor: right }
+    ];
+    const ordered = reversed ? [nodes[1], nodes[0]] : nodes;
+    const props = { layoutKey: "swapped-colors", onSelect: vi.fn() };
+    const { rerender } = render(<BubbleStage {...props} nodes={nodes} focusNodeId="one"
+      pendingPreview={{ kind: "synthesis", thesisId: ordered[0].id, antithesisId: ordered[1].id, label: "两段" }} />);
+    const pending = screen.getByTestId("dialogue-stage-pending-synthesis-node").getAttribute("data-seed-source-colors");
+    expect(pending).toEqual(ordered.map(node => node.semanticColor!.join(" ")).join(","));
+    rerender(<BubbleStage {...props} nodes={[...ordered, {
+      id: "both", label: "重读", kind: "assistant", branchType: "合", relation: "focus", sourceRole: "result",
+      seedX: 50, seedY: 50, sourceColors: [ordered[0].semanticColor!, ordered[1].semanticColor!]
+    }]} focusNodeId="both" />);
+    expect(screen.getByTestId("dialogue-stage-node-both")).toHaveAttribute("data-seed-source-colors", pending);
   });
 
   it("does not pile sources that already sit close onto their forming 合", () => {

@@ -4916,6 +4916,9 @@
 }
 @media (max-width: 1119px) {
   .shell[data-reading="true"] .stageCanvas:has([data-reading-orbit="true"]) .stageMetaballMount { mask-image: none; opacity: .2; }
+  .shell[data-reading="true"] .stageTrack:not([data-metaball-renderer="ready"]) .stageNode[data-reading-role="rest"] {
+    visibility: hidden;
+  }
 }
 /* The orb shrinks before the next frame can counter-scale its caption.
    Retire those labels immediately so no enlarged text flashes over the reader. */
