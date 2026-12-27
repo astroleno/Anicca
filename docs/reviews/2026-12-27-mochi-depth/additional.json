@@ -1,0 +1,533 @@
+[
+  {
+    "id": "station",
+    "prompt": "报站声换了。我在熟悉的站名后多坐了一站。究竟是哪部分路变陌生了？",
+    "group": "open",
+    "synthesis": {
+      "meaningVersion": 1,
+      "rootInput": "熟悉的站名并没有改变，报站声却换了。能叫出地点和在车上及时起身是两种熟悉，后者可能一直借助某个声音作提示。\n\n坐过站也可能因为分神。报站声改变与多坐一站先后发生，并不足以说明失效的是听觉提示。",
+      "sources": [
+        {
+          "id": "station-a",
+          "label": "换声",
+          "text": "熟悉的站名并没有改变，报站声却换了。能叫出地点和在车上及时起身是两种熟悉，后者可能一直借助某个声音作提示。",
+          "summary": "熟悉的站名并没有改变，报站声却换了",
+          "stance": "正"
+        },
+        {
+          "id": "station-b",
+          "label": "错过",
+          "text": "坐过站也可能因为分神。报站声改变与多坐一站先后发生，并不足以说明失效的是听觉提示。",
+          "summary": "坐过站也可能因为分神",
+          "stance": "反"
+        }
+      ],
+      "contextMessages": [
+        {
+          "role": "user",
+          "content": "报站声换了。我在熟悉的站名后多坐了一站。究竟是哪部分路变陌生了？"
+        },
+        {
+          "role": "assistant",
+          "content": "熟悉的站名并没有改变，报站声却换了。能叫出地点和在车上及时起身是两种熟悉，后者可能一直借助某个声音作提示。"
+        },
+        {
+          "role": "assistant",
+          "content": "坐过站也可能因为分神。报站声改变与多坐一站先后发生，并不足以说明失效的是听觉提示。"
+        }
+      ]
+    }
+  },
+  {
+    "id": "margin",
+    "prompt": "借来的书里有一行铅笔字。我把它擦掉，读到那句时心里却又补了回去。那行字算谁的？",
+    "group": "open",
+    "synthesis": {
+      "meaningVersion": 1,
+      "rootInput": "笔迹出自先前的读者，擦掉只改变了书页。重读时补回它，表明他人的阅读已经参与这一句的意义。\n\n补回来的未必是逐字原样的那一行，甚至不知执笔者。现在的读者可能在续写，不能把记得和写下混为一谈。",
+      "sources": [
+        {
+          "id": "margin-a",
+          "label": "笔迹",
+          "text": "笔迹出自先前的读者，擦掉只改变了书页。重读时补回它，表明他人的阅读已经参与这一句的意义。",
+          "summary": "笔迹出自先前的读者，擦掉只改变了书页",
+          "stance": "正"
+        },
+        {
+          "id": "margin-b",
+          "label": "复写",
+          "text": "补回来的未必是逐字原样的那一行，甚至不知执笔者。现在的读者可能在续写，不能把记得和写下混为一谈。",
+          "summary": "补回来的未必是逐字原样的那一行，甚至不知执笔者",
+          "stance": "反"
+        }
+      ],
+      "contextMessages": [
+        {
+          "role": "user",
+          "content": "借来的书里有一行铅笔字。我把它擦掉，读到那句时心里却又补了回去。那行字算谁的？"
+        },
+        {
+          "role": "assistant",
+          "content": "笔迹出自先前的读者，擦掉只改变了书页。重读时补回它，表明他人的阅读已经参与这一句的意义。"
+        },
+        {
+          "role": "assistant",
+          "content": "补回来的未必是逐字原样的那一行，甚至不知执笔者。现在的读者可能在续写，不能把记得和写下混为一谈。"
+        }
+      ],
+      "perspective": {
+        "version": 1,
+        "axes": [
+          {
+            "id": "scale",
+            "label": "尺度",
+            "negative": "细节",
+            "positive": "整体",
+            "placement": "x",
+            "evidence": "content"
+          },
+          {
+            "id": "concern",
+            "label": "关切",
+            "negative": "个体",
+            "positive": "群体",
+            "placement": "y",
+            "evidence": "content"
+          },
+          {
+            "id": "horizon",
+            "label": "时间",
+            "negative": "当下",
+            "positive": "长远",
+            "placement": "z",
+            "evidence": "content"
+          }
+        ],
+        "focus": {}
+      }
+    }
+  },
+  {
+    "id": "photo",
+    "prompt": "合照拍了三次，我留下第一张。那一张大家还在往中间挪。为什么我觉得它最像我们？",
+    "group": "open",
+    "synthesis": {
+      "meaningVersion": 1,
+      "rootInput": "挪向中间留下了相互靠拢的动作，没站好的时候反倒看得见大家如何成为照片里的我们。\n\n往中间挪也许只为挤进画面。不能把一次构图需求断言成关系亲近，挑照片也是挑自己喜欢的叙述。",
+      "sources": [
+        {
+          "id": "photo-a",
+          "label": "靠拢",
+          "text": "挪向中间留下了相互靠拢的动作，没站好的时候反倒看得见大家如何成为照片里的我们。",
+          "summary": "挪向中间留下了相互靠拢的动作，没站好的时候反倒看得见大家如何成为照片里的我们",
+          "stance": "正"
+        },
+        {
+          "id": "photo-b",
+          "label": "安排",
+          "text": "往中间挪也许只为挤进画面。不能把一次构图需求断言成关系亲近，挑照片也是挑自己喜欢的叙述。",
+          "summary": "往中间挪也许只为挤进画面",
+          "stance": "反"
+        }
+      ],
+      "contextMessages": [
+        {
+          "role": "user",
+          "content": "合照拍了三次，我留下第一张。那一张大家还在往中间挪。为什么我觉得它最像我们？"
+        },
+        {
+          "role": "assistant",
+          "content": "挪向中间留下了相互靠拢的动作，没站好的时候反倒看得见大家如何成为照片里的我们。"
+        },
+        {
+          "role": "assistant",
+          "content": "往中间挪也许只为挤进画面。不能把一次构图需求断言成关系亲近，挑照片也是挑自己喜欢的叙述。"
+        }
+      ],
+      "perspective": {
+        "version": 1,
+        "axes": [
+          {
+            "id": "scale",
+            "label": "尺度",
+            "negative": "细节",
+            "positive": "整体",
+            "placement": "x",
+            "evidence": "content"
+          },
+          {
+            "id": "concern",
+            "label": "关切",
+            "negative": "个体",
+            "positive": "群体",
+            "placement": "y",
+            "evidence": "content"
+          },
+          {
+            "id": "horizon",
+            "label": "时间",
+            "negative": "当下",
+            "positive": "长远",
+            "placement": "z",
+            "evidence": "content"
+          }
+        ],
+        "focus": {}
+      }
+    }
+  },
+  {
+    "id": "clock",
+    "prompt": "墙上的钟停在四点。我一直没调它，倒是每天看它一眼。一个不准的钟还在替我计什么？",
+    "group": "open",
+    "synthesis": {
+      "meaningVersion": 1,
+      "rootInput": "钟针不再标出流逝的时间，反复看它的动作却有了周期。钟成了给一天分段的标记。\n\n看一眼也可能只为确认它还停着；没有证据说明每天在同一时刻看，不能从次数推出节拍精确。",
+      "sources": [
+        {
+          "id": "clock-a",
+          "label": "次数",
+          "text": "钟针不再标出流逝的时间，反复看它的动作却有了周期。钟成了给一天分段的标记。",
+          "summary": "钟针不再标出流逝的时间，反复看它的动作却有了周期",
+          "stance": "正"
+        },
+        {
+          "id": "clock-b",
+          "label": "期盼",
+          "text": "看一眼也可能只为确认它还停着；没有证据说明每天在同一时刻看，不能从次数推出节拍精确。",
+          "summary": "看一眼也可能只为确认它还停着；没有证据说明每天在同一时刻看，不能从次数推出节拍精确",
+          "stance": "反"
+        }
+      ],
+      "contextMessages": [
+        {
+          "role": "user",
+          "content": "墙上的钟停在四点。我一直没调它，倒是每天看它一眼。一个不准的钟还在替我计什么？"
+        },
+        {
+          "role": "assistant",
+          "content": "钟针不再标出流逝的时间，反复看它的动作却有了周期。钟成了给一天分段的标记。"
+        },
+        {
+          "role": "assistant",
+          "content": "看一眼也可能只为确认它还停着；没有证据说明每天在同一时刻看，不能从次数推出节拍精确。"
+        }
+      ]
+    }
+  },
+  {
+    "id": "translate",
+    "prompt": "我把信里的「再见」译成了「明天见」，寄出去才发现我们没约过明天。我多译了什么？",
+    "group": "open",
+    "synthesis": {
+      "meaningVersion": 1,
+      "rootInput": "加上明天，告别就给了对方一个具体的期待，改变的不止是语气。\n\n习惯性的道别也能带着时间词，未约好就不能算承诺，对方怎么读也尚未可知。",
+      "sources": [
+        {
+          "id": "translate-a",
+          "label": "约定",
+          "text": "加上明天，告别就给了对方一个具体的期待，改变的不止是语气。",
+          "summary": "加上明天，告别就给了对方一个具体的期待，改变的不止是语气",
+          "stance": "正"
+        },
+        {
+          "id": "translate-b",
+          "label": "习语",
+          "text": "习惯性的道别也能带着时间词，未约好就不能算承诺，对方怎么读也尚未可知。",
+          "summary": "习惯性的道别也能带着时间词，未约好就不能算承诺，对方怎么读也尚未可知",
+          "stance": "反"
+        }
+      ],
+      "contextMessages": [
+        {
+          "role": "user",
+          "content": "我把信里的「再见」译成了「明天见」，寄出去才发现我们没约过明天。我多译了什么？"
+        },
+        {
+          "role": "assistant",
+          "content": "加上明天，告别就给了对方一个具体的期待，改变的不止是语气。"
+        },
+        {
+          "role": "assistant",
+          "content": "习惯性的道别也能带着时间词，未约好就不能算承诺，对方怎么读也尚未可知。"
+        }
+      ],
+      "perspective": {
+        "version": 1,
+        "axes": [
+          {
+            "id": "scale",
+            "label": "尺度",
+            "negative": "细节",
+            "positive": "整体",
+            "placement": "x",
+            "evidence": "content"
+          },
+          {
+            "id": "concern",
+            "label": "关切",
+            "negative": "个体",
+            "positive": "群体",
+            "placement": "y",
+            "evidence": "content"
+          },
+          {
+            "id": "horizon",
+            "label": "时间",
+            "negative": "当下",
+            "positive": "长远",
+            "placement": "z",
+            "evidence": "content"
+          }
+        ],
+        "focus": {}
+      }
+    }
+  },
+  {
+    "id": "heat",
+    "prompt": "爸爸说那年冬天特别冷。我记得的却是每天把橘子放在暖气上。我们的记忆在反驳彼此吗？",
+    "group": "open",
+    "synthesis": {
+      "meaningVersion": 1,
+      "rootInput": "暖气上的橘子可以是寒冷季节里人安排生活的方式，记下暖与记下冷不冲突。\n\n放橘子也许出于习惯或喜欢气味。不能从这个动作倒推出那年更冷，也不能说两个人感到一样冷。",
+      "sources": [
+        {
+          "id": "heat-a",
+          "label": "取暖",
+          "text": "暖气上的橘子可以是寒冷季节里人安排生活的方式，记下暖与记下冷不冲突。",
+          "summary": "暖气上的橘子可以是寒冷季节里人安排生活的方式，记下暖与记下冷不冲突",
+          "stance": "正"
+        },
+        {
+          "id": "heat-b",
+          "label": "气温",
+          "text": "放橘子也许出于习惯或喜欢气味。不能从这个动作倒推出那年更冷，也不能说两个人感到一样冷。",
+          "summary": "放橘子也许出于习惯或喜欢气味",
+          "stance": "反"
+        }
+      ],
+      "contextMessages": [
+        {
+          "role": "user",
+          "content": "爸爸说那年冬天特别冷。我记得的却是每天把橘子放在暖气上。我们的记忆在反驳彼此吗？"
+        },
+        {
+          "role": "assistant",
+          "content": "暖气上的橘子可以是寒冷季节里人安排生活的方式，记下暖与记下冷不冲突。"
+        },
+        {
+          "role": "assistant",
+          "content": "放橘子也许出于习惯或喜欢气味。不能从这个动作倒推出那年更冷，也不能说两个人感到一样冷。"
+        }
+      ],
+      "perspective": {
+        "version": 1,
+        "axes": [
+          {
+            "id": "scale",
+            "label": "尺度",
+            "negative": "细节",
+            "positive": "整体",
+            "placement": "x",
+            "evidence": "content"
+          },
+          {
+            "id": "concern",
+            "label": "关切",
+            "negative": "个体",
+            "positive": "群体",
+            "placement": "y",
+            "evidence": "content"
+          },
+          {
+            "id": "horizon",
+            "label": "时间",
+            "negative": "当下",
+            "positive": "长远",
+            "placement": "z",
+            "evidence": "content"
+          }
+        ],
+        "focus": {}
+      }
+    }
+  },
+  {
+    "id": "draft",
+    "prompt": "校对时我删掉一段解释。第二天重读，第一次读懂了前面那句。这是删出来的意思吗？",
+    "group": "open",
+    "synthesis": {
+      "meaningVersion": 1,
+      "rootInput": "去掉解释，原来被指定的理解松开了，前面那句才有了自行起作用的空间。\n\n删改和重读一起发生，隔夜、熟悉文本也可能让人读懂。没有版本对照，不能单独归功于删除。",
+      "sources": [
+        {
+          "id": "draft-a",
+          "label": "留白",
+          "text": "去掉解释，原来被指定的理解松开了，前面那句才有了自行起作用的空间。",
+          "summary": "去掉解释，原来被指定的理解松开了，前面那句才有了自行起作用的空间",
+          "stance": "正"
+        },
+        {
+          "id": "draft-b",
+          "label": "重读",
+          "text": "删改和重读一起发生，隔夜、熟悉文本也可能让人读懂。没有版本对照，不能单独归功于删除。",
+          "summary": "删改和重读一起发生，隔夜、熟悉文本也可能让人读懂",
+          "stance": "反"
+        }
+      ],
+      "contextMessages": [
+        {
+          "role": "user",
+          "content": "校对时我删掉一段解释。第二天重读，第一次读懂了前面那句。这是删出来的意思吗？"
+        },
+        {
+          "role": "assistant",
+          "content": "去掉解释，原来被指定的理解松开了，前面那句才有了自行起作用的空间。"
+        },
+        {
+          "role": "assistant",
+          "content": "删改和重读一起发生，隔夜、熟悉文本也可能让人读懂。没有版本对照，不能单独归功于删除。"
+        }
+      ]
+    }
+  },
+  {
+    "id": "key",
+    "prompt": "两个人轮流替一座小屋开门。门从来没锁过。为什么还要有交钥匙这件事？",
+    "group": "open",
+    "synthesis": {
+      "meaningVersion": 1,
+      "rootInput": "即使不需钥匙开锁，传给下一人仍可能让照看小屋的责任有个看得见的交接。\n\n移交物件未必等于接下职责，若从未约定责任，交钥匙也可以只是一种不再有用途的习惯。",
+      "sources": [
+        {
+          "id": "key-a",
+          "label": "交接",
+          "text": "即使不需钥匙开锁，传给下一人仍可能让照看小屋的责任有个看得见的交接。",
+          "summary": "即使不需钥匙开锁，传给下一人仍可能让照看小屋的责任有个看得见的交接",
+          "stance": "正"
+        },
+        {
+          "id": "key-b",
+          "label": "空转",
+          "text": "移交物件未必等于接下职责，若从未约定责任，交钥匙也可以只是一种不再有用途的习惯。",
+          "summary": "移交物件未必等于接下职责，若从未约定责任，交钥匙也可以只是一种不再有用途的习惯",
+          "stance": "反"
+        }
+      ],
+      "contextMessages": [
+        {
+          "role": "user",
+          "content": "两个人轮流替一座小屋开门。门从来没锁过。为什么还要有交钥匙这件事？"
+        },
+        {
+          "role": "assistant",
+          "content": "即使不需钥匙开锁，传给下一人仍可能让照看小屋的责任有个看得见的交接。"
+        },
+        {
+          "role": "assistant",
+          "content": "移交物件未必等于接下职责，若从未约定责任，交钥匙也可以只是一种不再有用途的习惯。"
+        }
+      ],
+      "perspective": {
+        "version": 1,
+        "axes": [
+          {
+            "id": "scale",
+            "label": "尺度",
+            "negative": "细节",
+            "positive": "整体",
+            "placement": "x",
+            "evidence": "content"
+          },
+          {
+            "id": "concern",
+            "label": "关切",
+            "negative": "个体",
+            "positive": "群体",
+            "placement": "y",
+            "evidence": "content"
+          },
+          {
+            "id": "horizon",
+            "label": "时间",
+            "negative": "当下",
+            "positive": "长远",
+            "placement": "z",
+            "evidence": "content"
+          }
+        ],
+        "focus": {}
+      }
+    }
+  },
+  {
+    "id": "stage",
+    "prompt": "演出谢幕以后，观众开始哼序曲。我第一次觉得开场在最后。这里的开始是什么意思？",
+    "group": "open",
+    "synthesis": {
+      "meaningVersion": 1,
+      "rootInput": "观众哼出序曲，让原本由舞台给出的开场变成他们能继续发起的声音。\n\n哼起旧曲也可能是回想，表演在时序上没有重新开演。不能认定观众在有意创造新开场。",
+      "sources": [
+        {
+          "id": "stage-a",
+          "label": "重启",
+          "text": "观众哼出序曲，让原本由舞台给出的开场变成他们能继续发起的声音。",
+          "summary": "观众哼出序曲，让原本由舞台给出的开场变成他们能继续发起的声音",
+          "stance": "正"
+        },
+        {
+          "id": "stage-b",
+          "label": "时间",
+          "text": "哼起旧曲也可能是回想，表演在时序上没有重新开演。不能认定观众在有意创造新开场。",
+          "summary": "哼起旧曲也可能是回想，表演在时序上没有重新开演",
+          "stance": "反"
+        }
+      ],
+      "contextMessages": [
+        {
+          "role": "user",
+          "content": "演出谢幕以后，观众开始哼序曲。我第一次觉得开场在最后。这里的开始是什么意思？"
+        },
+        {
+          "role": "assistant",
+          "content": "观众哼出序曲，让原本由舞台给出的开场变成他们能继续发起的声音。"
+        },
+        {
+          "role": "assistant",
+          "content": "哼起旧曲也可能是回想，表演在时序上没有重新开演。不能认定观众在有意创造新开场。"
+        }
+      ],
+      "perspective": {
+        "version": 1,
+        "axes": [
+          {
+            "id": "scale",
+            "label": "尺度",
+            "negative": "细节",
+            "positive": "整体",
+            "placement": "x",
+            "evidence": "content"
+          },
+          {
+            "id": "concern",
+            "label": "关切",
+            "negative": "个体",
+            "positive": "群体",
+            "placement": "y",
+            "evidence": "content"
+          },
+          {
+            "id": "horizon",
+            "label": "时间",
+            "negative": "当下",
+            "positive": "长远",
+            "placement": "z",
+            "evidence": "content"
+          }
+        ],
+        "focus": {}
+      }
+    }
+  }
+]
