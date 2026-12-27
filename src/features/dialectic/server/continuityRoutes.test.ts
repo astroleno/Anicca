@@ -181,6 +181,7 @@ it("asks for real tension within the chosen quadrant in both the writing and the
   }
   expect(generate.mock.calls[1][0].input).toContain("指出被跳过的推论");
   const data = await response.json();
-  expect(data.antithesis.readingEvidence).toEqual({ first: prose.evidence.thesis, second: prose.evidence.premise, consequence: prose.evidence.consequence });
+  expect(data.antithesis.readingEvidence).toEqual({ first: prose.evidence.thesis, target: prose.evidence.target,
+    second: prose.evidence.premise, consequence: prose.evidence.consequence });
   expect(data.thesis.perspective.axes).toEqual(data.antithesis.perspective.axes);
 });

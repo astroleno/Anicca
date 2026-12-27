@@ -6,6 +6,8 @@ export type ReadingEvidence = {
   first: string;
   second: string;
   consequence: string;
+  /** The antithesis passage that takes up the first judgment, if distinct. */
+  target?: string;
   /** How the result uses each source, in the same order as first and second. */
   uses?: [string, string];
 };
@@ -16,11 +18,13 @@ function passage(value: unknown): value is string {
 
 export function readEvidence(value: unknown): ReadingEvidence | undefined {
   if (!value || typeof value !== "object") return;
-  const { first, second, consequence, uses } = value as Partial<ReadingEvidence>;
+  const { first, second, consequence, uses, target } = value as Partial<ReadingEvidence>;
   if (!passage(first) || !passage(second) || !passage(consequence)) return;
+  const evidence: ReadingEvidence = { first, second, consequence };
   if (Array.isArray(uses) && uses.length === 2 && passage(uses[0]) && passage(uses[1]))
-    return { first, second, consequence, uses: [uses[0], uses[1]] };
-  return { first, second, consequence };
+    evidence.uses = [uses[0], uses[1]];
+  if (passage(target) && !second.includes(target) && !consequence.includes(target)) evidence.target = target;
+  return evidence;
 }
 
 /** Older workspaces may not contain evidence. Recheck all owners after import or edits. */
@@ -36,5 +40,6 @@ export function readingEvidence(graph: Graph, id: string) {
   if (!evidence || !first?.text?.includes(evidence.first) || !second?.text?.includes(evidence.second) ||
     !owner?.text?.includes(evidence.consequence) || (synthesis && !ids.every(key => node.parents.includes(key)))) return;
   if (evidence.uses && (!synthesis || !evidence.uses.every(part => owner.text!.includes(part)))) delete evidence.uses;
+  if (evidence.target && (synthesis || !second.text.includes(evidence.target))) delete evidence.target;
   return { first, second, synthesis, evidence };
 }

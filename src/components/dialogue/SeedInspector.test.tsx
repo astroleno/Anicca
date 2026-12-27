@@ -19,6 +19,30 @@ it("shows a shared written origin once and lets the reader return to it", () => 
   expect(pick).toHaveBeenCalledWith(root);
 });
 
+it("follows the reply to the original judgment and drops only stale optional evidence after an edit", () => {
+  const store = new BranchGraphStore(), root = store.createUserNode("要不要保留这扇窗？");
+  const first = "这扇窗让屋里更明亮。", target = "说这扇窗让屋里更亮，", second = "得有光能穿过它。", consequence = "封住后只剩下窗框。";
+  const { thesisId, antithesisId } = store.createAssistantPair(root, { thesis: { text: first }, antithesis: {
+    text: "再看一眼。" + target + second + consequence, readingEvidence: { first, target, second, consequence }
+  } });
+  store.setGraph(JSON.parse(JSON.stringify(store.getGraph())));
+  const graph = store.getGraph(), follow = vi.fn();
+  const view = () => <SeedInspector graph={graph} nodeId={thesisId} combining={false} busy={false}
+    onClose={vi.fn()} onWrite={vi.fn()} onCombine={vi.fn()} onPick={vi.fn()} onSplit={vi.fn()} onFollowEvidence={follow} />;
+  const { rerender } = render(view());
+  const section = screen.getByText("正反的分歧").closest("details")!;
+  fireEvent.click(within(section).getByText("正反的分歧"));
+  expect([...section.querySelectorAll("blockquote")].map(block => block.textContent))
+    .toEqual(["判断" + first, "回应" + target, "前提" + second, consequence]);
+  fireEvent.click(within(section).getByRole("button", { name: /反/ }));
+  expect(follow).toHaveBeenCalledWith(antithesisId, { sourceNodeId: antithesisId, quote: target, quoteStart: 5 }, expect.anything());
+  graph.nodes[antithesisId].text = second + consequence;
+  rerender(view());
+  expect(section).not.toHaveTextContent(target);
+  expect(section).toHaveTextContent(second);
+  expect(graph.nodes[antithesisId].meta?.readingEvidence?.target).toBe(target);
+});
+
 it("shows grounded recurrence and offers its source instead of claiming another discovery", () => {
   const store = new BranchGraphStore(), root = store.createUserNode("只认领真正有张力的伏线。");
   const { thesisId } = store.createAssistantPair(root, { thesis: { text: "只把有张力的线索升格为债。", change: "新增了有张力的区分。",

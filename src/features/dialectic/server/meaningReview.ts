@@ -223,6 +223,10 @@ function proseVerdict(value: unknown, targets: EvidenceTargets, priorEvidence?: 
   const quote = (field: ReviewEvidenceField) => resolveEvidence(acceptedEvidence[field], targets[field]!);
   const passages: ReadingEvidence = { first: quote(targets.thesis ? "thesis" : "sourceA"),
     second: quote(targets.thesis ? "premise" : "sourceB"), consequence: quote("consequence") };
+  if (targets.target) {
+    const target = quote("target");
+    if (!passages.second.includes(target) && !passages.consequence.includes(target)) passages.target = target;
+  }
   if (targets.useA && targets.useB) passages.uses = [quote("useA"), quote("useB")];
   return { issues: [], passages };
 }
