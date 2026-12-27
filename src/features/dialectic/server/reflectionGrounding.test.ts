@@ -22,7 +22,8 @@ it("recognizes equivalent elapsed times without confusing the date of a recordin
   const source = "我弹了半年，只听了两分钟。";
   expect(reflectionIssues("你听了六个月。", source)[0]).toContain("弹了半年");
   expect(reflectionIssues("你听了三十分钟。", "我唱了半个小时。")[0]).toContain("唱了半个小时");
-  expect(reflectionIssues("你听了半年。", "我弹了半年，听了半年后才发现。")).toEqual([]);
+  for (const clause of ["才发现", "却发现", "我才意识到", "，接着又弹了一遍"])
+    expect(reflectionIssues("你听了半年。", "我弹了半年，听了半年后" + clause + "。")).toEqual([]);
   expect(reflectionIssues("你听了半年后，终于发现。", source)[0]).toContain("弹了半年");
   for (const date of ["半年前", "半年后"]) {
     const report = "我听了" + date + "的录音。";

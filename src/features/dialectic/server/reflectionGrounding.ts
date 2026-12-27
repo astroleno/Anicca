@@ -11,7 +11,7 @@ const notAnAssertion = /(?:假如|如果|假设|例如|若是|倘若|也许|可�
 // and perceiving it. Paraphrases, questions and deductions stay with the reviewer.
 // “听了半年后才发现” reports a duration. “听了半年前的录音” and
 // “听了半年后的录音” date the recording instead.
-const timedAction = /(听|看|演奏|弹|唱|写|画|讲|说)(?:错|对)?了((半|[零一二三四五六七八九十百两\d]{1,5})个?(小时|分钟|年|月|周|天|秒))(?!前|后(?!才|就|便|终于|仍|发现|开始|[，。！？；、,\s]|$))/gu;
+const timedAction = /(听|看|演奏|弹|唱|写|画|讲|说)(?:错|对)?了((半|[零一二三四五六七八九十百两\d]{1,5})个?(小时|分钟|年|月|周|天|秒))(?!前|后[的那这])/gu;
 const perception = (verb: string) => verb === "听" || verb === "看";
 const day = 86400;
 const unitSeconds: Record<string, number> = { 秒: 1, 分钟: 60, 小时: 3600, 天: day, 周: 7 * day };
