@@ -832,6 +832,20 @@ describe("independently evidenced changes for short pairs", () => {
     expect((await result.json()).synthesis.readingEvidence.uses).toHaveLength(2);
   });
 
+  it("separates who paused from what was expected without assuming a cause", async () => {
+    const content = "昨天试讲，今天听录音，讲清的地方反倒让我等了一下。";
+    const bad = { ...short, text: short.text + "没交代谁在等。" };
+    for (const output of [respond({ reading: bad }), respond({ synthesis: short }), respond({ synthesis: meaningCheck })])
+      generate.mockResolvedValueOnce(output);
+    const response = await synthesisPost(request({ ...paired, contextMessages: [{ role: "user", content }] }));
+    expect(response.status).toBe(200);
+    expect(generate.mock.calls[0][0].input).toContain("“让我等了一下”已点明");
+    expect(generate.mock.calls[0][0].input).toContain("过去的动作不能直接移到此刻");
+    expect(generate.mock.calls[1][0].input).toContain("不要因解释未定就抹去已知的主语");
+    expect(generate.mock.calls[2][0].input).not.toContain("没交代谁在等");
+    expect(generate).toHaveBeenCalledTimes(3);
+  });
+
   it("does not let a locally rejected reading or rejected replacement publish", async () => {
     const content = "讲路时我停了一下。为什么熟悉的地方反而讲不清路？";
     const first = { ...short, text: short.text + "你停了一拍。" };

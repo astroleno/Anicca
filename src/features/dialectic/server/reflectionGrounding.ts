@@ -64,14 +64,31 @@ export function reportedPause(passage: string) {
   return /(?:等|顿|迟疑|停|慢|愣|怔|迟|犹豫)(?:了|住了?)?(?:一下子?|一会儿?|片刻|一阵子?|一瞬间?)/u.exec(passage)?.[0];
 }
 
+// Keep the subject attached to the observation, even if the writer
+// cannot tell what caused it. Do not resolve implicit or competing actors.
+export function explicitPause(passage: string) {
+  const matches = [...passage.matchAll(/(让我|使我|我)(等|停|顿|怔|愣|迟疑|犹豫)(?:了|住了?)?(?:一下子?|一会儿?|片刻|一阵子?|一瞬间?)/gu)];
+  if (matches.length !== 1 || /["“「『][^"”」』]*$/u.test(passage.slice(0, matches[0].index))) return;
+  const match = matches[0];
+  return { quote: match[0], action: match[2] };
+}
+
 // A felt pause is not a measurement. Only flag explicit additions
 // about the reported pause. Leave figurative language, comparisons and
 // ambiguous causes to the independent reading review.
 function precisionIssues(text: string, material: string): string[] {
   const vague = reportedPause(material);
   if (!vague) return [];
-  const measured = /(?:等|顿|慢|停|愣|拖|迟|晚|早|延后|迟疑|停顿|等待|间隔|空白|晚到|延迟|相差)(?:了|有|出|整整|足足|长达|是|住){0,2}((?:半|[一二三四五六七八九十两\d]+)(?:个)?(?:节拍|拍|秒钟?|分钟|小节))(?!前|后[的那这]|摄|照|子)/gu;
+  const known = explicitPause(material);
   const issues = new Set<string>();
+  if (known) {
+    for (const denied of text.matchAll(/(?:没(?:有)?|未|不曾)(?:说|写|讲|说明|交代|提及)(?:清楚|清|明|出)?(?:了)?(?:到底|究竟)?(?:是)?谁(?:在)?(等|停|顿|怔|愣|迟疑|犹豫)(?!谁|的是|什么|着谁|候谁|你|我|他|她)/gu)) {
+      if (denied[1] === known.action && !/不是|并非|不能说/u.test(text.slice(Math.max(0, denied.index! - 4), denied.index))) {
+        issues.add("“" + known.quote + "”已写明动作属于叙述者。不要因解释未定就抹去已知的主语。");
+      }
+    }
+  }
+  const measured = /(?:等|顿|慢|停|愣|拖|迟|晚|早|延后|迟疑|停顿|等待|间隔|空白|晚到|延迟|相差)(?:了|有|出|整整|足足|长达|是|住){0,2}((?:半|[一二三四五六七八九十两\d]+)(?:个)?(?:节拍|拍|秒钟?|分钟|小节))(?!前|后[的那这]|摄|照|子)/gu;
   for (const line of text.split(/(?<=[。！？!?；\n])/u)) {
     if (/[?？]$/u.test(line)) continue;
     for (const hit of line.matchAll(measured)) {

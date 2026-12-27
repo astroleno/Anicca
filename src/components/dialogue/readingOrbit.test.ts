@@ -9,12 +9,21 @@ it("keeps the projected label out of the moving reader on either side", () => {
   for (const width of [1120, 1440, 1920]) {
     const center = width / 2;
     for (const side of [-1, 1]) {
-      expect(readingCaptionClear(center + side * 332, 152, width)).toBe(false);
-      expect(readingCaptionClear(center + side * 332, 80, width)).toBe(true);
-      expect(readingCaptionClear(center + side * 360, 152, width)).toBe(true);
-      expect(readingCaptionClear(center, 80, width)).toBe(false);
+      const anchor = side < 0 ? "18%" : "82%";
+      const shift = (distance: number) => side * (distance - center * .64);
+      expect(readingCaptionClear(anchor, shift(332), 152, width)).toBe(false);
+      expect(readingCaptionClear(anchor, shift(332), 80, width)).toBe(true);
+      expect(readingCaptionClear(anchor, 0, 152, width)).toBe(true);
+      expect(readingCaptionClear(anchor, shift(-400), 80, width)).toBe(false);
     }
   }
+});
+
+it("waits for the actual button translation to clear the column", () => {
+  // At frame 15 the target was at 82%, while the label was at x=964.
+  expect(readingCaptionClear("82%", -217.274, 152, 1440)).toBe(false);
+  expect(readingCaptionClear("82%", -83.625, 152, 1440)).toBe(true);
+  expect(readingCaptionClear("", 0, 152, 1440)).toBe(false);
 });
 
 it("has no orbit without a seed to read", () => {

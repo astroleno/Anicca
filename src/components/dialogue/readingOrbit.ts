@@ -18,9 +18,14 @@ type Side = "left" | "right";
 export const READING_COLUMN_MAX_WIDTH = 520;
 // Use the projected caption box, not the spring's destination. Keep
 // clearance for the reader's entrance translation and text antialiasing.
-export function readingCaptionClear(x: number, width: number, stageWidth: number) {
-  const margin = 24;
-  return Math.abs(x - stageWidth / 2) >= (READING_COLUMN_MAX_WIDTH + width) / 2 + margin;
+export function readingCaptionClear(anchor: string, deltaX: number, width: number, stageWidth: number) {
+  // A projected sphere's centre can lag the CSS anchor during a scene
+  // change. Reconstruct exactly the transform applied to the button.
+  if (!anchor.endsWith("%")) return false;
+  const origin = Number.parseFloat(anchor) * stageWidth / 100;
+  const direction = Math.sign(origin - stageWidth / 2);
+  const gap = direction * (origin + deltaX - stageWidth / 2) - (READING_COLUMN_MAX_WIDTH + width) / 2;
+  return gap >= 18;
 }
 
 // Leave room for the projected seed, its caption, and the gap to the text column.

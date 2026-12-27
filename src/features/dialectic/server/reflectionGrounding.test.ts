@@ -74,3 +74,13 @@ describe("felt pauses versus measured timing", () => {
     expect(reflectionIssues("你停了半拍。", "我在这里停了半拍。")).toEqual([]);
   });
 });
+
+it("distinguishes a named observer from an unknown object or cause", () => {
+  const source = "现在听原曲，弹对的地方反倒让我等了一下。";
+  for (const sentence of ["没说是谁在等、等什么。", "原话没有交代谁在等。", "没写明谁等了一下。"])
+    expect(reflectionIssues(sentence, source)[0]).toContain("让我等了一下");
+  for (const sentence of ["没说等什么。", "没说谁在等谁。", "没有说是谁在停。", "并非没说是谁在等。"])
+    expect(reflectionIssues(sentence, source)).toEqual([]);
+  expect(reflectionIssues("没说是谁在等。", "她说“我等了一下”，不知念的是谁的台词。")).toEqual([]);
+  expect(reflectionIssues("没说是谁在等。", "等了一下，车开了。")).toEqual([]);
+});

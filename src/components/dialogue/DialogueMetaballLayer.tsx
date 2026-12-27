@@ -464,8 +464,8 @@ export function DialogueMetaballLayer({ hostRef, onStateChange, rendererMode = "
             if (caption.caption.style.transform !== transform) caption.caption.style.transform = transform;
             // The text is counter-scaled, so both the measured width and
             // the layout correction are in pixels. No DOM read per frame.
-            const clear = reading && readingCaptionClear(
-              caption.x + (offsets[caption.id]?.x || 0), caption.width, trackRect.width);
+            const clear = reading && readingCaptionClear(caption.element.style.left,
+              (motionOffsets.get(caption.id)?.x || 0) + (offsets[caption.id]?.x || 0), caption.width, trackRect.width);
             if (clear) {
               if (!caption.caption.style.getPropertyValue("--reading-caption-clear")) {
                 caption.caption.style.setProperty("--reading-caption-clear", "visible");
