@@ -1431,6 +1431,7 @@ export function BubbleStage({
               const encounterSide = deferredSourceIds ? (deferredSourceIds[0] === node.id ? -1 : 1) : undefined;
               const compactOrdinarySeed = compactOrdinary && Boolean(ordinaryTier);
               const seedRole = stageSeedRole(node);
+              const baseColor = node.semanticColor ?? semanticSeedColor(seedRole, node.generation, polarity);
               const ordinaryMarker = pole || node.branchType || (seedRole === "synthesis" ? "合" : undefined);
               const synthesisSize = synthesisGeometry[node.id];
               const isCommonParent = Boolean(synthesisSize && node.id === commonParentId);
@@ -1513,7 +1514,8 @@ export function BubbleStage({
                     {
                       left: encounterSide ? undefined : `${position.x}%`,
                       top: encounterSide ? undefined : `${position.y}%`,
-                      "--seed-semantic-color": mistPigment(node.semanticColor ?? semanticSeedColor(seedRole, node.generation, polarity)).map(channel => `${channel * 100}%`).join(" "),
+                      "--seed-semantic-color": baseColor.map(channel => `${channel * 100}%`).join(" "),
+                      "--seed-mist-color": mistPigment(baseColor).map(channel => `${channel * 100}%`).join(" "),
                       ...sourceColorStyle(node.sourceColors),
                       "--stage-node-drag-x": "0px",
                       "--stage-node-drag-y": "0px",

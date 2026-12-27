@@ -136,7 +136,7 @@ function layoutOwnedSeedLabels(
     const widths = !label.wrapSourceTitle && (label.followSource || label.followSeed)
       ? new Set([label.width, Math.max(44, label.width - 12), Math.max(44, label.width - 24), 44])
       : [label.width];
-    const ranked: { box: SeedLabelBox; score: number }[] = [];
+    const ranked: { box: SeedLabelBox; score: number; detached: boolean }[] = [];
     for (const captionWidth of widths) {
       const halfWidth = captionWidth / 2, halfHeight = label.height / 2;
       const minX = margin + halfWidth, maxX = width - margin - halfWidth;
@@ -186,10 +186,15 @@ function layoutOwnedSeedLabels(
           ? spacing * 2 + Math.abs(x - owner.x) * 2 + movement
             + Math.max(0, 16 - halfDistance) * 10 + Math.max(0, own - titleHeight) * 80 + (lostWidth ? 200 + lostWidth * 4 : 0)
           : label.followSeed ? spacing * 2 + movement + Math.abs(x - label.x) + lostWidth * 3 + (wrong ? 80 : 0) : movement;
-        ranked.push({ box, score });
+        // For long titles with a duplicate marker, keeping every character
+        // can put the title halfway between its source and the other one.
+        // Try a readable slot on its own side before that last resort.
+        const detached = Boolean(label.followSource && owner && (own > titleHeight - .5 ||
+          (peer && Math.abs(owner.x - peer.x) > 70 && halfDistance < 16)));
+        ranked.push({ box, score, detached });
       }
     }
-    return ranked.sort((a, b) => a.score - b.score).slice(0, 36);
+    return ranked.sort((a, b) => Number(a.detached) - Number(b.detached) || a.score - b.score).slice(0, 36);
   });
   const overlaps = (a: SeedLabelBox, b: SeedLabelBox) =>
     Math.abs(a.x - b.x) < (a.width + b.width) / 2 + gap - .01 &&

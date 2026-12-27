@@ -50,6 +50,29 @@ it.each([false, true])("keeps compact captions attached to actual source instanc
   }
   expect(layoutSeedLabels([...labels].reverse(), 320, 350, surfaces, { top: 30, bottom: 33 })).toEqual(offsets);
 });
+it.each([-1, 1])("keeps a long copy title on its own side after expanding sources (%s)", side => {
+  const x = (value: number) => 160 + side * (value - 160);
+  const surfaces = [
+    { id: "result", x: x(160), y: 296.5, radius: 39.5, hitRadius: 42.7 },
+    { id: "other", x: x(86.4), y: 212, radius: 27.6, hitRadius: 29.8 },
+    { id: "copy", x: x(233.6), y: 212, radius: 27.6, hitRadius: 29.8 },
+    ...[[51, 149], [269, 149], [38, 312], [282, 312], [282, 362]].map(([left, y], i) =>
+      ({ id: String(i), x: x(left), y, radius: 18, hitRadius: 22 }))
+  ];
+  const copy = { id: "copy", x: x(233.6), y: 272.6, width: 108, height: 46, followSource: true, titleHeight: 16, titleOffsetY: 3 };
+  const offsets = layoutSeedLabels([
+    copy,
+    { id: "other", x: x(86.4), y: 263.6, width: 80, height: 28, titleHeight: 16, wrapSourceTitle: true, followSource: true },
+    { id: "result", x: 160, y: 360, width: 104, height: 28 }
+  ], 320, 568, surfaces, { top: 120, bottom: 185 });
+  const position = offsets.copy;
+  const dx = Math.max(0, Math.abs(position.x) - (position.width! - 4) / 2);
+  const dy = Math.max(0, Math.abs(copy.y + position.y + copy.titleOffsetY - 212) - copy.titleHeight / 2);
+  expect(Math.hypot(dx, dy) - 27.6).toBeLessThanOrEqual(copy.titleHeight);
+  expect((copy.x + position.x - 160) * side).toBeGreaterThanOrEqual(16);
+  expect(position.width).toBeGreaterThanOrEqual(44);
+});
+
 it("connects displaced captions to their own surface and leaves clear nearby captions undecorated", () => {
   const surfaces = [{ id: "a", x: 80, y: 80, radius: 30 }, { id: "b", x: 230, y: 80, radius: 30 }];
   const caption = { id: "a", x: 80, y: 130, width: 60, height: 20 };

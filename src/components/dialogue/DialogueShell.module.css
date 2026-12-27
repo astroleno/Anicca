@@ -4487,6 +4487,7 @@
    The extra paint is outside the button but never expands its hit area. */
 .shell .stageTrack:not([data-metaball-renderer="ready"]) .stageNode[data-metaball-role] {
   --seed-fill: rgb(var(--seed-semantic-color));
+  --seed-wash: color-mix(in srgb, var(--seed-fill) 20%, rgb(var(--seed-mist-color)));
   border-color: transparent;
   background: transparent;
   box-shadow: none;
@@ -4507,7 +4508,7 @@
   border-radius: 0;
   mask-image: radial-gradient(ellipse closest-side, #000 50%, transparent 100%);
   z-index: -1;
-  background: radial-gradient(ellipse at 49% 51%, var(--seed-fill) 5%, transparent 68%);
+  background: radial-gradient(ellipse at 49% 51%, var(--seed-wash) 5%, transparent 68%);
   filter: none;
   opacity: .79;
 }
@@ -4516,7 +4517,7 @@
   background:
     radial-gradient(ellipse 37% 47% at 36% 58%, var(--seed-source-left), transparent 96%),
     radial-gradient(ellipse 37% 46% at 66% 43%, var(--seed-source-right), transparent 96%),
-    radial-gradient(ellipse at 50% 50%, var(--seed-fill, #ee82b2) 16%, transparent 68%);
+    radial-gradient(ellipse at 50% 50%, var(--seed-wash, #ee82b2) 16%, transparent 68%);
 }
 .shell .stageTrack:not([data-metaball-renderer="ready"]) .stagePendingSynthesis[data-seed-source-colors] {
   background: transparent;
