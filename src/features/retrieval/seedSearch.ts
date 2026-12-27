@@ -11,14 +11,14 @@ export type SeedHit<T> = { item: T; score: number; field?: Field; fields?: SeedS
 
 const negativeWord = /不再|不能|不会|不要|不该|不是|不得|不准|不应该|不应|不想|不愿意|不愿|不可以|无需|没有|没能|从未|从不|别再|拒绝|不|没|未|别|无/u;
 const negation = new RegExp("^(" + negativeWord.source + ")$", "u");
-const negativeGap = new RegExp("(" + negativeWord.source + ")[ \\t]+(?=\\p{Script=Han})", "gu");
+const negativeGap = new RegExp("(" + negativeWord.source + ")[\\s\\u200b]+(?=\\p{Script=Han})", "gu");
 const negativeAction = new RegExp("^(?:" + negativeWord.source + ")\\p{Script=Han}", "u");
 
 export function isNegativeAction(term: string) { return negativeAction.test(term); }
 
 export function foldSearchText(text: string) {
   const folded = text.normalize("NFKC").toLowerCase().trim();
-  return /[ \t]/u.test(folded) ? folded.replace(negativeGap, "$1") : folded;
+  return /[\s\u200b]/u.test(folded) ? folded.replace(negativeGap, "$1") : folded;
 }
 
 // Built only for a picker or an overview, and discarded with its graph revision.
@@ -143,7 +143,7 @@ function originalRange(text: string, term: string, offset: number) {
   // Restore the spaces removed between a negation and its action before
   // mapping normalized characters back to the reader's original glyphs.
   let end = offset + term.length;
-  if (/\s/u.test(trimmed)) {
+  if (/[\s\u200b]/u.test(trimmed)) {
     for (const gap of trimmed.normalize("NFKC").toLowerCase().matchAll(negativeGap)) {
       const at = gap.index + gap[1].length;
       if (at >= end) break;

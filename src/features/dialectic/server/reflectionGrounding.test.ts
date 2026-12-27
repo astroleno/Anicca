@@ -9,6 +9,10 @@ it("keeps the duration of a reported action attached to that action", () => {
     expect(reflectionIssues(text, input)).toEqual([]);
   expect(reflectionIssues("听了半年。", input + "我也听了半年。")).toEqual([]);
   expect(reflectionIssues("你听了半年。", input + "我还听了六个月。")).toEqual([]);
+  expect(reflectionIssues("你听了半年。", input + "我只听了两分钟。")[0]).toContain("弹错了半年");
+  expect(reflectionIssues("你听了半年。", "我弹了半年，也听了180天。")).toEqual([]);
+  expect(reflectionIssues("听了半个小时。", "我唱了半个小时，也听了三十分钟。")).toEqual([]);
+  expect(reflectionIssues("听了半个小时。", "我唱了半个小时，只听了十分钟。")[0]).toContain("唱了半个小时");
   expect(reflectionIssues("是这样吗？你听了半年。", input)[0]).toContain("弹错了半年");
   for (const line of ["你弹了半年，不是听了半年。", "不能从演奏时长推出听了半年。", "“听了半年”是误读。", "听了半年的说法没有依据。"])
     expect(reflectionIssues(line, input), line).toEqual([]);

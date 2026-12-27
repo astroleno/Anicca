@@ -9,8 +9,25 @@ const notAnAssertion = /(?:假如|如果|假设|例如|若是|倘若|也许|可�
 
 // Only flag an explicit duration that moves between performing an action
 // and perceiving it. Paraphrases, questions and deductions stay with the reviewer.
-const timedAction = /(听|看|演奏|弹|唱|写|画|讲|说)(?:错|对)?了((?:半|[零一二三四五六七八九十百两\d]{1,5})个?(?:小时|分钟|年|月|周|天|秒))(?![前后])/gu;
+const timedAction = /(听|看|演奏|弹|唱|写|画|讲|说)(?:错|对)?了((半|[零一二三四五六七八九十百两\d]{1,5})个?(小时|分钟|年|月|周|天|秒))(?![前后])/gu;
 const perception = (verb: string) => verb === "听" || verb === "看";
+const day = 86400;
+const unitSeconds: Record<string, number> = { 秒: 1, 分钟: 60, 小时: 3600, 天: day, 周: 7 * day };
+
+// Only rule out a paraphrase if the durations cannot overlap. Calendar
+// months vary in length. Leave unfamiliar numerals to the semantic reviewer.
+function durationRange(match: RegExpMatchArray) {
+  const digits = match[3].replace(/两/gu, "二").replace(/[零一二三四五六七八九]/gu, n => String("零一二三四五六七八九".indexOf(n)));
+  const count = digits === "半" ? .5 : Number(digits.replace(/^(\d?)十(\d?)$/u, (_, tens, ones) => (tens || "1") + (ones || "0")));
+  if (!Number.isFinite(count)) return;
+  const unit = match[4];
+  if (unit === "年" || unit === "月") {
+    const months = count * (unit === "年" ? 12 : 1);
+    return [months * 28 * day, months * 31 * day];
+  }
+  const seconds = count * unitSeconds[unit];
+  return [seconds, seconds];
+}
 
 export function durationIssues(text: string, userMaterial: string): string[] {
   const stated = [...userMaterial.matchAll(timedAction)];
@@ -23,11 +40,15 @@ export function durationIssues(text: string, userMaterial: string): string[] {
       const after = clause.slice(match.index + match[0].length);
       if (notAnAssertion.test(prefix) || /若|假使|未说|并不|不是|不等于|不代表|不能|推不出|不足以|未曾|没(?:有)?说/u.test(prefix) ||
         /[“「『"][^”」』"]*$/u.test(prefix) || /^(?:的说法)?(?:没有依据|并无依据|是误读|不成立)/u.test(after)) continue;
-      // If both actions have a stated duration, paraphrases such as 六个月
-      // and 半年 make an exact string comparison inconclusive.
-      if (stated.some(entry => perception(entry[1]) === perception(match[1]))) continue;
-      const same = stated.find(entry => entry[2] === match[2]);
-      if (same) issues.add("原话写的是“" + same[0] + "”，不能据此写成“" + match[0] + "”。保留时长原来修饰的动作。");
+      const same = stated.find(entry => entry[2] === match[2] && perception(entry[1]) !== perception(match[1]));
+      if (!same) continue;
+      const span = durationRange(match);
+      if (stated.some(entry => {
+        if (perception(entry[1]) !== perception(match[1])) return false;
+        const other = durationRange(entry);
+        return !span || !other || (other[0] <= span[1] && other[1] >= span[0]);
+      })) continue;
+      issues.add("原话写的是“" + same[0] + "”，不能据此写成“" + match[0] + "”。保留时长原来修饰的动作。");
     }
   }
   return [...issues];

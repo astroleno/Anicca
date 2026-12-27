@@ -175,7 +175,7 @@ describe("workspace graph retrieval", () => {
   it("shares mixed-script boundaries and keeps negation bound in a phrase", () => {
     const store = new BranchGraphStore();
     store.createUserNode("下雨 rain，继续测试。花园已完成交接，没有遗漏。");
-    const right = store.createUserNode("ＡＩ 的测试还在进行。花园的花名册没有 交接。");
+    const right = store.createUserNode("ＡＩ 的测试还在进行。花园的花名册没有\n交接。");
     const graph = store.getGraph();
     for (const query of ["AI测试", "花园没有交接", "花园 没有 交接"]) expect(findByLabelOrText(graph, query).map(x => x.node.id)).toEqual([right]);
   });

@@ -102,6 +102,11 @@ describe("local seed search", () => {
     node.text = "  ﬃ没有  到场，也不能　 交接钥匙。";
     expect(hitExcerpt(find("不能交接")[0])).toMatchObject({ before: "  ﬃ没有  到场，也", match: "不能　 交接", after: "钥匙。" });
     expect(hitExcerpt(find("钥匙")[0])?.before).toBe("  ﬃ没有  到场，也不能　 交接");
+    for (const gap of ["\n", "\r\n", "\u200b"]) {
+      node.text = "花园 没有" + gap + "交接";
+      expect(find(node.text)).toHaveLength(1);
+      expect(hitExcerpt(find("没有交接")[0])).toMatchObject({ before: "花园 ", match: "没有" + gap + "交接" });
+    }
   });
 
   it("matches and highlights the same complete Latin word in context", () => {
