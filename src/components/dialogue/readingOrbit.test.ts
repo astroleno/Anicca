@@ -1,9 +1,21 @@
 import type { DialogueStageNode } from "@/features/dialectic/viewModel";
 import { defaultThinkingSpace, johariThinkingSpace } from "@/features/perspectives/model";
-import { arrangeReadingOrbit, readingInvitations, readingOrbitLayoutForSize } from "./readingOrbit";
+import { arrangeReadingOrbit, readingInvitations, readingOrbitLayoutForSize, readingCaptionClear } from "./readingOrbit";
 
 const seed = (id: string, relation: DialogueStageNode["relation"], branchType?: DialogueStageNode["branchType"]): DialogueStageNode =>
   ({ id, label: id, kind: "assistant", relation, branchType, seedX: 50, seedY: 50 });
+
+it("keeps the projected label out of the moving reader on either side", () => {
+  for (const width of [1120, 1440, 1920]) {
+    const center = width / 2;
+    for (const side of [-1, 1]) {
+      expect(readingCaptionClear(center + side * 332, 152, width)).toBe(false);
+      expect(readingCaptionClear(center + side * 332, 80, width)).toBe(true);
+      expect(readingCaptionClear(center + side * 360, 152, width)).toBe(true);
+      expect(readingCaptionClear(center, 80, width)).toBe(false);
+    }
+  }
+});
 
 it("has no orbit without a seed to read", () => {
   expect(arrangeReadingOrbit([seed("a", "child")], null, "sides")).toBeNull();

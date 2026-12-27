@@ -6,6 +6,7 @@ import styles from "./DialogueShell.module.css";
 import { formingTargets } from "./liquid/dynamics";
 import { LiquidMotion } from "./liquid/motion";
 import { LiquidDepthMotion } from "./liquid/depth";
+import { readingCaptionClear } from "./readingOrbit";
 import { captionInk } from "./liquid/color";
 import { AsyncPixelReadback, type PixelReadback } from "./liquid/pixelReadback";
 import type { LiquidRendererMode, LiquidRendererStatus } from "./liquid/preference";
@@ -248,6 +249,7 @@ export function DialogueMetaballLayer({ hostRef, onStateChange, rendererMode = "
         caption.style.removeProperty("--stage-label-offset-y");
         caption.style.removeProperty("--source-caption-width");
         caption.style.removeProperty("--stage-owned-caption-visibility");
+        caption.style.removeProperty("--reading-caption-clear");
       }
       for (const leader of host.querySelectorAll<HTMLElement>("[data-seed-leader]")) {
         leader.hidden = true; leader.style.removeProperty("width"); leader.style.removeProperty("transform");
@@ -460,6 +462,17 @@ export function DialogueMetaballLayer({ hostRef, onStateChange, rendererMode = "
             // React's flat fallback stays on the button and resumes on GL loss.
             const transform = `translate(calc(-50% + ${x}px), ${y}px) scale(${1 / scale})`;
             if (caption.caption.style.transform !== transform) caption.caption.style.transform = transform;
+            // The text is counter-scaled, so both the measured width and
+            // the layout correction are in pixels. No DOM read per frame.
+            const clear = reading && readingCaptionClear(
+              caption.x + (offsets[caption.id]?.x || 0), caption.width, trackRect.width);
+            if (clear) {
+              if (!caption.caption.style.getPropertyValue("--reading-caption-clear")) {
+                caption.caption.style.setProperty("--reading-caption-clear", "visible");
+              }
+            } else if (caption.caption.style.getPropertyValue("--reading-caption-clear")) {
+              caption.caption.style.removeProperty("--reading-caption-clear");
+            }
             const width = offsets[caption.id]?.width;
             if (width === undefined) caption.caption.style.removeProperty("--source-caption-width");
             else caption.caption.style.setProperty("--source-caption-width", `${width}px`);

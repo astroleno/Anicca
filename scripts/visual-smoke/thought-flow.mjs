@@ -558,6 +558,36 @@ export async function runThoughtFlow(browser, { baseUrl, outputDir, setActivePag
           stageArea: [area.stage, enlarged.stage], focusDiameters: [area.diameter, enlarged.diameter] };
         await activate(page.getByRole("button", { name: "展开来源", exact: true }));
       }
+      // The panel can be fully legible while the satellites are still
+      // moving. A settled screenshot would miss captions crossing the text.
+      const watchTitles = spec.width >= 1280 && spec.height >= 640;
+      if (watchTitles) await page.evaluate(() => {
+        const sample = { frames: 0, crossings: 0, visible: 0, total: 0, stable: 0, minGap: null };
+        window.__readingTitles = sample;
+        const tick = () => {
+          if (window.__readingTitles !== sample) return;
+          const panel = document.querySelector('#dialogue-reading-drawer[data-open="true"] [data-testid="dialogue-panel"]');
+          if (panel) {
+            const bounds = panel.getBoundingClientRect();
+            const labels = document.querySelectorAll('[data-reading-role="satellite"] [data-seed-caption]');
+            sample.total = labels.length;
+            sample.visible = 0;
+            sample.frames++;
+            for (const label of labels) {
+              const css = getComputedStyle(label);
+              const box = label.getBoundingClientRect();
+              if (css.visibility !== "visible" || Number(css.opacity) === 0 || !box.width) continue;
+              const gap = Math.max(bounds.left - box.right, box.left - bounds.right);
+              sample.minGap = Math.min(sample.minGap ?? gap, gap);
+              if (gap < 0) sample.crossings++;
+              sample.visible++;
+            }
+            sample.stable = sample.visible && sample.visible === sample.total ? sample.stable + 1 : 0;
+          }
+          requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      });
       await readSynthesis();
       await reading.getByTestId("dialogue-panel").waitFor();
       assert.equal(await panel.getByRole("heading", { level: 2 }).innerText(), synthesis.meta.label);
@@ -574,6 +604,16 @@ export async function runThoughtFlow(browser, { baseUrl, outputDir, setActivePag
       });
       assert.equal(settledContent.opacity, "1");
       assert.match(settledContent.filter, /^(none|blur\(0px\))$/);
+      let titleMotion;
+      if (watchTitles) {
+        await page.waitForFunction(() => window.__readingTitles.stable >= 4, undefined, { timeout: 8000 });
+        titleMotion = await page.evaluate(() => {
+          const result = window.__readingTitles;
+          delete window.__readingTitles;
+          return result;
+        });
+        assert.equal(titleMotion.crossings, 0, "Moving captions must stay outside the reading column");
+      }
       await shot("synthesis-reading");
       await activate(actions.getByRole("button", { name: "组合", exact: true }));
       await choices.waitFor();
@@ -608,7 +648,7 @@ export async function runThoughtFlow(browser, { baseUrl, outputDir, setActivePag
       assert(calls.every(call => call.status === 200));
       results.push({ ...spec, passed: true, live, renderer, requestCount: calls.length, nodeCount: Object.keys(graph.nodes).length,
         inquiryId: response.id, synthesisId: synthesis.id, synthesisLayout, sourceLayout, synthesisTiers, sourceTiers, dragEvidence,
-        readingPosition, quoteStart: response.meta.inquiry.quoteStart, layout, errors, calls });
+        titleMotion, readingPosition, quoteStart: response.meta.inquiry.quoteStart, layout, errors, calls });
     } catch (error) {
       await shot("failure").catch(() => {});
       await writeFile(path.join(outputDir, `${prefix}-failure.json`), JSON.stringify({ error: String(error), calls, errors }, null, 2));

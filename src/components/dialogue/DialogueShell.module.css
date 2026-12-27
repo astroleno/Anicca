@@ -4953,6 +4953,11 @@
   visibility: hidden;
   transition: none;
 }
+/* The spring can cross the reader more than once. Hide immediately
+   on entry, then restore the caption only with a clear projected box. */
+.shell[data-reading="true"] .stageTrack[data-metaball-renderer="ready"] .stageNode[data-reading-role="satellite"] .stageNodeInner {
+  visibility: var(--reading-caption-clear, hidden);
+}
 .shell[data-reading="true"] .stageNode[data-reading-role="satellite"] .stageNodeInner { opacity: .94; max-width: 152px; }
 .shell[data-reading="true"] .stageNode[data-reading-role="satellite"]:is(:hover, :focus-visible) .stageNodeInner { opacity: 1; }
 .stageNode[data-reading-role="satellite"] .stageNodeInner strong { font-size: 13px; }

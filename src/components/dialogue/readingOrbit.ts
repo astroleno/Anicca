@@ -16,6 +16,13 @@ export type ReadingInvitation = { label: string; self: Sign; others: Sign; x: nu
 type Side = "left" | "right";
 
 export const READING_COLUMN_MAX_WIDTH = 520;
+// Use the projected caption box, not the spring's destination. Keep
+// clearance for the reader's entrance translation and text antialiasing.
+export function readingCaptionClear(x: number, width: number, stageWidth: number) {
+  const margin = 24;
+  return Math.abs(x - stageWidth / 2) >= (READING_COLUMN_MAX_WIDTH + width) / 2 + margin;
+}
+
 // Leave room for the projected seed, its caption, and the gap to the text column.
 const MIN_READING_GUTTER_WIDTH = 300;
 const MIN_SIDE_VIEWPORT_HEIGHT = 640;
