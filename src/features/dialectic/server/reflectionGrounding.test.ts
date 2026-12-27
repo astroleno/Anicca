@@ -18,6 +18,19 @@ it("keeps the duration of a reported action attached to that action", () => {
     expect(reflectionIssues(line, input), line).toEqual([]);
 });
 
+it("recognizes equivalent elapsed times without confusing the date of a recording for listening time", () => {
+  const source = "我弹了半年，只听了两分钟。";
+  expect(reflectionIssues("你听了六个月。", source)[0]).toContain("弹了半年");
+  expect(reflectionIssues("你听了三十分钟。", "我唱了半个小时。")[0]).toContain("唱了半个小时");
+  expect(reflectionIssues("你听了半年。", "我弹了半年，听了半年后才发现。")).toEqual([]);
+  expect(reflectionIssues("你听了半年后，终于发现。", source)[0]).toContain("弹了半年");
+  for (const date of ["半年前", "半年后"]) {
+    const report = "我听了" + date + "的录音。";
+    expect(reflectionIssues(report, source)).toEqual([]);
+    expect(reflectionIssues("你听了半年。", source + report)[0]).toContain("弹了半年");
+  }
+});
+
 it("checks the whole archived text including assertions after a colon", () => {
   const flagged = synthesis.filter(item => item.id.startsWith("ph12-") &&
     reflectionIssues(item.text, item.question.join("\n")).length > 0);

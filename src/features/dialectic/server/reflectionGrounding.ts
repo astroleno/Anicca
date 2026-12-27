@@ -9,7 +9,9 @@ const notAnAssertion = /(?:假如|如果|假设|例如|若是|倘若|也许|可�
 
 // Only flag an explicit duration that moves between performing an action
 // and perceiving it. Paraphrases, questions and deductions stay with the reviewer.
-const timedAction = /(听|看|演奏|弹|唱|写|画|讲|说)(?:错|对)?了((半|[零一二三四五六七八九十百两\d]{1,5})个?(小时|分钟|年|月|周|天|秒))(?![前后])/gu;
+// “听了半年后才发现” reports a duration. “听了半年前的录音” and
+// “听了半年后的录音” date the recording instead.
+const timedAction = /(听|看|演奏|弹|唱|写|画|讲|说)(?:错|对)?了((半|[零一二三四五六七八九十百两\d]{1,5})个?(小时|分钟|年|月|周|天|秒))(?!前|后(?!才|就|便|终于|仍|发现|开始|[，。！？；、,\s]|$))/gu;
 const perception = (verb: string) => verb === "听" || verb === "看";
 const day = 86400;
 const unitSeconds: Record<string, number> = { 秒: 1, 分钟: 60, 小时: 3600, 天: day, 周: 7 * day };
@@ -30,7 +32,9 @@ function durationRange(match: RegExpMatchArray) {
 }
 
 export function durationIssues(text: string, userMaterial: string): string[] {
-  const stated = [...userMaterial.matchAll(timedAction)];
+  const stated = [...userMaterial.matchAll(timedAction)].map(entry => ({
+    action: entry[0], perceived: perception(entry[1]), span: durationRange(entry),
+  }));
   if (!stated.length) return [];
   const issues = new Set<string>();
   for (const clause of text.split(/(?<=[。；！？!?\n])/u)) {
@@ -40,15 +44,17 @@ export function durationIssues(text: string, userMaterial: string): string[] {
       const after = clause.slice(match.index + match[0].length);
       if (notAnAssertion.test(prefix) || /若|假使|未说|并不|不是|不等于|不代表|不能|推不出|不足以|未曾|没(?:有)?说/u.test(prefix) ||
         /[“「『"][^”」』"]*$/u.test(prefix) || /^(?:的说法)?(?:没有依据|并无依据|是误读|不成立)/u.test(after)) continue;
-      const same = stated.find(entry => entry[2] === match[2] && perception(entry[1]) !== perception(match[1]));
-      if (!same) continue;
       const span = durationRange(match);
-      if (stated.some(entry => {
-        if (perception(entry[1]) !== perception(match[1])) return false;
-        const other = durationRange(entry);
-        return !span || !other || (other[0] <= span[1] && other[1] >= span[0]);
-      })) continue;
-      issues.add("原话写的是“" + same[0] + "”，不能据此写成“" + match[0] + "”。保留时长原来修饰的动作。");
+      if (!span) continue;
+      const perceived = perception(match[1]);
+      // A supported reading only needs to be possible. To accuse a reading
+      // of moving the time to another action, require equivalent durations.
+      if (stated.some(({ perceived: kind, span: other }) =>
+        kind === perceived && (!other || (other[0] <= span[1] && other[1] >= span[0])))) continue;
+      const source = stated.find(({ perceived: kind, span: other }) =>
+        kind !== perceived && other && other[0] === span[0] && other[1] === span[1]);
+      if (!source) continue;
+      issues.add("原话写的是“" + source.action + "”，不能据此写成“" + match[0] + "”。保留时长原来修饰的动作。");
     }
   }
   return [...issues];
