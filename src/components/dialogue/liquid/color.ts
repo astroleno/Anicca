@@ -51,6 +51,18 @@ const normalizeHue = (hue: number) => (hue % 360 + 360) % 360;
 const encodeSrgb = (value: number) => value <= .0031308 ? 12.92 * value : 1.055 * value ** (1 / 2.4) - .055;
 const clampSrgb = (value: number) => Math.min(1, Math.max(0, value));
 
+/** Display pigment only. Preserve the low-chroma semantic colors used for
+ * inheritance and apply the same wash to each side of a synthesis. */
+export function mistPigment(color: Rgb): Rgb {
+  const [r, g, b] = color;
+  const chroma = Math.max(r, g, b) - Math.min(r, g, b);
+  const light = .2126 * r + .7152 * g + .0722 * b;
+  const saturation = Math.min(3, .64 / Math.max(.01, chroma));
+  const pigment = color.map(channel => clampSrgb(light - .12 + (channel - light) * saturation)) as Rgb;
+  // The almost achromatic first thought keeps a trace of the opening rose.
+  return mixRgb(pigment, [1, .49, .63], clampSrgb((.135 - chroma) / .09));
+}
+
 /** Use the saved reading, never the camera or the current framework. Opposite
  * ends rotate the hue in opposite directions within the original role family. */
 export function seedColorPolarity(perspective: SeedPerspective | undefined): SeedColorPolarity | undefined {

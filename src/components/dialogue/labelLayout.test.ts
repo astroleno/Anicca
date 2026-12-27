@@ -2,6 +2,20 @@ import { layoutSeedLabels, separateSeedLabels, seedLabelLeader, type SeedLabelBo
 
 const label = (id: string, x: number, y: number): SeedLabelBox => ({ id, x, y, width: 116, height: 64 });
 
+it("keeps short titles inside their own mist and clears neighbouring touch targets", () => {
+  const boxes = [
+    { id: "a", x: 90, y: 157, width: 110, height: 26, followSeed: true, inMist: true },
+    { id: "b", x: 278, y: 157, width: 100, height: 26, followSeed: true, inMist: true }
+  ];
+  const surfaces = boxes.map(({ id, x }) => ({ id, x, y: 101, radius: 33 }));
+  const place = (extra = [] as typeof surfaces) => layoutSeedLabels(boxes, 360, 480, [...surfaces, ...extra], { top: 52, bottom: 80 });
+  expect(place()).toEqual({ a: { x: 0, y: -56, width: 110 }, b: { x: 0, y: -56, width: 100 } });
+  const crowded = place([{ id: "c", x: 146, y: 100, radius: 22 }]);
+  expect(crowded.a.y).not.toEqual(-56);
+  expect(layoutSeedLabels(boxes, 360, 480, surfaces, { top: 92, bottom: 0 }).a.y).not.toEqual(-56);
+  expect(layoutSeedLabels(boxes.map(box => ({ ...box, inMist: false })), 360, 480, surfaces).a.y).not.toEqual(-56);
+});
+
 it.each([false, true])("keeps compact captions attached to actual source instance IDs (single: %s)", single => {
   const surfaces = [
     { id: "copy-left", x: 80, y: 134, radius: 30 },

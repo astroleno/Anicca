@@ -57,6 +57,7 @@ import {
 } from "@/features/dialectic/controller";
 import { observeDialogueViewport } from "@/features/dialectic/platform";
 import { buildSeedContext, fissionPair, ordinarySourcePair, seedLabel } from "@/features/dialectic/seeds";
+import { seedTitle } from "@/features/dialectic/seedTitle";
 import { buildSeedInstanceScene, seedConceptId, seedInstancePairAction, sourceInstances, separatedEncounterPositions } from "@/features/dialectic/seedInstances";
 import { arrangeSeedScene } from "@/features/dialectic/seedPlacement";
 import { createClientId, DialogueErrorState, PendingRequest, useDialogueUiStore } from "@/features/dialectic/store";
@@ -2428,6 +2429,7 @@ export function DialogueShell() {
             }
           }}
           emptyDraftLength={isEmptyWorkspace ? draft.trim().length : 0}
+          emptyDraftTitle={isEmptyWorkspace ? seedTitle(draft.trimStart().slice(0, 128), 9) : undefined}
           thinkingSpace={thinkingSpace}
           synthesisActive={Boolean(pending.synthesis || expandedResultId || view.currentNode?.branchType === "合")}
           onAimThinking={patch => {

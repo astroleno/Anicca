@@ -2,6 +2,7 @@ import { MAX_DIALOGUE_METABALLS, type DialogueMetaballNode } from "../metaball/m
 import { LIQUID_SEED_SLOTS } from "./spcode";
 import { liquidBlendTargets, RESTING_LIQUID_BLEND } from "./fusion";
 import { formingGroup, stretchAxis, SurfaceDynamics } from "./dynamics";
+import { mistPigment } from "./color";
 import type { LiquidRenderInteraction } from "./renderer";
 
 /** Shared CPU state keeps both renderers on the same projected scene and fusion pair. */
@@ -132,26 +133,30 @@ export class LiquidFrame {
         const node = visibleNodes[index] || null;
         const prefix = `s${index}`;
         if (node) {
-        const z = (node.depth || 0) * 1.75;
-        const perspective = 1 + z / 2;
-        set1f(`${prefix}x`, node.center[0] * 1.75 * perspective);
-        set1f(`${prefix}y`, node.center[1] * 1.75 * perspective);
-        set1f(`${prefix}z`, z);
-        set1f(`${prefix}cr`, node.color[0]);
-        set1f(`${prefix}cg`, node.color[1]);
-        set1f(`${prefix}cb`, node.color[2]);
-        const [left, right] = node.sourceColors ?? [node.color, node.color];
-        set1f(`${prefix}lr`, left[0]);
-        set1f(`${prefix}lg`, left[1]);
-        set1f(`${prefix}lb`, left[2]);
-        set1f(`${prefix}rr`, right[0]);
-        set1f(`${prefix}rg`, right[1]);
-        set1f(`${prefix}rb`, right[2]);
+          const z = (node.depth || 0) * 1.75;
+          const perspective = 1 + z / 2;
+          set1f(`${prefix}x`, node.center[0] * 1.75 * perspective);
+          set1f(`${prefix}y`, node.center[1] * 1.75 * perspective);
+          set1f(`${prefix}z`, z);
+          // Unlabelled render inputs supply display colors directly.
+          const tint = (rgb: typeof node.color) => node.role ? mistPigment(rgb) : rgb;
+          const center = tint(node.color);
+          const left = node.sourceColors ? tint(node.sourceColors[0]) : center;
+          const right = node.sourceColors ? tint(node.sourceColors[1]) : center;
+          set1f(`${prefix}cr`, center[0]);
+          set1f(`${prefix}cg`, center[1]);
+          set1f(`${prefix}cb`, center[2]);
+          set1f(`${prefix}lr`, left[0]);
+          set1f(`${prefix}lg`, left[1]);
+          set1f(`${prefix}lb`, left[2]);
+          set1f(`${prefix}rr`, right[0]);
+          set1f(`${prefix}rg`, right[1]);
+          set1f(`${prefix}rb`, right[2]);
         } else {
-        set1f(`${prefix}x`, 999);
-        set1f(`${prefix}y`, 999);
-        set1f(`${prefix}z`, 0);
-        set1f(`${prefix}r`, 0.001);
+          set1f(`${prefix}x`, 999);
+          set1f(`${prefix}y`, 999);
+          set1f(`${prefix}z`, 0);
+          set1f(`${prefix}r`, 0.001);
         }
       }
     }

@@ -1,6 +1,6 @@
 "use client";
 
-import { mixSemanticSeedColors, seedColorPolarity, semanticSeedColor, type SeedSourceColors } from "./liquid/color";
+import { mistPigment, mixSemanticSeedColors, seedColorPolarity, semanticSeedColor, type SeedSourceColors } from "./liquid/color";
 import { polarityLabel } from "@/features/perspectives/polarity";
 import type { ThinkingAxis } from "@/features/perspectives/model";
 
@@ -34,7 +34,8 @@ import { DEFAULT_SEED_ORBIT, orbitSeedSpace, spatialStagePoint, dragSpatialStage
   readSpatialFrame, canCaptureSpatialPair, spatialPairInContact, SEED_CAMERA_DISTANCE, SEED_WORLD_CAMERA_DISTANCE,
   type SeedOrbit, type SeedViewDirection } from "./liquid/space";
 
-const DialogueMetaballLayer = dynamic(() => import("./DialogueMetaballLayer").then(module => module.DialogueMetaballLayer), { ssr: false });
+const loadMetaballLayer = () => import("./DialogueMetaballLayer").then(module => module.DialogueMetaballLayer);
+const DialogueMetaballLayer = dynamic(loadMetaballLayer, { ssr: false });
 
 const openingSourceColors = [semanticSeedColor("thesis"), semanticSeedColor("antithesis")] as const;
 const openingCenterColor = semanticSeedColor("synthesis").join(" ");
@@ -44,12 +45,12 @@ function sourceColorAttributes(colors: SeedSourceColors | undefined) {
 function sourceColorStyle(colors: SeedSourceColors | undefined):
   CSSProperties & Partial<Record<"--seed-source-left" | "--seed-source-right", string>> {
   if (!colors) return {};
-  const cssColor = (rgb: readonly number[]) => `rgb(${rgb.map(channel => `${channel * 100}%`).join(" ")})`;
+  const cssColor = (rgb: SeedSourceColors[number]) => `rgb(${mistPigment(rgb).map(channel => `${channel * 100}%`).join(" ")})`;
   return { "--seed-source-left": cssColor(colors[0]), "--seed-source-right": cssColor(colors[1]) };
 }
 
 type MeasuredStageLabel = ReturnType<typeof seedTitleGeometry> & {
-  width: number; height: number; anchorOffsetY: number; surfaceRadius: number;
+  width: number; height: number; anchorOffsetY: number; surfaceRadius: number; inMist: boolean;
 };
 
 type BubbleStageProps = {
@@ -76,6 +77,7 @@ type BubbleStageProps = {
   generatingNodeId?: string | null;
   /** Characters in the composer while the stage is empty; the first seed swells as the thought forms. */
   emptyDraftLength?: number;
+  emptyDraftTitle?: string;
   emptyAction?: {
     label: string;
     onTrigger: () => void;
@@ -214,6 +216,7 @@ export function BubbleStage({
   generatingNodeId = null,
   emptyAction = null,
   emptyDraftLength = 0,
+  emptyDraftTitle,
   atmosphereVisible = false,
   rendererMode = "original",
   rendererPreferenceReady = true,
@@ -271,6 +274,13 @@ export function BubbleStage({
   const pointerTypeRef = useRef("mouse");
   const secondTap = useRef<string | null>(null);
   const pressRef = useRef<{ element: HTMLButtonElement; timer: number } | null>(null);
+  const writingFirstSeed = !nodes.length && emptyDraftLength > 0;
+  useEffect(() => {
+    // Warm the code during the first draft, without creating a GPU context or
+    // touching the model. Keep the same CSS fallback on slow connections.
+    if (writingFirstSeed && !suspended) void loadMetaballLayer().catch(() => {});
+  }, [writingFirstSeed, suspended]);
+
   const shortcutsEnabled = !readingOrbit && !deferredEncounterId && !suspended && !generationBusy;
   const actions = { onProposeSynthesis, onInteractionStart, generationBusy, onSelect, onPrimaryAction,
     onSelectionPending, onPolarity: shortcutsEnabled ? onPolarity : undefined };
@@ -513,6 +523,7 @@ export function BubbleStage({
         const followsSeed = Boolean(inner.offsetWidth && button?.dataset.ordinaryTier && button.closest("[data-compact-ordinary]"));
         labels[id] = { width: followsSource ? compactSourceCaptionWidth(inner) : followsSeed ? ordinaryCaptionWidth(inner) : inner.offsetWidth,
           ...(followsSource || followsSeed ? seedTitleGeometry(inner, followsSeed) : {}),
+          inMist: inner.hasAttribute("data-mist-title"),
           height: inner.offsetHeight, anchorOffsetY: (button?.offsetHeight || 0)/2+10+inner.offsetHeight/2,
           surfaceRadius: Math.max(button?.offsetWidth || 0, button?.offsetHeight || 0) / 2 };
       }
@@ -529,14 +540,14 @@ export function BubbleStage({
       current.insets.top === insets.top && current.insets.bottom === insets.bottom &&
       Object.keys(current.labels).length === Object.keys(labels).length &&
       Object.entries(labels).every(([id, size]) => current.labels[id]?.width === size.width && current.labels[id]?.height === size.height
-        && current.labels[id]?.wrapSourceTitle === size.wrapSourceTitle
+        && current.labels[id]?.inMist === size.inMist && current.labels[id]?.wrapSourceTitle === size.wrapSourceTitle
         && current.labels[id]?.titleWidth === size.titleWidth && current.labels[id]?.titleOffsetX === size.titleOffsetX
         && current.labels[id]?.titleHeight === size.titleHeight && current.labels[id]?.titleOffsetY === size.titleOffsetY
         && current.labels[id]?.anchorOffsetY === size.anchorOffsetY && current.labels[id]?.surfaceRadius === size.surfaceRadius)
       ? current : next);
   }, []);
 
-  useEffect(measureLabels, [measureLabels, nodes, quiet, stageLayoutMode, sizingSynthesisStage, compactStage, compactOrdinary, ordinaryStage]);
+  useEffect(measureLabels, [measureLabels, nodes, quiet, readingOrbit, atmosphereVisible, stageLayoutMode, sizingSynthesisStage, compactStage, compactOrdinary, ordinaryStage]);
   useEffect(() => {
     const viewport = viewportRef.current;
     if (!viewport) return;
@@ -1283,7 +1294,9 @@ export function BubbleStage({
                     data-metaball-relation="focus"
                     data-liquid-color-key={pendingBranchNodes.prompt}
                     aria-hidden="true"
-                  />
+                  >
+                    {quiet && !atmosphereVisible && <span className={styles.openingTitle}>{seedTitle(pendingBranchNodes.prompt, 9)}</span>}
+                  </div>
                 ) : null}
                 <div
                   className={[styles.stagePendingGhost, styles.stagePendingThesis].join(" ")}
@@ -1366,7 +1379,9 @@ export function BubbleStage({
                   style={{ "--draft": Math.min(1, emptyDraftLength / 48).toFixed(3) } as CSSProperties}
                   onClick={() => onPrimaryAction?.(null)}>
                   <span className={styles.emptySeedBody} aria-hidden="true" />
+                  <span className={styles.emptySeedPearl} aria-hidden="true" />
                   <span className={styles.emptySeedCue} aria-hidden="true"><StageIcon name="write" />写下第一句</span>
+                  {quiet && emptyDraftTitle && <span className={styles.openingTitle} aria-hidden="true">{emptyDraftTitle}</span>}
                   <span className={styles.screenReaderOnly}>{emptyStageHint}</span>
                 </button>
                 {emptyAction ? (
@@ -1417,6 +1432,12 @@ export function BubbleStage({
               const synthesisSize = synthesisGeometry[node.id];
               const isCommonParent = Boolean(synthesisSize && node.id === commonParentId);
               const compactSynthesis = compactStage && synthesisSize;
+              const mistTitle = quiet && !readingOrbit && !deferredEncounterId && !atmosphereVisible &&
+                !node.instanceNumber && ordinaryTier !== "distant" && synthesisSize?.tier !== "distant";
+              const title = quiet ? seedTitle(label, wideTitle || mistTitle ? 9 : 7) : label;
+              // A short CJK name can use two balanced lines in the wash.
+              // Keep prose, Latin names and emoji on their measured single line.
+              const wrapMist = mistTitle && !wideTitle && /^\p{Script=Han}{7,9}…?$/u.test(title);
               const marker = node.sourceRole === "source" ? pole || node.branchType || "源" : "合";
               const size = labelGeometry.labels[node.id];
               const leader = !compactSynthesis && !compactOrdinarySeed && metaballRendererState !== "ready" && size ? seedLabelLeader({ id: node.id, ...size,
@@ -1489,7 +1510,7 @@ export function BubbleStage({
                     {
                       left: encounterSide ? undefined : `${position.x}%`,
                       top: encounterSide ? undefined : `${position.y}%`,
-                      "--seed-semantic-color": node.semanticColor?.map(channel => `${channel * 100}%`).join(" "),
+                      "--seed-semantic-color": mistPigment(node.semanticColor ?? semanticSeedColor(seedRole, node.generation, polarity)).map(channel => `${channel * 100}%`).join(" "),
                       ...sourceColorStyle(node.sourceColors),
                       "--stage-node-drag-x": "0px",
                       "--stage-node-drag-y": "0px",
@@ -1531,14 +1552,15 @@ export function BubbleStage({
                   <span className={styles.seedLabelLeader} data-seed-leader aria-hidden="true" hidden={!leader}
                     style={leader ? { width: leader.length, transform: `translate(${leader.x}px, ${leader.y}px) rotate(${leader.angle}deg)` } : undefined} />
                   <span className={styles.stageNodeInner} data-seed-caption
-                    data-short-title={quiet ? (wideTitle ? "wide" : "regular") : undefined}
+                    data-short-title={quiet ? (wideTitle || (mistTitle && Array.from(title).length > 7) ? "wide" : "regular") : undefined}
+                    data-mist-title={mistTitle ? "true" : undefined}
                     data-polarity-caption={!quiet && pole && !compactOrdinarySeed ? "true" : undefined}
-                    data-wrap-source-title={!quiet && compactSynthesis && node.sourceRole === "source" && Array.from(label).length <= 8 ? "true" : undefined}
+                    data-wrap-source-title={wrapMist || (!quiet && compactSynthesis && node.sourceRole === "source" && Array.from(label).length <= 8) ? "true" : undefined}
                     data-source-caption={node.sourceRole === "source" && node.instanceNumber ? "true" : undefined}>
                     {!quiet && isCommonParent && !compactSynthesis ? <small data-common-parent-marker>起点</small> : null}
                     {!quiet && compactSynthesis && synthesisSize.tier !== "distant" ? <small data-synthesis-marker>{marker}</small> : null}
                     {!quiet && compactOrdinarySeed && ordinaryMarker ? <small data-ordinary-marker>{ordinaryMarker}</small> : null}
-                    <strong>{quiet ? seedTitle(label, wideTitle ? 9 : 7) : label}</strong>
+                    <strong>{title}</strong>
                     {!quiet && !isCommonParent && !compactSynthesis && !compactOrdinarySeed && (node.sourceRole === "source" && orbitRole === "satellite" ? <small>{pole || node.branchType || "源"}</small>
                       : node.sourceRole === "source" ? <small>来源{pole || node.branchType ? ` · ${pole || node.branchType}` : ""}</small>
                       : pole || node.branchType ? <small>{pole || node.branchType}</small> : null)}

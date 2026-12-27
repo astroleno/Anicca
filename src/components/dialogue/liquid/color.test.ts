@@ -1,6 +1,17 @@
 import {captionInk,seedColorPolarity,semanticSeedColor,semanticSeedHsl,perceptualChroma} from "./color";
 import {annotatePerspective,defaultThinkingSpace} from "@/features/perspectives/model";
-import { mixSemanticSeedColors, rgbToOklch } from "./color";
+import { mistPigment, mixSemanticSeedColors, rgbToOklch } from "./color";
+
+it("keeps both pigments distinct through a synthesis without changing their inherited colors", () => {
+  const a = semanticSeedColor("thesis"), b = semanticSeedColor("antithesis");
+  const before = mixSemanticSeedColors(a, b);
+  const warm = mistPigment(a), cool = mistPigment(b), blush = mistPigment(semanticSeedColor("user"));
+  expect(warm[0] - warm[2]).toBeGreaterThan(.4);
+  expect(cool[2] - cool[0]).toBeGreaterThan(.4);
+  expect(blush[0]).toBeGreaterThan(blush[2]);
+  expect([...warm, ...cool, ...blush].every(channel => channel >= 0 && channel <= 1)).toBe(true);
+  expect(mixSemanticSeedColors(a, b)).toEqual(before);
+});
 
 describe("semantic synthesis colors", () => {
   const positive = semanticSeedColor("thesis", 2);

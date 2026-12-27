@@ -3859,17 +3859,17 @@
   -webkit-tap-highlight-color: transparent;
 }
 .emptySeedBody {
-  --rose-mist: #d698bb;
-  --warm-mist: #f3ad87;
-  --cool-mist: #7fc2df;
+  --rose-mist: #ff819b;
+  --warm-mist: #ffa06c;
+  --cool-mist: #61bdec;
   position: absolute;
-  inset: -26% -36%;
+  inset: -48% -61%;
   pointer-events: none;
   background:
-    radial-gradient(ellipse 43% 48% at 54% 56%, var(--rose-mist), transparent 94%),
-    radial-gradient(ellipse 35% 39% at 43% 48%, #eee1f2b0, transparent 95%);
-  opacity: calc(.82 + var(--draft) * .16);
-  transform: scale(calc(.94 + var(--draft) * .16));
+    radial-gradient(ellipse 39% 44% at 47% 47%, var(--rose-mist) 8%, transparent 96%),
+    radial-gradient(ellipse 28% 37% at 61% 62%, #ed89ba, transparent 97%);
+  opacity: calc(.90 + var(--draft) * .10);
+  transform: scale(calc(.96 + var(--draft) * .14));
   transition: transform 640ms cubic-bezier(.22, 1, .36, 1), opacity 360ms ease;
   animation: emptySeedBreath 7.2s ease-in-out infinite;
 }
@@ -3877,44 +3877,73 @@
   content: "";
   position: absolute;
   inset: 0;
-  opacity: calc(.80 + var(--draft) * .2);
+  opacity: calc(.87 + var(--draft) * .13);
   transition: transform 720ms cubic-bezier(.22, 1, .36, 1), opacity 440ms ease;
+  animation: mistDrift 10s ease-in-out alternate infinite;
 }
 .emptySeedBody::before {
-  background: radial-gradient(ellipse 34% 40% at 33% 62%, var(--warm-mist), transparent 96%);
-  transform: translateX(calc(var(--draft) * -12%)) rotate(calc(var(--draft) * -9deg));
+  background:
+    radial-gradient(ellipse 31% 32% at 34% 67%, var(--warm-mist) 3%, transparent 98%),
+    radial-gradient(ellipse 26% 34% at 31% 43%, #ff997f99, transparent 96%);
+  transform: translateX(calc(var(--draft) * -9%)) rotate(calc(var(--draft) * -8deg));
 }
 .emptySeedBody::after {
-  background: radial-gradient(ellipse 36% 39% at 68% 42%, var(--cool-mist), transparent 96%);
-  transform: translateX(calc(var(--draft) * 12%)) rotate(calc(var(--draft) * 10deg));
+  background: radial-gradient(ellipse 32% 35% at 68% 38%, var(--cool-mist) 4%, transparent 98%);
+  transform: translateX(calc(var(--draft) * 9%)) rotate(calc(var(--draft) * 12deg));
+  animation-delay: -6s;
+  animation-direction: alternate-reverse;
 }
-.emptySeedCue {
+.emptySeedPearl {
+  position: absolute;
+  inset: 4%;
+  pointer-events: none;
+  border-radius: 48% 52% 54% 46% / 55% 44% 56% 45%;
+  background:
+    radial-gradient(ellipse 26% 15% at 36% 16%, #fffc, transparent),
+    radial-gradient(ellipse 31% 17% at 69% 86%, #fff5dd7d, transparent),
+    radial-gradient(ellipse at 50% 45%, #fff3f54a 40%, #ffedf57a 67%, transparent 72%);
+  box-shadow: inset 5px 7px 20px #fff6, inset -6px -5px 17px #ad6a9647;
+  filter: blur(4px);
+  opacity: .66;
+  transform: rotate(-19deg) scale(calc(1 - var(--draft) * .12));
+  transition: transform 520ms ease, opacity 420ms ease;
+}
+.emptySeedCue, .openingTitle {
   display: inline-flex;
   justify-content: center;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   position: absolute;
   left: 50%;
-  top: calc(100% + 12px);
+  top: 50%;
   min-height: 44px;
-  transform: translateX(-50%);
-  font: 15px/1.5 var(--anicca-font-literary);
-  letter-spacing: .09em;
+  width: max-content;
+  transform: translate(-50%, -50%);
+  color: var(--caption-ink);
+  font: 500 clamp(16px, 2.3vmin, 20px)/1.5 var(--anicca-font-literary);
+  letter-spacing: .065em;
   white-space: nowrap;
   transition: opacity 220ms ease;
 }
-.emptySeedCue svg { width: 16px; height: 16px; }
+.openingTitle { pointer-events: none; z-index: 1; }
+.stagePendingLayer[data-opening] .stagePendingRoot { overflow: visible; opacity: 1; }
+.emptySeedCue svg { width: 15px; height: 15px; }
 .emptySeed:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 6px; }
-.emptySeed:is(:hover, :focus-visible) { color: var(--text); }
 .emptySeed:is(:hover, :focus-visible) .emptySeedBody { opacity: 1; }
-.emptySeed:active .emptySeedBody { transform: scale(.92); transition-duration: 100ms; }
+.emptySeed:is(:hover, :focus-visible) .emptySeedPearl { opacity: .85; transform: rotate(-12deg) scale(1.05); }
+.emptySeed:active :is(.emptySeedBody, .emptySeedPearl) { transform: scale(.92); transition-duration: 100ms; }
 .shell:has(.composer textarea:focus) .emptySeedCue,
 .emptySeed[data-forming] .emptySeedCue { opacity: 0; pointer-events: none; }
 .shell[data-theme="dark"] .emptySeedBody {
-  --rose-mist: #a96c9dbb;
-  --warm-mist: #e6a181d9;
-  --cool-mist: #79b9dcdb;
-  background: radial-gradient(ellipse 43% 48% at 54% 56%, var(--rose-mist), transparent 94%);
+  --rose-mist: #ef678bb8;
+  --warm-mist: #f49569cc;
+  --cool-mist: #55b4e5cc;
+  opacity: .72;
+}
+.shell[data-theme="dark"] .emptySeedPearl { opacity: .24; }
+@keyframes mistDrift {
+  from { translate: -2% 2%; rotate: -5deg; }
+  to { translate: 2% -3%; rotate: 6deg; }
 }
 @keyframes emptySeedBreath {
   0%, 100% { translate: 0 0; scale: 1; }
@@ -3922,11 +3951,11 @@
 }
 @media (max-height: 520px) {
   .emptySeed { width: min(108px, 26vh); }
-  .emptySeedCue { top: 98%; }
+  .emptySeedCue, .openingTitle { font-size: 14px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .emptySeedBody, .emptySeedBody::before, .emptySeedBody::after, .emptySeedCue { animation: none; transition: none; }
-  .emptySeed:active .emptySeedBody { transform: none; }
+  .emptySeedBody, .emptySeedBody::before, .emptySeedBody::after, .emptySeedCue, .emptySeedPearl { animation: none; transition: none; }
+  .emptySeed:is(:hover, :focus-visible, :active) :is(.emptySeedBody, .emptySeedPearl) { transform: none; }
 }
 .stageNodeInner strong, .stageNodeInner small {
   color: #302a42; background: transparent; border-radius: 0;
@@ -4454,26 +4483,53 @@
 .shell .errorPanel button { background: transparent; }
 .shell[data-theme="dark"] .stageNode { border-color: var(--line); background: #393044; color: var(--text); text-shadow: none; }
 .shell[data-theme="dark"] .stageTrack[data-metaball-renderer="ready"] .stageNode { border-color: transparent; background: transparent; }
-.stageTrack[data-metaball-renderer="fallback"] .stageNode[data-seed-semantic-color] {
+/* The loading and flat paths keep the same pigments and two-sided wash.
+   The extra paint is outside the button but never expands its hit area. */
+.shell .stageTrack:not([data-metaball-renderer="ready"]) .stageNode[data-metaball-role] {
   --seed-fill: rgb(var(--seed-semantic-color));
-  border-color: var(--line);
-  background: linear-gradient(152deg, color-mix(in srgb, var(--seed-fill) 82%, white), var(--seed-fill));
-}
-.shell[data-theme="dark"] .stageTrack[data-metaball-renderer="fallback"] .stageNode[data-seed-semantic-color] {
-  background: linear-gradient(152deg, color-mix(in srgb, var(--seed-fill) 42%, #191620), color-mix(in srgb, var(--seed-fill) 23%, #191620));
-}
-.stageTrack[data-metaball-renderer="fallback"] .stageNode[data-seed-semantic-color]::before,
-.stageTrack[data-metaball-renderer="fallback"] .stageNode[data-seed-semantic-color]::after { background: none; }
-/* The same two source tints also remain visible if WebGL is unavailable. */
-.shell .stageTrack:not([data-metaball-renderer="ready"]) .stageNode[data-seed-source-colors],
-.shell .stageTrack:not([data-metaball-renderer="ready"]) .stagePendingSynthesis[data-seed-source-colors] {
-  background:
-    radial-gradient(ellipse at 19% 61%, var(--seed-source-left), transparent 67%),
-    radial-gradient(ellipse at 81% 37%, var(--seed-source-right), transparent 68%),
-    radial-gradient(ellipse, var(--seed-fill, #c6a4c4) 24%, transparent 71%);
   border-color: transparent;
+  background: transparent;
   box-shadow: none;
 }
+.shell .stageTrack:not([data-metaball-renderer="ready"]) .stageNode[data-metaball-role]::before {
+  inset: 0;
+  height: auto;
+  transform: rotate(-16deg);
+  background:
+    radial-gradient(ellipse 30% 17% at 38% 15%, #fff, transparent),
+    radial-gradient(ellipse at 65% 85%, #fff5d970, transparent 38%),
+    radial-gradient(ellipse at 50% 50%, #ffffff26 43%, #e1d0e269 65%, transparent 72%);
+  filter: blur(2px);
+  opacity: .58;
+}
+.shell .stageTrack:not([data-metaball-renderer="ready"]) .stageNode[data-metaball-role]::after {
+  inset: -74% -80%;
+  border-radius: 0;
+  mask-image: radial-gradient(ellipse closest-side, #000 50%, transparent 100%);
+  z-index: -1;
+  background: radial-gradient(ellipse at 49% 51%, var(--seed-fill) 5%, transparent 68%);
+  filter: none;
+  opacity: .79;
+}
+.shell .stageTrack:not([data-metaball-renderer="ready"]) .stageNode[data-seed-source-colors]::after,
+.shell .stageTrack:not([data-metaball-renderer="ready"]) .stagePendingSynthesis[data-seed-source-colors]::after {
+  background:
+    radial-gradient(ellipse 37% 47% at 36% 58%, var(--seed-source-left), transparent 96%),
+    radial-gradient(ellipse 37% 46% at 66% 43%, var(--seed-source-right), transparent 96%),
+    radial-gradient(ellipse at 50% 50%, var(--seed-fill, #ee82b2) 16%, transparent 68%);
+}
+.shell .stageTrack:not([data-metaball-renderer="ready"]) .stagePendingSynthesis[data-seed-source-colors] {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  overflow: visible;
+}
+.shell .stageTrack:not([data-metaball-renderer="ready"]) .stagePendingSynthesis[data-seed-source-colors]::after {
+  inset: -60%; transform: none; opacity: .84;
+  mask-image: radial-gradient(ellipse closest-side, #000 48%, transparent 100%);
+}
+.shell[data-theme="dark"] .stageTrack:not([data-metaball-renderer="ready"]) .stageNode[data-metaball-role]::before { opacity: .22; }
+.shell[data-theme="dark"] .stageTrack:not([data-metaball-renderer="ready"]) .stageNode[data-metaball-role]::after { opacity: .43; }
 .stageTrack:not([data-metaball-renderer="ready"]) .stagePendingLayer[data-opening] .stagePendingGhost {
   overflow: visible;
   background: transparent;
@@ -4481,14 +4537,15 @@
   box-shadow: none;
 }
 .stageTrack:not([data-metaball-renderer="ready"]) .stagePendingLayer[data-opening] .stagePendingGhost::after {
-  inset: -35%;
+  inset: -67% -78%;
+  opacity: .88;
   background: radial-gradient(ellipse, var(--pending-mist) 9%, transparent 70%);
   transform: none;
   animation: none;
 }
-.stagePendingLayer[data-opening] .stagePendingRoot { --pending-mist: #c292c2be; }
-.stagePendingLayer[data-opening] .stagePendingThesis { --pending-mist: #efaa83d4; }
-.stagePendingLayer[data-opening] .stagePendingAntithesis { --pending-mist: #82bcdad4; }
+.stagePendingLayer[data-opening] .stagePendingRoot { --pending-mist: #fa80a7dc; }
+.stagePendingLayer[data-opening] .stagePendingThesis { --pending-mist: #ff945bdc; }
+.stagePendingLayer[data-opening] .stagePendingAntithesis { --pending-mist: #50b4f3dc; }
 @media (prefers-reduced-motion: reduce) {
   .stagePendingLayer[data-opening] .stagePendingGhost,
   .stagePendingLayer[data-opening] .stagePendingGhost::after { display: grid; animation: none; }
@@ -4668,6 +4725,15 @@
 }
 .shell .stageTrack .stageNode[data-metaball-surface] .stageNodeInner[data-short-title="wide"] {
   max-width: 204px;
+}
+.shell .stageTrack .stageNode[data-metaball-surface] .stageNodeInner[data-mist-title][data-wrap-source-title] {
+  height: auto;
+}
+.shell .stageTrack .stageNode .stageNodeInner[data-mist-title][data-wrap-source-title] strong {
+  max-width: 5.5em;
+  line-height: 1.38;
+  text-align: center;
+  text-wrap: balance;
 }
 @media (max-width: 360px) {
   .shell[data-stage-text="quiet"]:not([data-reading]) {
@@ -4851,7 +4917,12 @@
 @media (max-width: 1119px) {
   .shell[data-reading="true"] .stageCanvas:has([data-reading-orbit="true"]) .stageMetaballMount { mask-image: none; opacity: .2; }
 }
-.shell[data-reading="true"] .stageNode[data-reading-role="rest"] .stageNodeInner { opacity: 0; }
+/* The orb shrinks before the next frame can counter-scale its caption.
+   Retire those labels immediately so no enlarged text flashes over the reader. */
+.shell[data-reading="true"] .stageNode:not([data-reading-role="satellite"]) .stageNodeInner {
+  visibility: hidden;
+  transition: none;
+}
 .shell[data-reading="true"] .stageNode[data-reading-role="satellite"] .stageNodeInner { opacity: .94; max-width: 152px; }
 .shell[data-reading="true"] .stageNode[data-reading-role="satellite"]:is(:hover, :focus-visible) .stageNodeInner { opacity: 1; }
 .stageNode[data-reading-role="satellite"] .stageNodeInner strong { font-size: 13px; }

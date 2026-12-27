@@ -15,11 +15,13 @@ let cachedFragmentSource: string | null = null;
 
 const finishColorSource = `vec3 aniccaFinishColor(vec3 outputColor, float presence) {
   float luma=dot(outputColor,vec3(.2126,.7152,.0722));
-  vec3 tint=clamp(mix(vec3(luma),outputColor,1.65),0.0,1.0);
-  vec3 pearl=mix(tint,vec3(.94,.93,.96),.12);
+  vec3 tint=clamp(mix(vec3(luma),outputColor,1.25),0.0,1.0);
+  vec3 pearl=mix(tint,vec3(1.0,.96,.98),.38);
+  pearl=mix(pearl,vec3(.99,1.0,1.0),pearlReflection);
   outputColor=mix(outputColor,pearl,presence*(1.0-darkMode));
   vec3 darkBody=mix(pow(tint,vec3(.82)),vec3(.48,.42,.58),.12);
   darkBody*=1.0-.51*smoothstep(.25,.8,min(outputColor.r,min(outputColor.g,outputColor.b)));
+  darkBody=mix(darkBody,vec3(.88,.93,1.0),.62*pearlReflection);
   vec3 finished=mix(outputColor,mix(stageGround+outputColor*.12,darkBody,presence),darkMode);
   return mix(stageGround,finished,seedAttention);
 }`;
@@ -59,11 +61,18 @@ export function buildLiquidFragmentSource(): string {
   if (![intersect, advance, march, hit, point, normal, miss, output].every(entry => material.includes(entry))) {
     throw new Error("liquid_shader_entry_missing");
   }
+  const drawMist = `if(mistWeight < .0001) discard;
+        float mistAlpha=min(.89,mistWeight)*mix(1.0,.51,darkMode);
+        pc_fragColor=vec4(mistColor/mistWeight*mistAlpha,opacity*mistAlpha);
+        return;`;
   return material
     .replace(intersect, `float sketchTravel = 0.0;\n${intersect}`)
     .replace(advance, `${advance}\n        if(i < 8) sketchTravel = t;`)
     .replace("void main()", `uniform float atmosphere;\nuniform float edgeSoftness;\nuniform float darkMode;\nuniform vec3 stageGround;\n${finishColorSource}\n${buildLiquidFlowSource()}\nvoid main()`)
     .replace(march, `vec3 sketchTone = aniccaFlow(rayDirection);
+    if(flowLayers < .5 && atmosphere < .5) {
+        ${drawMist}
+    }
     liquidLayerMask=0;
     materialR=sketchTone.r; materialG=sketchTone.g; materialB=sketchTone.b; fieldMix=0.0;
     ${march}
@@ -93,10 +102,7 @@ export function buildLiquidFragmentSource(): string {
             normal = normalize(mix(fieldNormal, normal, presence));
         }`)
     .replace("col = shade(p, normal);", "fieldMix = atmosphere*(1.0-smoothstep(.02,.3,flowCoverage));\n        col = shade(p, normal);\n        frontSeed=primarySeed;")
-    .replace(miss, `if(mistWeight < .0001) discard;
-        float mistAlpha=min(.82,mistWeight);
-        pc_fragColor=vec4(mistColor/mistWeight*mistAlpha,opacity*mistAlpha);
-        return;
+    .replace(miss, `${drawMist}
     }
 
     vec3 reflectionCoefficient`)
@@ -135,11 +141,11 @@ export function buildLiquidFragmentSource(): string {
     if(atmosphere > .5) {
       premultiplied=mix(outputColor,behindColor,behindPresence*(1.0-presence)); visibility=1.0;
     }
-    // While forming, let the diffuse colours carry more of the silhouette.
-    float density=mix(1.0,.43,cloudCoverage*(1.0-atmosphere));
+    // Keep the lit surface inside the wash as the thought settles.
+    float density=mix(mix(.33,.18,cloudCoverage),1.0,atmosphere);
     visibility*=density;
     premultiplied*=density;
-    float mistAlpha=min(.82,mistWeight)*(1.0-visibility);
+    float mistAlpha=min(.89,mistWeight)*mix(1.0,.51,darkMode)*(1.0-visibility);
     premultiplied+=mistColor/max(mistWeight,.0001)*mistAlpha;
     pc_fragColor=vec4(premultiplied,opacity*(visibility+mistAlpha));`);
 }

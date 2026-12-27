@@ -66,13 +66,20 @@ export function buildLiquidFlowSource(slots = LIQUID_SEED_SLOTS): string {
       float relative = length(delta)/radius;
       float weight = clamp(1.0-relative/3.2,0.0,1.0);
       if(relative < 2.05) layers += 1.0;
-      float extent = mix(1.46, 2.20, s${i}g);
-      float mist = (1.0-smoothstep(.23,extent,relative))*mix(.21,.78,s${i}g)*s${i}p;
-      vec3 tint = vec3(s${i}cr,s${i}cg,s${i}cb);
-      float tintLightness = dot(tint, vec3(.2126,.7152,.0722));
-      mistColor += clamp(mix(vec3(tintLightness),tint,mix(1.0,1.75,s${i}g)),0.0,1.0)*mist;
-      mistWeight += mist;
-      cloudCoverage = max(cloudCoverage,s${i}g*(1.0-smoothstep(.58,1.5,relative)));
+      if(relative < 3.2) {
+        vec2 uv = delta/radius;
+        float drift = sin(s${i}f);
+        vec2 haze = vec2(uv.x*.92-.13*uv.y,uv.y+.08*drift*uv.x);
+        float feather = length(haze-vec2(.12*drift,.07))+.06*uv.x*uv.y;
+        float mist = (1.0-smoothstep(.12,mix(2.32,2.52,s${i}g),feather))*.81*s${i}p;
+        float side = uv.x+.25*uv.y;
+        vec3 source = mix(vec3(s${i}lr,s${i}lg,s${i}lb),vec3(s${i}rr,s${i}rg,s${i}rb),smoothstep(-.74,.74,side));
+        vec3 tint = mix(vec3(s${i}cr,s${i}cg,s${i}cb),source,smoothstep(.02,1.16,abs(side)));
+        tint += vec3(-.02,-.06,.055)*clamp(uv.y-.36*uv.x,-1.0,1.0);
+        mistColor += clamp(tint,0.0,1.0)*mist;
+        mistWeight += mist;
+        cloudCoverage = max(cloudCoverage,s${i}g*(1.0-smoothstep(.58,1.5,relative)));
+      }
       weight *= weight;
       localPlane += delta*(.5/radius)*weight;
       fieldWeight += weight;
@@ -90,7 +97,7 @@ export function buildLiquidFlowSource(slots = LIQUID_SEED_SLOTS): string {
     ${weights}
     flowCoverage = fieldWeight;
     flowLayers = layers;
-    if(fieldWeight < .0001 && atmosphere < .5) return vec3(.3);
+    if(layers < .5 && atmosphere < .5) return vec3(.3);
     vec3 localRay = normalize(vec3(localPlane/max(fieldWeight,.0001),2.0));
     vec3 s = mix(ray,localRay,clamp(fieldWeight*4.0,0.0,1.0));
     vec3 q = s+vec3(0.0,0.0,-time*.025);
@@ -185,6 +192,7 @@ export function buildLiquidMaterialSource(slots = LIQUID_SEED_SLOTS): string {
     }`).join("\n");
   return `${sourceTints}
   float seedAttention=1.0;
+  float pearlReflection=0.0;
   // Blend the visible folds, not the local coordinates. Opposing currents
   // otherwise cancel into a flat patch on either side of the neck.
   vec3 aniccaFolds(vec2 uv,float phase,float age,float luma) {
@@ -213,7 +221,8 @@ export function buildLiquidMaterialSource(slots = LIQUID_SEED_SLOTS): string {
     glint.y-=glint.x*.84;
     float shine=exp(-dot(glint,glint))*max(0.0,-normal.z);
     float crescent=pow(max(0.0,dot(normal,vec3(.46,-.72,-.52))),12.0);
-    tint+=vec3(.19,.22,.27)*shine+vec3(.07,.05,.04)*crescent;
+    pearlReflection=clamp(1.16*shine+.43*crescent,0.0,1.0);
+    tint+=vec3(.72,.81,.96)*shine+vec3(.26,.18,.12)*crescent;
     tint+=vec3(.15,.20,.23)*folds.z;
     return mix(tint,n,fieldMix);
   }

@@ -7,6 +7,7 @@ export type SeedLabelBox = {
   followSource?: boolean;
   wrapSourceTitle?: boolean;
   followSeed?: boolean;
+  inMist?: boolean;
   ordinaryTier?: "focus" | "direct" | "distant";
   titleWidth?: number;
   titleOffsetX?: number;
@@ -263,6 +264,31 @@ export function layoutSeedLabels(
     labels.map(label => ({ ...label, y: label.y - top })), viewportWidth, viewportHeight - top - bottom,
     surfaces.map(surface => ({ ...surface, y: surface.y - top }))
   );
+  // Short titles can travel with the pearl without searching the whole
+  // viewport every frame. Use the full packer again as soon as a title
+  // could cover another target, leave the stage, or lose its owner.
+  if (labels.length && labels.every(label => label.inMist)) {
+    const centered: SeedLabelBox[] = [];
+    for (const label of labels) {
+      const owner = surfaces.find(surface => surface.id === label.id);
+      if (!owner || owner.radius < 22 || label.width > owner.radius * 4.4 ||
+          label.height > owner.radius * 1.6 ||
+          Math.min(owner.x, viewportWidth - owner.x) < label.width / 2 + 6 ||
+          Math.min(owner.y, viewportHeight - owner.y) < label.height / 2 + 6) break;
+      const box = { ...label, x: owner.x, y: owner.y };
+      if (surfaces.some(peer => peer !== owner &&
+          captionSurfaceDistance(box, peer, Math.max(peer.radius, peer.hitRadius || 0)) < 6) ||
+          centered.some(other => Math.abs(box.x - other.x) < (box.width + other.width) / 2 + 10 &&
+            Math.abs(box.y - other.y) < (box.height + other.height) / 2 + 10)) break;
+      centered.push(box);
+    }
+    if (centered.length === labels.length) {
+      return Object.fromEntries(centered.map((box, index) => [box.id, {
+        x: box.x - labels[index].x, y: box.y - labels[index].y,
+        ...(box.followSeed || box.followSource ? { width: box.width } : {})
+      }]));
+    }
+  }
   if (labels.some(label => label.followSource || label.followSeed)) return layoutOwnedSeedLabels(labels, viewportWidth, viewportHeight, surfaces);
   const vertical = separateSeedLabels(labels, viewportHeight);
   const margin = 8, gap = 12;

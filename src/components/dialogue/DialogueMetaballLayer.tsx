@@ -175,7 +175,7 @@ export function DialogueMetaballLayer({ hostRef, onStateChange, rendererMode = "
     let reportedReady = false;
     let geometryDirty = true;
     let labelsDirty = true;
-    let measuredCaptions: Array<{ id: string; width: number; height: number; titleHeight?: number; titleOffsetY?: number;
+    let measuredCaptions: Array<{ id: string; width: number; height: number; titleHeight?: number; titleOffsetY?: number; inMist: boolean;
       inset: number; element: HTMLElement; caption: HTMLElement; leader: HTMLElement | null }> = [];
     let measuredPair: { element: HTMLElement; width: number; height: number } | null = null;
     let hostRect: DOMRect | null = null;
@@ -339,7 +339,7 @@ export function DialogueMetaballLayer({ hostRef, onStateChange, rendererMode = "
             const followsSeed = host.dataset.compactOrdinary === "true" && Boolean(element.dataset.ordinaryTier);
             return [{ id: element.dataset.metaballSurface!, width: followsSource ? compactSourceCaptionWidth(caption) : followsSeed ? ordinaryCaptionWidth(caption) : caption.offsetWidth, height: caption.offsetHeight,
               ...(followsSource || followsSeed ? seedTitleGeometry(caption, followsSeed) : {}),
-              inset: element.clientTop, element, caption,
+              inMist: caption.hasAttribute("data-mist-title"), inset: element.clientTop, element, caption,
               leader: element.querySelector<HTMLElement>("[data-seed-leader]") }];
           });
           const pair = host.querySelector<HTMLElement>('[data-testid="dialogue-synthesis-pair-label"]');
@@ -538,7 +538,7 @@ export function DialogueMetaballLayer({ hostRef, onStateChange, rendererMode = "
             armed: host.dataset.liquidArmed === "true", quiet: reading, separated: deferred, atmosphere: host.dataset.atmosphere === "true", dark: host.dataset.theme === "dark", ground, orbit });
         // Tiny, throttled GPU batches adapt ink without blocking a gesture.
         if (!atmosphere) {
-          // With the field hidden, captions sit on the known paper/dark ground.
+          // With the field hidden, the mist is toned for the theme ink.
           // Stable theme ink avoids a synchronous GPU readback during a drag.
           if (lastInkUpdate !== -Infinity) {
             for (const caption of host.querySelectorAll<HTMLElement>("[data-seed-caption]")) {
@@ -660,12 +660,12 @@ export function DialogueMetaballLayer({ hostRef, onStateChange, rendererMode = "
         spatialLayoutDirty = true; activeUntil = performance.now() + 250; wake(); return;
       }
       if (changed.some(record => record.type === "childList" || record.type === "characterData" ||
-        ["class", "data-reading-orbit", "data-reading-role", "data-deferred-encounter", "data-compact-synthesis", "data-compact-ordinary"].includes(record.attributeName || ""))) { labelsDirty = true; activeUntil = performance.now() + 500; }
+        ["class", "data-mist-title", "data-short-title", "data-reading-orbit", "data-reading-role", "data-deferred-encounter", "data-compact-synthesis", "data-compact-ordinary"].includes(record.attributeName || ""))) { labelsDirty = true; activeUntil = performance.now() + 500; }
       if (changed.some(record => record.attributeName === "data-seed-attention")) activeUntil = performance.now() + 650;
       invalidate();
     });
     mutationObserver.observe(host, { subtree: true, childList: true, characterData: true, attributes: true,
-      attributeFilter: ["style", "class", "data-reading-orbit", "data-reading-role", "data-deferred-encounter", "data-compact-stage", "data-compact-synthesis", "data-synthesis-tier", "data-source-role", "data-space-paused", "data-label-inset-top", "data-label-inset-bottom", "data-metaball-role", "data-metaball-relation", "data-liquid-origins", "data-liquid-color-key", "data-liquid-pending", "data-atmosphere", "data-theme", "data-liquid-partner", "data-liquid-contact", "data-liquid-armed", "data-label-handoff", "data-space-yaw", "data-space-pitch", "data-space-zoom", "data-space-navigating", "data-space-depth", "data-seed-generation", "data-seed-semantic-color", "data-seed-source-colors", "data-seed-hue-shift", "data-seed-window-tone", "data-seed-polarity-strength", "data-seed-attention"] });
+      attributeFilter: ["style", "class", "data-mist-title", "data-short-title", "data-compact-ordinary", "data-reading-orbit", "data-reading-role", "data-deferred-encounter", "data-compact-stage", "data-compact-synthesis", "data-synthesis-tier", "data-source-role", "data-space-paused", "data-label-inset-top", "data-label-inset-bottom", "data-metaball-role", "data-metaball-relation", "data-liquid-origins", "data-liquid-color-key", "data-liquid-pending", "data-atmosphere", "data-theme", "data-liquid-partner", "data-liquid-contact", "data-liquid-armed", "data-label-handoff", "data-space-yaw", "data-space-pitch", "data-space-zoom", "data-space-navigating", "data-space-depth", "data-seed-generation", "data-seed-semantic-color", "data-seed-source-colors", "data-seed-hue-shift", "data-seed-window-tone", "data-seed-polarity-strength", "data-seed-attention"] });
     if (shell) mutationObserver.observe(shell, { attributeFilter: ["data-reading"] });
     const resizeObserver = typeof ResizeObserver !== "undefined" ? new ResizeObserver(remeasure) : null;
     resizeObserver?.observe(host);
