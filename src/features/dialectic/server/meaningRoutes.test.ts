@@ -853,6 +853,8 @@ it.each([withQuantity, { ...synthesis, text: briefDecision + "需要等30天。"
   expect((await response.json()).synthesis.text).toBe(briefDecision + addition);
   expect(generate).toHaveBeenCalledTimes(5);
   expect(generate.mock.calls[3][0].input).toContain('{"addition":');
+  expect(generate.mock.calls[3][0].input).toContain('["30天"]');
+  expect(generate.mock.calls[3][0].input).not.toContain("需要等30天。");
   expect(generate.mock.calls[4][0].input).toContain(briefDecision + addition);
 });
 

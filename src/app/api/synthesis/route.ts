@@ -277,7 +277,13 @@ async function generateSynthesisStage(
     trace.canCompleteDecision()) {
     const input = buildSynthesisExpansionPrompt(context, repaired.parsed, context.perspective, reading);
     if (input) {
-      const extra = await trace.generate(stage, { client, input, maxOutputTokens }, true, 6000, "contract");
+      // The corrected text no longer contains the rejected quantity. Pass
+      // just the validated counter strings, never the bad draft, to the editor.
+      const rejected = analysis.errors.filter(error => error.startsWith("unsupported quantities: "))
+        .map(error => error.slice("unsupported quantities: ".length));
+      const instruction = input + "\n不要重新引入已被剔除的数量：" + JSON.stringify(rejected) +
+        "。请直接说出所指用途、人物或对象的名称，解释判断依据，不统计有几次回应。";
+      const extra = await trace.generate(stage, { client, input: instruction, maxOutputTokens }, true, 6000, "contract");
       const complete = !extra.truncated && "data" in parseUniqueJsonObject(extra.text)
         ? applySynthesisExpansion(outputText, extra.text) : null;
       const checked = analyze(complete ?? "");
