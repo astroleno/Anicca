@@ -91,8 +91,8 @@ export const SYNTHESIS_PROSE_RULE = "按给定顺序理解来源甲和乙，不�
 export function publicationScopeReminder(userMaterial = ""): string[] {
   if (!/公开(?!区)|对外|发布|刊登|出版|发表(?!意见|看法|感想|观点)|官网|上网(?!查|找|搜|浏览)|网页|网站|上传|转发|转播|转载|讲义|印发|复制分发|(?:组内|内部|馆内|展厅)[^。！？\n]{0,12}(?:展示|展出|播放|传阅)|\b(?:publish|publication|repost)\b/iu.test(userMaterial)) return [];
   return [
-    "题目若涉及受限材料，逐项分清已同意的用途、形式、渠道和受众。内部许可不能放行公开使用。公开原件、匿名改写、文字引述和转述都须另有覆盖对应形式和受众的许可。匿名与不取材须分开核对。",
-    "若只允许现场使用，公开版先不使用这份材料。原件和由它整理出的文字稿、誊录、摘引、概述都暂缓。可以只写不取材于它的独立说明或原有使用指引。禁下载、辨认身份、亲友推测意愿均不能代替授权。若用户后来已明确告知许可，按新许可逐项放行。"
+    "题目若涉及受限材料，把每项正在建议的用法配回用户原话里的许可。先分清谁在提问、谁希望使用、谁实际同意了什么。仅限定接收者、只在课堂印发或注明来源，都不能证明已获准。若用户后来已明确告知许可，按新许可逐项放行，不要求重复确认。",
+    "内部许可不能放行公开使用。公开原件、匿名改写、文字引述和转述都须另有覆盖对应形式和受众的许可。匿名与不取材须分开核对。若只允许现场使用，公开版先不使用原件、整理稿、摘引、转述或概述。去掉原声或限制下载仍可能是在使用原材料。可以只写不取材于它的独立说明或原有使用指引。"
   ];
 }
 
@@ -359,6 +359,7 @@ async function review<T extends Record<string, Draft>>(input: ReviewInput<T>) {
   const keys = Object.keys(results);
   const branchReview = input.prose === "branches";
   const synthesisReview = input.prose === "synthesis";
+  const publication = publicationScopeReminder(userMaterial);
   const selfReportExamples = perspective?.axes.some(axis => axis.evidence === "self-report") ||
     input.views?.some(view => view?.axes.some(axis => axis.evidence === "self-report")) ||
     /同事|同伴反馈|盲区|隐藏区|他人评价|旁人评价/u.test(userMaterial);
@@ -404,7 +405,7 @@ async function review<T extends Record<string, Draft>>(input: ReviewInput<T>) {
       "对开放问题，若正文仅并列标签、交换观察者，或只说两种说法都对，须在 prose 中指出被跳过的推论并要求修正。允许保留分歧。上述问题是审读方向，不要求固定句式，也不把实际抉择强改成哲学讨论。"
     ] : []),
     ...(branchReview ? [BRANCH_PROSE_RULE, OPEN_REFLECTION_PROSE_RULE, CONDITION_DIRECTION_RULE,
-      ...publicationScopeReminder(userMaterial), ...disposalScopeReminder(userMaterial),
+      ...publication, ...disposalScopeReminder(userMaterial),
       "把正、反分别当成读者唯一会读的一段来审。任何一侧在当前条件下越界，即使另一侧指出了错误也要驳回。两侧可以在允许范围内给出不同理由或做法。",
       "逐段独立核对正、反各自从原题条件得出的判断，特别比较每段末句与前文。若某段在前文指出必要条件未满足，后文却据此支持立即越过约束，即使反准确挑战了正，也应将该段具体句子、推理错误和修复方向列入 antithesis.prose.issues。",
       "独立检查这对正反的实际 text。核对反所检验的前提确实承载本次正的判断，改掉它时正文推导出什么不同结果；共享话题还需论证关联。正须有明确且有理由的判断。开放探索允许反借另一种读法检视正的前提，无须判定哪种为真。将结论放在 antithesis.prose 中。pass 时 evidence.thesis 引正的 text。target、premise 和 consequence 分别引反的 text 点名正的具体判断、指出其前提和描述改变后果的片段，允许前两项位于同一句。"] : []),
@@ -420,7 +421,7 @@ async function review<T extends Record<string, Draft>>(input: ReviewInput<T>) {
       "独立检查原题是否要求决定现实行动。若是，必须按实际取舍核查范围、授权和未验证部分的保留，不能用短文代替行动判断。"
     ] : []),
     ...(synthesisReview && !input.reflectionAnchor ? [
-      ...publicationScopeReminder(userMaterial),
+      ...publication,
       "先核对读者能据此做什么。若正文、摘要或变化说明互相矛盾，或把题目中不存在的场景、许可、用途写成已知事实，synthesis.prose 须判 false 并要求逐项修正。",
       SYNTHESIS_ACTION_SCOPE_RULE, SYNTHESIS_PROSE_RULE, OPEN_REFLECTION_PROSE_RULE, DEFERRED_PROSE_RULE, CONDITION_DIRECTION_RULE,
       ...disposalScopeReminder(userMaterial),
@@ -465,9 +466,11 @@ async function review<T extends Record<string, Draft>>(input: ReviewInput<T>) {
       `需要逐条核对的个人陈述=${JSON.stringify(claims)}。每一项都必须在 personalEvidence 里分别逐字摘录 claim 和 userEvidence 各至少六字。引用须能支持陈述。若用户原话没有依据，明确指出具体缺陷，判正文不通过。`
     ] : []),
     `完整结构示意=${JSON.stringify(schema)}`,
+    ...(proseSchema && publication.length ? [
+      "逐段检查现在可以做的每个动作，包括摘要和替代方案。给每项受限用途找出用户确实陈述的同意。不可把提问、预定受众、他人愿望或仅允许其他形式当成同意。若前面已经放行转述，后面又说同一材料的这项文字使用仍要等许可，才是矛盾。按形式、用途、渠道、受众和时间区分。任一段越界，prose.pass 必须为 false，指出具体动词。若用户已明确补充许可，也不能要求再次申请。"
+    ] : []),
     ...(branchReview ? [
       '正反分别核对增量。题目问到了某件事，不等于说过它背后的理由。只在正文提出新的、有原文依据的区别时判 new。change 与 revisit 的 resultEvidence 优先用本段编号，正只用 T，反只用 R。此前种子逐字摘录。原文不足六字时保留判断，不拼凑 change。',
-      ...(publicationScopeReminder(userMaterial).length ? ["把两段分开检查。正文或摘要说现在可以使用、改编或转述材料，须能从用户原话指出该项许可。只许可原用途而任一段已放行衍生使用，prose.pass 必须为 false，并指出具体越界动词。若两项均已获准，同样不能要求重新申请。"] : []),
       '先审两段。通过才填完整结构，所有证据都要核对。逐段比较来源是否已经说过这一步。若为 new 且新观察能在正文定位，请把示例里的 null 换成 change 对象。没证据留 null。',
       ...(current?.units.size ? [
         `例如 "change":{"text":"指出这个细节为何改变了起初的问题","sourceId":${JSON.stringify(sources[0].id)},"sourceEvidence":{"unit":"C1"},"resultEvidence":{"unit":"T1"}}。按实际材料替换编号和文字，反只用 R。C 仅供当前来源的 sourceEvidence。`
@@ -508,10 +511,11 @@ async function review<T extends Record<string, Draft>>(input: ReviewInput<T>) {
   const reviewed = Object.fromEntries(Object.entries(results).map(([key, draft]) => {
     const item = record(parsed?.[key]);
     if (branchReview) contentIssues.push(...durationIssues(draft.text + "。" + draft.summary, userMaterial));
-    const failures = Array.isArray(item?.issues) && item.issues.every(issue => typeof issue === "string") ? item.issues as string[] : null;
-    if (branchReview || checkPersonalFacts) {
-      // An explicit rejection of a factual claim matters outside self-report
-      // lenses too, even when the separate prose verdict happened to pass.
+    const failures = Array.isArray(item?.issues) && item.issues.every(issue => typeof issue === "string")
+      ? item.issues.map(issue => issue.trim()).filter(Boolean) : null;
+    if (branchReview || synthesisReview) {
+      // Per-result objections also apply to practical decisions, even when
+      // the separate prose verdict passed. Missing metadata isn't a veto.
       if (item?.hypothesesSafe === false || failures?.length) {
         contentIssues.push(...(failures?.length ? failures : ["删去原文没有提供的个人经历或内心判断。"]));
       }

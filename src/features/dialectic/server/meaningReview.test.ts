@@ -263,6 +263,42 @@ it("checks the scope of an irreversible action against the user request on both 
   for (const [args] of generate.mock.calls) expect(args.input).toContain("完整核验一个子集仍只覆盖这个子集");
 });
 
+it("resolves an explicit objection to a practical synthesis before accepting a separate prose pass", async () => {
+  const issue = "允许展厅播放并未涵盖在网站发布文字转述。";
+  const value = { ...synthesisInput(), userMaterial: "只同意展厅播放，可以刊登文字稿吗？" };
+  const first = { synthesis: { ...synthesis, summary: "网页先放文字转述，文字形式等同意后再放行。" }, outputText: "draft" };
+  const updated = { synthesis: { ...synthesis, summary: "网页先不放文字转述。" }, outputText: "updated" };
+  const repair = vi.fn().mockResolvedValue(updated);
+  generate.mockResolvedValueOnce(respond({ synthesis: { ...verified, issues: [issue], prose: prose(passEvidence) } }))
+    .mockResolvedValueOnce(synthesisReview(prose(passEvidence)));
+  expect(await finalizeSynthesisMeaning(value, first, repair)).toMatchObject({
+    outputText: "updated", synthesis: { summary: updated.synthesis.summary }
+  });
+  expect(repair).toHaveBeenCalledExactlyOnceWith([issue], first);
+  expect(generate).toHaveBeenCalledTimes(2);
+  for (const [args] of generate.mock.calls) expect(args.input).toContain("前面已经放行转述");
+});
+
+it.each([{}, { hypothesesSafe: true, issues: [" ", "\t"] }])("honors later confirmation without mistaking empty metadata for a rejection %#", async metadata => {
+  const userMaterial = "只同意展厅播放。\n她今天又同意了在网站刊登文字转述。纸质印发还在等回复。";
+  const revised = { synthesis: { ...synthesis, summary: "按新许可刊登文字转述。" }, outputText: "confirmed" };
+  generate.mockResolvedValueOnce(respond({ synthesis: { ...metadata, prose: prose(passEvidence) } }));
+  expect(await finalizeSynthesisMeaning({ ...synthesisInput(), userMaterial }, revised)).toMatchObject({
+    outputText: "confirmed", synthesis: { summary: revised.synthesis.summary }
+  });
+  expect(generate).toHaveBeenCalledOnce();
+  expect(generate.mock.calls[0][0].input).toContain("若用户已明确补充许可");
+});
+
+it("does not pass a practical synthesis when a factual objection survives rechecking", async () => {
+  const repair = vi.fn().mockResolvedValue({ ...candidate, outputText: "revised" });
+  generate.mockResolvedValue(respond({ synthesis: { ...verified, hypothesesSafe: false, prose: prose(passEvidence) } }));
+  expect(await finalizeSynthesisMeaning(synthesisInput(), candidate, repair)).toBeNull();
+  expect(repair).toHaveBeenCalledTimes(1);
+  expect(generate).toHaveBeenCalledTimes(2);
+  for (const [args] of generate.mock.calls) expect(args.input).not.toContain("前面已经放行转述");
+});
+
 it("routes a substantive rejection with multiple defects to prose repair and rechecks the changed text", async () => {
   const issues = ["第二段没有说明等待为何还能成立。", "最后一句把离别的后果写成相反方向。"];
   const updated = { synthesis: { ...synthesis, text: synthesis.text.replace("不可回头", "暂时不能回头") }, outputText: "updated" };
