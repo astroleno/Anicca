@@ -390,9 +390,10 @@ async function review<T extends Record<string, Draft>>(input: ReviewInput<T>) {
     evidence: Object.fromEntries(Object.entries(targets).map(([key, target]) => [key, { unit: target.prefix + "序号" }]))
   } : null;
   const schema = Object.fromEntries(keys.map(key => [key, {
-    label: "完整短标题", change: null, hypothesesSafe: true, issues: [],
+    label: "完整短标题", hypothesesSafe: true, issues: [],
     personalEvidence: claims.length ? [{ claim: "正文或摘要连续原文", userEvidence: "用户亲笔材料中的连续依据" }] : [],
     novelty: { status: branchReview ? "new 或 revisit 或 unchecked" : "unchecked" },
+    change: null,
     ...(proseSchema && (key === "antithesis" || key === "synthesis") ? { prose: proseSchema } : {})
   }]));
   const prompt = [
@@ -467,10 +468,11 @@ async function review<T extends Record<string, Draft>>(input: ReviewInput<T>) {
     ...(branchReview ? [
       '正反分别核对增量。题目问到了某件事，不等于说过它背后的理由。只在正文提出新的、有原文依据的区别时判 new。change 与 revisit 的 resultEvidence 优先用本段编号，正只用 T，反只用 R。此前种子逐字摘录。原文不足六字时保留判断，不拼凑 change。',
       ...(publicationScopeReminder(userMaterial).length ? ["把两段分开检查。正文或摘要说现在可以使用、改编或转述材料，须能从用户原话指出该项许可。只许可原用途而任一段已放行衍生使用，prose.pass 必须为 false，并指出具体越界动词。若两项均已获准，同样不能要求重新申请。"] : []),
+      '先审两段。通过才填完整结构，所有证据都要核对。逐段比较来源是否已经说过这一步。若为 new 且新观察能在正文定位，请把示例里的 null 换成 change 对象。没证据留 null。',
       ...(current?.units.size ? [
-        `当前来源的引证优先用编号，如 "sourceId":${JSON.stringify(sources[0].id)},"sourceEvidence":{"unit":"C1"}。C 仅供当前来源的 sourceEvidence。编号按实际证据选取。`
+        `例如 "change":{"text":"指出这个细节为何改变了起初的问题","sourceId":${JSON.stringify(sources[0].id)},"sourceEvidence":{"unit":"C1"},"resultEvidence":{"unit":"T1"}}。按实际材料替换编号和文字，反只用 R。C 仅供当前来源的 sourceEvidence。`
       ] : []),
-      '先审正文。若不通过，返回 {"thesis":{},"antithesis":{"prose":{"pass":false,"issues":["逐项写清两段中的缺陷和改法"]}}}。通过才逐项填写完整结构，所有证据都要核对。'
+      '任一段有事实、前提或推论问题都不通过。此时只输出 {"thesis":{},"antithesis":{"prose":{"pass":false,"issues":["具体错处与改法"]}}}。每个问题写一次，优先用原文编号定位，用一句短话指出缺陷和修改方向，不生成其他字段或长引文。'
     ] : []),
     ...(synthesisReview ? [
       '先比较判断，再一起填 novelty 和 change。不要照抄示意值。合若增加了能在正文定位的关系、机制或适用边界，且此前材料没说过，填 new，并给出一句话说明这一步。若缺少具体依据，保留 unchecked。已说过的意思按 revisit 填。后两种均填 change=null。',

@@ -106,6 +106,19 @@ it("checks the actual first question too and bounds comparison material", async 
   expect(generate).toHaveBeenCalledTimes(2);
 });
 
+it.each(["duplicate", "truncated"])("never accepts a %s branch even if the last value parses", async kind => {
+  const reply = respond({ thesis, antithesis });
+  const invalid = kind === "duplicate" ? { ...reply, text: reply.text.replace('"text":', '"text":"遗漏的判断","text":') }
+    : { ...reply, truncated: true };
+  generate.mockResolvedValueOnce(invalid).mockResolvedValueOnce(reply)
+    .mockResolvedValueOnce(respond({ thesis: checked(), antithesis: { ...checked(), prose } }));
+  const result = await branchesPost(request({}));
+  expect(result.status).toBe(200);
+  expect(generate).toHaveBeenCalledTimes(3);
+  for (const [args] of generate.mock.calls.slice(0, 2)) expect(args.deepSeekJsonObject).toBe(true);
+  expect(generate.mock.calls[2][0].input).toContain("完整结构示意");
+});
+
 it("asks for a concrete expansion of just the underlength branch", async () => {
   generate.mockResolvedValueOnce(respond({ thesis, antithesis: { ...antithesis, text: antithesis.text.slice(0, 113) } }))
     .mockResolvedValueOnce(respond({ thesis, antithesis }))

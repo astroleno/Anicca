@@ -44,6 +44,16 @@ it("requests one JSON object per DeepSeek synthesis stage, including contract an
   }
 });
 
+it("only requests a JSON object for the opted-in branch writer", async () => {
+  const chat = vi.fn().mockResolvedValue({ choices: [{ message: { content: "{}" } }] });
+  const trace = createGenerationTrace("branches", "deepseek-v4-flash", new AbortController().signal);
+  const options = { client: clientWith(vi.fn(), chat), input: "只返回 JSON", maxOutputTokens: 40 };
+  await trace.generate("branches", options);
+  await trace.generate("branches", { ...options, deepSeekJsonObject: true }, true);
+  expect(chat.mock.calls[0][0]).not.toHaveProperty("response_format");
+  expect(chat.mock.calls[1][0]).toMatchObject({ response_format: { type: "json_object" } });
+});
+
 it("leaves other routes and explicit plain text free of synthesis response constraints", async () => {
   const chat = vi.fn().mockResolvedValue({ choices: [{ message: { content: "text" } }] });
   const signal = new AbortController().signal;
