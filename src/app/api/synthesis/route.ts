@@ -241,6 +241,22 @@ async function generateSynthesisStage(
     }
   }
 
+  // A complete direct reading already selected the only eligible passage.
+  // If only the length or an invented count failed, discard all prose and
+  // metadata and send the original sources to the normal independent writer.
+  // Durations, deadlines, malformed envelopes and ambiguous decisions still
+  // require fresh selection. Never treat this as an accepted reading.
+  if (direct && intact && "composed" in analysis && analysis.composed &&
+    analysis.contractIssues.length > 0 && analysis.contractIssues.every(code =>
+      code === "synthesis_text_overlength" || (code === "synthesis_unsupported_quantity" &&
+        analysis.unsupportedQuantities?.length && analysis.unsupportedQuantities.every(value => /[个次人条份篇笔家轮]$/u.test(value))))) {
+    return {
+      parsed: null, synthesis: null, deferred: undefined, cards: context.cards,
+      reflectionAnchor: direct, reflectionFragments: undefined, selectionOnly: true,
+      errors: [], contractIssues: [], outputText: "", usedContractRepair: false
+    };
+  }
+
   // Retry the classifier using the same trusted inputs. Do not show it
   // fragments from an incomplete response or offer a new selection mode.
   const selectionAttempt = selector && intact

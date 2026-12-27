@@ -796,6 +796,36 @@ it("composes from a single user passage and both poles in one call, then verifie
   for (const source of opposite) for (const prompt of [write, audit]) expect(prompt).toContain(source.text);
 });
 
+it.each(["路上多了两个人。", "他问过三次路。", "超长段落".repeat(90)])(
+  "keeps only the unambiguous passage choice when discarding a complete reading %#", async defect => {
+    const invalid = { ...reflection, text: reflection.text + defect, label: "丢弃标题", summary: "丢弃摘要" };
+    generate.mockResolvedValueOnce(respond({ reading: invalid }))
+      .mockResolvedValueOnce(respond({ synthesis: reflection }))
+      .mockResolvedValueOnce(respond({ synthesis: meaningCheck }));
+    const response = await synthesisPost(request(paired));
+    expect(response.status).toBe(200);
+    expect(generate).toHaveBeenCalledTimes(3);
+    const [, writer, audit] = generate.mock.calls.map(([args]) => args.input);
+    expect(writer).toContain(paired.contextMessages[0].content);
+    for (const input of [writer, audit]) {
+      for (const source of sources) expect(input).toContain(source.text);
+      for (const discarded of [defect, invalid.label, invalid.summary]) expect(input).not.toContain(discarded);
+    }
+    expect(audit).toContain(reflection.text);
+    expect((await response.json()).synthesis.readingEvidence.uses).toHaveLength(2);
+  });
+
+it("never publishes repeated unsupported counts through the passage shortcut", async () => {
+  const bad = { ...reflection, text: reflection.text + "你问过三次路。" };
+  generate.mockResolvedValueOnce(respond({ reading: bad }))
+    .mockResolvedValueOnce(respond({ synthesis: bad }))
+    .mockResolvedValueOnce(respond({ synthesis: bad }));
+  const response = await synthesisPost(request(paired));
+  expect(response.status).toBe(502);
+  expect((await response.json()).synthesis).toBeUndefined();
+  expect(generate).toHaveBeenCalledTimes(3);
+});
+
 describe("independently evidenced changes for short pairs", () => {
   const short = { text: reflection.text, summary: reflection.summary, label: reflection.label, stance: "合" };
   const rejected = respond({ synthesis: { prose: { pass: false, issues: ["首句的归因没有依据"] } } });
