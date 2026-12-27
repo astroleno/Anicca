@@ -102,6 +102,15 @@ it("gives underlength and overlength repairs an explicit editing direction while
   expect(prompt("字".repeat(177))).toContain("180–320");
 });
 
+it("keeps the unit when the writer shortens an explicit headcount", () => {
+  const source = "两个人轮流替一座小屋开门。";
+  expect(findUnsupportedSynthesisQuantities(source, "钥匙在两人之间换了手。")).toEqual([]);
+  expect(findUnsupportedSynthesisQuantities("两人轮流", source)).toEqual([]);
+  expect(findUnsupportedSynthesisQuantities(source, "两人之间交接，历时两个月，增加三人。")).toEqual(["两个", "三人"]);
+  expect(findUnsupportedSynthesisQuantities("两个人名", "两人轮流")).toEqual(["两人"]);
+  expect(findUnsupportedSynthesisQuantities(["两个", "人轮流"], "两人之间")).toEqual(["两人"]);
+});
+
 it("grounds quantities without joining adjacent input fragments", () => {
   expect(findUnsupportedSynthesisQuantities([], "两份来源共同用于核实另外两份记录，三份材料也要回收。"))
     .toEqual(["两份", "三份"]);

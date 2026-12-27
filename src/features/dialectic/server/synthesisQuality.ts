@@ -177,8 +177,15 @@ function extractGuardedQuantities(value: string, anchor?: string): string[] {
 
 export function findUnsupportedSynthesisQuantities(suppliedInput: string | readonly string[], text: string, anchor?: string): string[] {
   const fragments = typeof suppliedInput === "string" ? [suppliedInput] : suppliedInput;
-  const allowed = new Set(fragments.flatMap(fragment => extractGuardedQuantities(fragment)));
-  return extractGuardedQuantities(text, anchor && fragments.some(part => part.includes(anchor)) ? anchor : undefined).filter((quantity) => !allowed.has(quantity));
+  // “两个人轮流” and “两人轮流” have the same headcount. Keep 人 as
+  // the unit so the generic classifier 个 cannot also license 两个月.
+  // Restrict the phrase boundary to avoid matching 人名 or 人工岗位.
+  const people = (value: string) => value.replace(/([两二三四五六七八九十百千万]+)个人(?=轮流|一起|相互|分别|共同|之间|都|各自|[，。！？、；：]|$)/gu, "$1人");
+  const allowed = new Set(fragments.flatMap(fragment => extractGuardedQuantities(people(fragment))));
+  // Match the original units in diagnostics when there is no supplied
+  // count to compare, and never normalize the user's displayed words.
+  const normalized = allowed.size > 0 ? people(text) : text;
+  return extractGuardedQuantities(normalized, anchor && fragments.some(part => part.includes(anchor)) ? anchor : undefined).filter((quantity) => !allowed.has(quantity));
 }
 
 /**
