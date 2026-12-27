@@ -6,7 +6,7 @@ import type { AniccaNode, Graph } from "@/types/anicca";
 type FieldName = "标题" | "正文" | "摘要" | "引文" | "追问" | "批注原句" | "补充联系" | "理解变化" | "角度" | "来路";
 type Field = { name: FieldName; text: string; folded: string };
 export type SeedSearchFields = Field[];
-export type SeedHit<T> = { item: T; score: number; field?: Field; terms: string[]; scattered: boolean };
+export type SeedHit<T> = { item: T; score: number; field?: Field; fields?: SeedSearchFields; terms: string[]; scattered: boolean };
 
 export function foldSearchText(text: string) {
   return text.normalize("NFKC").toLowerCase().trim();
@@ -37,18 +37,34 @@ export function seedSearchFields(graph: Graph, node: AniccaNode, phase?: string,
   return fields;
 }
 
-const separators = /[\s,，。！？!?；;、：“”「」『』（）()\u200b]+/u;
-const connectors = /^(?:的|了|在|和|与|是|或|而|吗|呢|怎么|如何|为什么|什么|有没有|能否|可以)$/u;
+const separators = /[\s,，。！？!?；;、：“”‘’"「」『』（）()【】《》/\u200b]+/u;
+const connectors = /^(?:的|了|在|和|与|是|或|而|吗|呢|怎么|怎样|如何|为什么|什么|有没有|能否|可以|关于)$/u;
 let chinese: Intl.Segmenter | undefined;
 
 /** Only split a Chinese phrase when it still has at least two distinct,
  * substantial anchors. Never turn a failed phrase into a one-word OR. */
 export function phraseParts(phrase: string): string[] {
-  if (phrase.length < 4 || phrase.length > 64 || !/^\p{Script=Han}+$/u.test(phrase) ||
+  if (phrase.length < 4 || phrase.length > 64 || !/\p{Script=Han}/u.test(phrase) ||
+    !/^[\p{Script=Han}a-z0-9]+$/iu.test(phrase) ||
     typeof Intl.Segmenter !== "function") return [];
   chinese ??= new Intl.Segmenter("zh", { granularity: "word" });
-  const parts = [...new Set(Array.from(chinese.segment(phrase), part => part.segment).filter(term => !connectors.test(term)))];
-  return parts.filter(part => part.length >= 2).length >= 2 ? parts : [];
+  const parts = new Set<string>();
+  let singles = "";
+  for (const { segment } of chinese.segment(phrase.replace(/^(?:那次|这次)/u, ""))) {
+    if (!connectors.test(segment) && /^\p{Script=Han}$/u.test(segment)) {
+      singles += segment;
+      continue;
+    }
+    // Some dictionaries split 烧水 into two characters. Join consecutive
+    // singles, and keep negation next to its verb even across segmentation.
+    const negative = /^(?:不|没|未|别|无)$/u.test(singles);
+    if (singles && !negative) parts.add(singles);
+    if (negative || !connectors.test(segment)) parts.add((negative ? singles : "") + segment);
+    singles = "";
+  }
+  if (singles) parts.add(singles);
+  const words = [...parts];
+  return words.filter(part => /\p{Script=Han}{2}|[a-z]{2}/iu.test(part)).length >= 2 ? words : [];
 }
 
 export function searchSeeds<T>(items: readonly T[], query: string, fieldsFor: (item: T) => SeedSearchFields): SeedHit<T>[] {
@@ -83,28 +99,66 @@ export function searchSeeds<T>(items: readonly T[], query: string, fieldsFor: (i
       const rank = literal + weight + 30 * count / matched.length;
       if (rank > score) { score = rank; best = field; }
     }
-    hits.push({ item, score: score - (scattered ? 50 : 0), field: best, terms: matched, scattered });
+    hits.push({ item, score: score - (scattered ? 50 : 0), field: best,
+      ...(matched.length > 1 ? { fields } : {}), terms: matched, scattered });
   }
   // Stable sort preserves chronology in the overview and recency in the picker.
   return hits.sort((a, b) => b.score - a.score);
 }
 
+let graphemes: Intl.Segmenter | undefined;
+
+/** Fast path for the common case where the text already contains the
+ * query verbatim. Work out original boundaries only for a folded match. */
+function originalRange(text: string, term: string, offset: number) {
+  const trimmed = text.trimStart();
+  const start = offset + (text.length - trimmed.length);
+  // An earlier ligature can move a folded offset onto a later occurrence.
+  if (text.startsWith(term, start) && trimmed.slice(0, offset).normalize("NFKC").toLowerCase().length === offset)
+    return [start, start + term.length];
+  if (typeof Intl.Segmenter === "function") graphemes ??= new Intl.Segmenter("zh");
+  const units = graphemes ? graphemes.segment(trimmed) : Array.from(trimmed);
+  let position = 0, cursor = text.length - trimmed.length, from = -1;
+  for (const part of units) {
+    const original = typeof part === "string" ? part : part.segment;
+    position += original.normalize("NFKC").toLowerCase().length;
+    if (from < 0 && position > offset) from = cursor;
+    cursor += original.length;
+    if (position >= offset + term.length) return [from, cursor];
+  }
+}
+
 /** Slice the original text, never use normalized offsets as citation ranges. */
 export function hitExcerpt(hit: SeedHit<unknown>, radius = 24) {
   if (!hit.field) return;
-  const { name, text } = hit.field;
-  const symbols = Array.from(text);
-  const folded = symbols.map(symbol => symbol.normalize("NFKC").toLowerCase());
-  const searchable = folded.join("");
-  const term = hit.terms.find(word => searchable.includes(word));
+  const { name, text, folded } = hit.field;
+  const term = hit.terms.find(word => folded.includes(word));
   if (!term) return;
-  const offset = searchable.indexOf(term);
-  let from = 0, to = 0, cursor = 0;
-  for (; from < folded.length && cursor + folded[from].length <= offset; from++) cursor += folded[from].length;
-  for (to = from; to < folded.length && cursor < offset + term.length; to++) cursor += folded[to].length;
+  const range = originalRange(text, term, folded.indexOf(term));
+  if (!range) return;
+  const [from, to] = range;
+  // Two UTF-16 units suffice per code point, including supplementary Han.
+  const before = Array.from(text.slice(Math.max(0, from - radius * 2), from)).slice(-radius).join("");
+  const after = Array.from(text.slice(to, to + radius * 2)).slice(0, radius).join("");
   return {
-    name, before: (from > radius ? "…" : "") + symbols.slice(Math.max(0, from - radius), from).join(""),
-    match: symbols.slice(from, to).join(""),
-    after: symbols.slice(to, to + radius).join("") + (to + radius < symbols.length ? "…" : "")
+    name, before: (from > before.length ? "…" : "") + before, match: text.slice(from, to),
+    after: after + (to + after.length < text.length ? "…" : "")
   };
+}
+
+/** A title match alone cannot explain why another search term was required.
+ * Surface the other field (or a far-away passage) without rendering the essay. */
+export function hitExcerpts(hit: SeedHit<unknown>) {
+  const first = hitExcerpt(hit);
+  if (!first) return [];
+  const visible = foldSearchText(first.before + first.match + first.after);
+  const missing = hit.terms.filter(word => !visible.includes(word));
+  const excerpts = first.name === "标题" && !hit.scattered ? [] : [first];
+  if (missing.length) {
+    const field = (hit.fields || [hit.field]).find(candidate =>
+      candidate && candidate.name !== "标题" && missing.some(word => candidate.folded.includes(word)));
+    const second = hitExcerpt({ ...hit, field, terms: missing });
+    if (second) excerpts.push(second);
+  }
+  return excerpts;
 }

@@ -23,6 +23,17 @@ it("does not turn common boilerplate into a relationship", () => {
     seed(String(i), "花园浇水的次数" + i)))).toEqual([]);
 });
 
+it("checks the middle and closing detail of long passages without accepting partial English words", () => {
+  const many = "我们应该怎样理解这个问题？".repeat(160);
+  const source = seed("source", many + "雨伞放在台阶上。" + many + "交接时请归还钥匙。");
+  const found = sharedPassages(source, [seed("early", "台阶上有一把雨伞。"), seed("late", "钥匙交接完毕。")]);
+  expect(found.map(match => match.id).sort()).toEqual(["early", "late"]);
+  const dense = Array.from({ length: 76 }, (_, index) => "term" + String.fromCharCode(97 + index % 26, 97 + Math.floor(index / 26))).join(" ");
+  expect(sharedPassages(seed("dense", dense + "。交接时请归还钥匙。"), [seed("tail", "钥匙交接完毕。")]))
+    .toEqual([{ id: "tail", terms: expect.arrayContaining(["钥匙", "交接"]) }]);
+  expect(sharedPassages(seed("a", "rain and door"), [seed("b", "train outdoors")])).toEqual([]);
+});
+
 it("caps optional suggestions and preserves stable order for equal evidence", () => {
   const root = seed("root", "花园浇水，钥匙交接，厨房烧水，台阶雨伞。");
   const pool = ["花园里浇水", "交接门口的钥匙", "烧水用厨房", "把雨伞放在台阶"].map((text, i) => seed(String(i), text));

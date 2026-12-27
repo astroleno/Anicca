@@ -307,6 +307,11 @@ it("offers grounded overlap without hiding recent ideas, duplicating a candidate
   expect(buttons).toHaveLength(2);
   expect(buttons[0]).toHaveTextContent("「花园」");
   expect(buttons[0]).toHaveTextContent("「浇水」");
+  expect(buttons[0]).toHaveTextContent("当前退出花园轮值");
+  expect(buttons[0]).toHaveTextContent("另一段第一次进花园");
+  const marks = buttons[0].querySelectorAll("mark");
+  expect(marks).toHaveLength(2);
+  expect(marks[0].textContent).toEqual(marks[1].textContent);
   expect(buttons[1]).toHaveTextContent("脚步声");
   expect(onPick).not.toHaveBeenCalled();
 });

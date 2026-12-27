@@ -8,7 +8,7 @@ import { perspectiveLabel, seedPerspectiveLabel } from "@/features/perspectives/
 import { polarityLabel } from "@/features/perspectives/polarity";
 import { searchSeeds, seedSearchFields } from "@/features/retrieval/seedSearch";
 import { sharedPassages } from "@/features/retrieval/sharedPassages";
-import { SearchExcerpt } from "./SearchExcerpt";
+import { PassageComparison, SearchExcerpt } from "./SearchExcerpt";
 import styles from "./DialogueShell.module.css";
 
 const PAGE_SIZE = 24;
@@ -50,7 +50,7 @@ export function SeedPicker({ graph, node, companionId, busy, onPick }: {
     const suggestions = overlap.map(({ id, terms }) => {
       const hit = byId.get(id)!;
       byId.delete(id);
-      return { ...hit, terms, field: hit.item.fields.find(field => field.name === "正文") };
+      return { ...hit, terms };
     });
     return [
       { title: "本轮另一端", rows: companion },
@@ -88,7 +88,9 @@ export function SeedPicker({ graph, node, companionId, busy, onPick }: {
               {!searching && hit.terms.length ? <span className={styles.sharedWords}>
                 {hit.terms.map(word => "「" + word + "」").join(" ")}
               </span> : null}
-              <SearchExcerpt hit={hit} />
+              {!searching && hit.terms.length
+                ? <PassageComparison current={node.text || ""} other={graph.nodes[hit.item.id].text || ""} term={hit.terms[0]} />
+                : <SearchExcerpt hit={hit} />}
             </span>
           </button>)}
         </div> : null;
