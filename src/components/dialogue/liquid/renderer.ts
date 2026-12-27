@@ -104,7 +104,7 @@ export function buildLiquidFragmentSource(): string {
     .replace(normal, `${normal}
         float contourFacing = max(0.0, dot(normal, -rayDirection));
         presence = (1.0-smoothstep(edgeSoftness*.08, edgeSoftness, residual))
-            * smoothstep(0.0, .49, contourFacing);
+            * smoothstep(0.0, .55, contourFacing);
         if(atmosphere > .5) {
             vec3 fieldNormal = calcNormal(rayOrigin + rayDirection*min(sketchTravel, max_dist));
             normal = normalize(mix(fieldNormal, normal, presence));
@@ -139,7 +139,7 @@ export function buildLiquidFragmentSource(): string {
         vec3 behindNormal=calcNormal(behindPoint);
         float behindResidual=max(0.0,surfaceDistance(behindPoint));
         behindPresence=(1.0-smoothstep(edgeSoftness*.08,edgeSoftness,behindResidual))
-          *smoothstep(0.0,.49,max(0.0,dot(behindNormal,-rayDirection)));
+          *smoothstep(0.0,.55,max(0.0,dot(behindNormal,-rayDirection)));
         vec3 linear=shade(behindPoint,behindNormal).color;
         behindColor=aniccaFinishColor(pow(linear/(linear+vec3(1.0)),vec3(1.0/2.2)),behindPresence,behindNormal,rayDirection);
       }
@@ -150,7 +150,7 @@ export function buildLiquidFragmentSource(): string {
       premultiplied=mix(outputColor,behindColor,behindPresence*(1.0-presence)); visibility=1.0;
     }
     // Keep the lit surface inside the wash as the thought settles.
-    float density=mix(mix(.50,.38,cloudCoverage),1.0,atmosphere);
+    float density=mix(mix(.48,.35,cloudCoverage),1.0,atmosphere);
     visibility*=density;
     premultiplied*=density;
     float mistAlpha=min(.89,mistWeight)*mix(1.0,.51,darkMode)*(1.0-visibility);

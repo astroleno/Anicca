@@ -15,7 +15,7 @@ it("hoists the sketch flow out of geometry while retaining converged hits, soft 
   expect(distance).toContain("if(s0h > .0001)");
   expect(source.match(/aniccaFlow\(rayDirection\)/g)).toHaveLength(1);
   expect(source).toContain("if(i < 8) sketchTravel = t");
-  expect(source).toContain("smoothstep(0.0, .49, contourFacing)");
+  expect(source).toContain("smoothstep(0.0, .55, contourFacing)");
   expect(source).toContain("behindPresence,behindNormal,rayDirection");
   expect(source).toContain("vec2 halo = uv-strain*");
   expect(source).toContain("float side = halo.x");

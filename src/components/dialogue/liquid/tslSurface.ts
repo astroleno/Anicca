@@ -279,7 +279,7 @@ export function createLiquidSurface() {
 
   const coverage = (p: Node, normal: Node, ray: Node, tone: Node, mask: Node) =>
     smoothstep(edge.mul(.08), edge, max(0, field(p, tone, mask))).oneMinus()
-      .mul(smoothstep(0, .49, max(0, dot(normal, ray.negate()))));
+      .mul(smoothstep(0, .55, max(0, dot(normal, ray.negate()))));
 
   const fragmentNode = Fn(() => {
     // Quad UVs use the same top origin on both backends; invert only once for
@@ -368,7 +368,7 @@ export function createLiquidSurface() {
         output.assign(vec4(premultiplied, visibility));
       });
     });
-    output.mulAssign(mix(mix(.50, .38, cloudCoverage), 1, atmosphere));
+    output.mulAssign(mix(mix(.48, .35, cloudCoverage), 1, atmosphere));
     const mistAlpha = min(.89, mistWeight).mul(mix(1, .51, dark)).mul(output.w.oneMinus()).toVar();
     output.xyz.addAssign(mistColor.div(max(.0001, mistWeight)).mul(mistAlpha));
     output.w.addAssign(mistAlpha);
