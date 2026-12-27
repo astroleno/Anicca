@@ -143,7 +143,7 @@ export function thinkingSpacePrompt(space: ThinkingSpace | undefined, request: "
   const frame = space.axes.map(({ id, label, negative, positive, evidence }) => ({ id, label, negative, positive, evidence, selected: space.focus[id] || 0 }));
   const mapped = space.axes.filter(axis => axis.placement !== "none");
   const samples = Object.fromEntries((mapped.length ? mapped : space.axes).slice(0, 3).map(axis => [axis.id, space.focus[axis.id] ? space.focus[axis.id] * .8 : .2]));
-  const placementExample = JSON.stringify({ [bodyKey]: { text: "", summary: "", label: "", stance: "合", ...(meaning ? { change: "" } : {}) }, spatial: { synthesis: samples }, suggestedAxes: [] });
+  const placementExample = JSON.stringify({ [bodyKey]: { text: "", summary: "", label: "", stance: "合", ...(meaning && request !== "reading" ? { change: "" } : {}) }, spatial: { synthesis: samples }, suggestedAxes: [] });
   const selected = space.axes.flatMap(axis => {
     const value = space.focus[axis.id] || 0;
     return value ? [`${JSON.stringify(axis.label)}选${JSON.stringify(value > 0 ? axis.positive : axis.negative)}`] : [];

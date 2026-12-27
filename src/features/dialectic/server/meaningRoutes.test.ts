@@ -795,6 +795,71 @@ it("composes from a single user passage and both poles in one call, then verifie
   for (const source of opposite) for (const prompt of [write, audit]) expect(prompt).toContain(source.text);
 });
 
+describe("independently evidenced changes for short pairs", () => {
+  const short = { text: reflection.text, summary: reflection.summary, label: reflection.label, stance: "合" };
+  const rejected = respond({ synthesis: { prose: { pass: false, issues: ["首句的归因没有依据"] } } });
+
+  it.each([undefined, "", "已确认", "绝对知道".repeat(30)])("only shows a change grounded by the reviewer %#", async change => {
+    generate.mockResolvedValueOnce(respond({ reading: { ...short, change } }))
+      .mockResolvedValueOnce(respond({ synthesis: meaningCheck }));
+    const response = await synthesisPost(request({ ...paired, perspective: defaultThinkingSpace() }));
+    expect(response.status).toBe(200);
+    const { synthesis: result } = await response.json();
+    expect(result.text).toBe(short.text);
+    expect(result.change).toBe(meaningCheck.change.text);
+    expect(result.readingEvidence.uses).toHaveLength(2);
+    expect(generate).toHaveBeenCalledTimes(2);
+    const [writer, audit] = generate.mock.calls.map(([args]) => args.input);
+    expect(writer).toContain('"reading":{"text":"","summary":"","label":"","stance":"合"}');
+    expect(audit).toContain('待核对结果=' + JSON.stringify({ synthesis: short }));
+    expect(audit).not.toContain("绝对知道");
+  });
+
+  it("keeps a revised answer and audits it instead of reformatting an unused oversized field", async () => {
+    const original = { ...short, text: "他根本不关心路名。" + short.text };
+    for (const reply of [respond({ reading: original }), rejected,
+      respond({ synthesis: { ...short, change: "原稿的猜想".repeat(30) } }), respond({ synthesis: meaningCheck })])
+      generate.mockResolvedValueOnce(reply);
+    const response = await synthesisPost(request(paired));
+    expect(response.status).toBe(200);
+    expect((await response.json()).synthesis).toMatchObject({ text: short.text, change: meaningCheck.change.text });
+    expect(generate).toHaveBeenCalledTimes(4);
+    expect(generate.mock.calls[2][0].input).toContain("首句的归因没有依据");
+    expect(generate.mock.calls[3][0].input).not.toContain("原稿的猜想");
+  });
+
+  it("does not substitute the draft's change when the audit cites text outside the answer", async () => {
+    generate.mockResolvedValueOnce(respond({ reading: reflection }))
+      .mockResolvedValueOnce(respond({ synthesis: { ...meaningCheck,
+        change: { ...meaningCheck.change, resultEvidence: "并非合文中的句子" } } }));
+    const response = await synthesisPost(request(paired));
+    expect(response.status).toBe(200);
+    expect((await response.json()).synthesis.change).toBeUndefined();
+    expect(generate).toHaveBeenCalledTimes(2);
+  });
+
+  it("omits an invented quotation in the reviewer's note while preserving the approved reading", async () => {
+    const change = { ...meaningCheck.change, text: "你说过「我从来不看地图」，所以没有地名可讲。" };
+    generate.mockResolvedValueOnce(respond({ reading: short }))
+      .mockResolvedValueOnce(respond({ synthesis: { ...meaningCheck, change } }));
+    const response = await synthesisPost(request(paired));
+    expect(response.status).toBe(200);
+    const result = (await response.json()).synthesis;
+    expect(result.change).toBeUndefined();
+    expect(result.readingEvidence.consequence).toBe(meaningCheck.prose.evidence.consequence);
+    expect(result.text).toBe(short.text);
+    expect(generate).toHaveBeenCalledTimes(2);
+  });
+
+  it("requires the second independent approval even when the revision has no change field", async () => {
+    const original = { ...short, text: "他根本不关心路名。" + short.text };
+    for (const reply of [respond({ reading: original }), rejected, respond({ synthesis: short }), rejected])
+      generate.mockResolvedValueOnce(reply);
+    expect((await synthesisPost(request(paired))).status).toBe(502);
+    expect(generate).toHaveBeenCalledTimes(4);
+  });
+});
+
 it.each(["brace", "comma", "coordinates"])("audits the identical short reading without a selector replay for %s", async defect => {
   const envelope = { reading: reflection, spatial: { synthesis: { scale: 0.6 } } };
   const text = JSON.stringify(envelope);

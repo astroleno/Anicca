@@ -201,14 +201,16 @@ export function recoverSynthesisJson(raw: string, bodyKey: "synthesis" | "readin
     token => token.startsWith(",") ? "}" : token);
   const candidate = trimmed === text ? text + "}" : trimmed;
   const checked = parseUniqueJsonObject(candidate);
-  if ("data" in checked && hasExactKeys(checked.data[bodyKey], ["text", "summary", "label", "stance", "change"]) &&
+  const fields = ["text", "summary", "label", "stance"];
+  if ("data" in checked && (hasExactKeys(checked.data[bodyKey], [...fields, "change"]) ||
+    (bodyKey === "reading" && hasExactKeys(checked.data.reading, fields))) &&
     Object.keys(checked.data).every(key => [bodyKey, "spatial", "suggestedAxes"].includes(key))) return candidate;
 }
 
 export function analyzeSynthesisOutput(
   outputText: string,
   suppliedInput: string | readonly string[],
-  options: { requireContract?: boolean; meaning?: boolean; reflectionAnchor?: string } = {}
+  options: { requireContract?: boolean; meaning?: boolean; reflectionAnchor?: string; reviewerOwnsChange?: boolean } = {}
 ): {
   parsed: Record<string, unknown> | null;
   synthesis: SynthesisResult | null;
@@ -238,7 +240,13 @@ export function analyzeSynthesisOutput(
   }
 
   const candidate = parsed.synthesis;
-  if (!hasExactKeys(candidate, ["text", "summary", "label", "stance", ...(options.meaning ? ["change"] : [])])) {
+  // In a direct reading the independent reviewer writes the change from
+  // both source and result evidence. Never repeat an unverified draft claim.
+  // Older writers may include a string here. Ignore only that field.
+  const reviewerOwnsChange = Boolean(options.meaning && options.reflectionAnchor && options.reviewerOwnsChange);
+  const proseFields = ["text", "summary", "label", "stance"];
+  const compact = reviewerOwnsChange && hasExactKeys(candidate, proseFields);
+  if (!compact && !hasExactKeys(candidate, [...proseFields, ...(options.meaning ? ["change"] : [])])) {
     report("synthesis_keys", "synthesis keys must match schema exactly");
     return invalid();
   }
@@ -259,8 +267,12 @@ export function analyzeSynthesisOutput(
   const textLength = charLength(text);
   const requireContract = options.requireContract !== false;
   const minimum = options.meaning && options.reflectionAnchor ? 1 : SYNTHESIS_TEXT_MIN;
-  const change = readUnderstandingChange(candidate.change);
-  if (options.meaning && !change) report("synthesis_change", "synthesis.change must explain the concrete change from both sources in 6–100 characters");
+  const change = reviewerOwnsChange ? undefined : readUnderstandingChange(candidate.change);
+  if (reviewerOwnsChange && !compact && typeof candidate.change !== "string") {
+    report("synthesis_change", "an optional legacy change must be a string");
+  } else if (options.meaning && !reviewerOwnsChange && !change) {
+    report("synthesis_change", "synthesis.change must explain the concrete change from both sources in 6–100 characters");
+  }
   if (!text) {
     report("synthesis_text_empty", "synthesis.text must be non-empty");
   } else if (requireContract && (textLength < minimum || textLength > SYNTHESIS_TEXT_MAX)) {
@@ -499,7 +511,7 @@ export function buildSynthesisDraftPrompt(context: SynthesisPromptContext, candi
 
 // Short pairs and explicitly selected passages need the same close reading.
 // Only the initial response must also distinguish a full decision draft.
-function reflectionWriterPrompt(context: SynthesisPromptContext, direct: boolean): string {
+function reflectionWriterPrompt(context: SynthesisPromptContext, direct: boolean, revisingDirect = false): string {
   const poles = new Set([context.thesis.stance, context.antithesis.stance]);
   const opposing = poles.has("正") && poles.has("反");
   const readings = opposing || !context.reflectionFragments
@@ -535,7 +547,9 @@ function reflectionWriterPrompt(context: SynthesisPromptContext, direct: boolean
       : "把原话当作唯一的叙事。两段读法能借用的是观察角度，不能借它们添情节、物件、感官细节或次数。说话的人和听见的人分开，听到一句话的“我”与说出引语的“我”可能不同。把每个动作放回原来的主语身上。保留原称呼，重复段落不表示事件重复。",
     ...(direct ? [
       '先分清用户问的是理解还是取舍。涉及现实决策、权利或不可逆行动时，保留硬约束和两边的理由，改交完整草稿 {"synthesis":{"text":"180–320字","summary":"短句","label":"短标题","stance":"合","change":"6–100字"}}。',
-      '经验、思考和创作只返回 JSON，格式 {"reading":{"text":"","summary":"","label":"","stance":"合","change":""}}。summary 是单行短句。label 为 1–8 字自然中文。change 用 6–100 字点明是哪处观察改写了怎样的判断。'
+      '经验、思考和创作只返回 JSON，格式 {"reading":{"text":"正文","summary":"单行短句","label":"1–8字标题","stance":"合"}}。把理解如何改变直接写进正文，另由审读者根据正文引证。'
+    ] : revisingDirect ? [
+      '只交修订后的短文 {"synthesis":{"text":"正文","summary":"单行短句","label":"1–8字标题","stance":"合"}}。把理解变化写进正文。'
     ] : [
       '只返回 JSON，格式 {"synthesis":{"text":"","summary":"","label":"","stance":"合","change":""}}。summary 是单行短句。label 为 1–8 字自然中文。change 用 6–100 字单独写两种观察相遇后多看见了什么，不虚构前史。不要输出 reflectionAnchor。'
     ]),
@@ -544,16 +558,18 @@ function reflectionWriterPrompt(context: SynthesisPromptContext, direct: boolean
     REFLECTION_LENGTH_RULE,
     context.rereading
       ? "两三句话就够。检验一下，若先前的理解成立，后来的疑问是否依然存在？写出让人看清这层关系的理由。"
-      : "先在心里把另一边提出的解释当真，再读一遍原句。哪一处即使换了原因仍值得解释？从这个细节往下写。解释一边为何能说通，另一边在何处改变了它能说明的范围。把这个区别带回最初的问题，给出比任一边多走一步的回答。不用甲乙代称读法。",
-    "开头就接住他的疑惑。先写他亲自说出的反差，别从解释起笔。原话明说的体验可以肯定。若同一个细节也能由别的原因造成，第一次提到原因就写清它成立的条件，不能先断言再收回。出现于某时或某处，未必由它引起，也未必只出现于此。收尾落在换种解释依然成立的发现，说明这如何改变了原句的意味。摘要只浓缩正文已经说清的一步，change 也不得另添事实或恢复已收回的断言。"
+      : "先在心里试一遍：如果另一边提出的解释成立，原来那一边还有哪个观察说得准？把这个发现讲给作者。抓住一个具体用词，讲清它为何容易被那样理解，再给出另一边让你改读它的理由。用这个区别回答他的问题。不用甲乙代称读法。",
+    "从作者亲历的那一侧写，第一句就给出站得住的回答。听到一句话能说明它怎样落在听者身上，不能替说话人指定对象或用意。动作还在，先前的心情未必也还在。先后、相似、同处一地都不能单独证明因果、归属或唯一性。若作者已经说清原因，照实保留。",
+    "第一次提到原因就分清事实和猜测。没有依据的解释可以舍掉，值得保留的从一开始就写清条件，不要先断言再撤回。最后一句若在另一种解释下就不成立，改写那一句。摘要只浓缩正文已经说清的一步。直接说事情本身，别写审稿话、分析步骤或泛泛的‘无法确定’。"
   ].join("\n\n");
 }
 
 export function buildSynthesisCriticPrompt(
   context: SynthesisPromptContext,
-  draft: SynthesisResult | DeferredDraft | undefined
+  draft: SynthesisResult | DeferredDraft | undefined,
+  revisingDirect = false
 ): string {
-  if (context.reflectionAnchor) return reflectionWriterPrompt(context, false);
+  if (context.reflectionAnchor) return reflectionWriterPrompt(context, false, revisingDirect);
   if (!draft) throw new Error("A full synthesis revision requires a draft");
   return [
     `你是正反合最终校正器。依据原始输入与适用规则卡重写草稿，只返回最终 ${context.meaning ? "synthesis 或 deferred" : "synthesis"} JSON；不要输出检查过程，也不要维护草稿的错误决定。`,

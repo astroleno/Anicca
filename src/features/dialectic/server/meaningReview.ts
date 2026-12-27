@@ -415,7 +415,7 @@ async function review<T extends Record<string, Draft>>(input: ReviewInput<T>) {
     ...(synthesisReview && input.reflectionAnchor ? [
       OPEN_REFLECTION_PROSE_RULE,
       "独立逐项核对人物做了什么、在哪里、谁看见了什么。无论两份来源如何描述，只有用户原话能确认这些经历。原话里的动作可以换种说法，但不能据此补出另一个动作。明确的个人动作或姿态同样要填 personalEvidence；没有依据的情节同时列入 issues 和 prose.issues。解释词义无需编造现场。",
-      "把开头、正文末句、摘要和 change 分开读。首次提到成因时有何依据？若前面断言的原因，后文自己又承认无法推出，或末句、摘要、change 把一种可能写成事实，在 prose 中指出矛盾和具体改法。另一种解释也能说明同一个细节时，只能据此确认共同部分。不要因为成因未定就否认已明说的体验。",
+      "把开头、正文末句、摘要和 change 分开读。首次提到成因时有何依据？把末句放到另一种解释下，若它又悄悄把先后写成因果、把听者的体验写成对方的意图、把动作还在写成原先心情必然延续，指出越界的那一步。若前面断言的原因，后文自己又承认无法推出，或末句、摘要、change 把一种可能写成事实，在 prose 中指出矛盾和具体改法。另一种解释也能说明同一个细节时，只能据此确认共同部分。不要因为成因未定就否认已明说的体验。",
       "围绕所选用户原话细读这段短文。只有用户的陈述可以证实经历。若把原话换成另一件事、把原话已给的细节悬置为待证明的事实、交换人物、擅自规定经验成立的必要条件，须在 synthesis.prose 判 false。指出具体出入，不替作者指定新结论。",
       "两份读法本身可能片面。找到各自有用的观察即可，允许正文质疑、舍弃某一侧的推断，尤其不能要求它保留来源凭空附加的假设。区分一个人如何记述和旁人如何体会已经可以是新理解，无须先查明他人的体验。不可让来源的猜想推翻原话。核对用词的差异时，按叙述者已经说出的经验理解，不要求另一位当事人替它作证。不能只把两段缩写或罗列。",
       "在 synthesis.prose.evidence 中，sourceA 和 sourceB 分别引各自的原文。useA 和 useB 各自引正文运用或纠正该观察的片段，优先选能分辨各自作用的句子，确实合写时允许来自同一句。consequence 引能直接回答原问题、能看出另一种观察改变了什么的完整判断，保留成立条件，别只引转折、疑问或其中一侧。确实没有具体联系时改为 deferred。",
@@ -479,6 +479,7 @@ async function review<T extends Record<string, Draft>>(input: ReviewInput<T>) {
       '任一段有事实、前提或推论问题都不通过。此时只输出 {"thesis":{},"antithesis":{"prose":{"pass":false,"issues":["具体错处与改法"]}}}。每个问题写一次，优先用原文编号定位，用一句短话指出缺陷和修改方向，不生成其他字段或长引文。'
     ] : []),
     ...(synthesisReview ? [
+      ...(input.reflectionAnchor ? ["直接依据合文中的发现来写 change，不依赖作者另外提交变化说明。保留正文对条件和原因的限定，用约三十字说清哪一处观察如何修正了判断。不要替作者断定经历或心理。"] : []),
       '先比较判断，再一起填 novelty 和 change。不要照抄示意值。合若增加了能在正文定位的关系、机制或适用边界，且此前材料没说过，填 new，并给出一句话说明这一步。若缺少具体依据，保留 unchecked。已说过的意思按 revisit 填。后两种均填 change=null。',
       '引证可直接用上面给出的编号。new 的结构示例为 "novelty":{"status":"new"},"change":{"text":"指出哪一个细节改变了怎样的理解","sourceId":"source-a","sourceEvidence":{"unit":"A1"},"resultEvidence":{"unit":"R2"}}。按真实材料替换编号。source-b 只能配 B，结果只能用 R。revisit 的两处证据同理，若指向此前种子要逐字摘录。',
       // Nothing from a rejected draft is shown. Save the metadata work
@@ -538,8 +539,11 @@ async function review<T extends Record<string, Draft>>(input: ReviewInput<T>) {
     const source = sources.find(source => source.id === change?.sourceId);
     const grounded = source && change?.sourceEvidence && quoteLength(change.sourceEvidence) >= 6 && quoteLength(change.sourceEvidence) <= 220 && source.text.includes(change.sourceEvidence)
       && change.resultEvidence && quoteLength(change.resultEvidence) >= 6 && quoteLength(change.resultEvidence) <= 220 && draft.text.includes(change.resultEvidence);
-    const verifiedChange = delta.status === "new" && grounded && typeof change?.text === "string" && !/原以为|原先认为|你其实|你一直/u.test(change.text)
-      ? readUnderstandingChange(change.text) : undefined;
+    // A real citation can still accompany a made-up quote or action in the
+    // reviewer's explanation. Omit just that note, never fill from the draft.
+    const note = delta.status === "new" && grounded ? readUnderstandingChange(change?.text) : undefined;
+    const verifiedChange = note && !/原以为|原先认为|你其实|你一直/u.test(note) &&
+      !(checkPersonalFacts && reflectionIssues(note, userMaterial).length) ? note : undefined;
     const { change: _unverified, ...body } = draft;
     void _unverified;
     const fallbackLabel = normalizeDialecticLabel(draft.label, "继续探索");
