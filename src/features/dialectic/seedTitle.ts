@@ -21,6 +21,6 @@ export function seedTitle(label: string, limit = 7) {
       if (index >= 3) cut = phrase.slice(0, index);
     }
   }
-  const clean = cut.trimEnd().replace(/(?:是否应该|是否|这个|那个|还是|或者|就不?|[的与和把这那])$/u, "");
+  const clean = cut.trimEnd().replace(/(?:是否应该|应不应该|该不该|能不能|要不要|可不可以|是不是|有没有|是否|这个|那个|还是|或者|就不?|[的与和把这那])$/u, "");
   return (clean.length >= 2 ? clean : prefix.trimEnd()) + "…";
 }

@@ -3940,7 +3940,7 @@
   --cool-mist: #55b4e5cc;
   opacity: .72;
 }
-.shell[data-theme="dark"] .emptySeedPearl { opacity: .24; }
+.shell[data-theme="dark"] .emptySeedPearl { opacity: .32; }
 @keyframes mistDrift {
   from { translate: -2% 2%; rotate: -5deg; }
   to { translate: 2% -3%; rotate: 6deg; }
@@ -4528,7 +4528,7 @@
   inset: -60%; transform: none; opacity: .84;
   mask-image: radial-gradient(ellipse closest-side, #000 48%, transparent 100%);
 }
-.shell[data-theme="dark"] .stageTrack:not([data-metaball-renderer="ready"]) .stageNode[data-metaball-role]::before { opacity: .22; }
+.shell[data-theme="dark"] .stageTrack:not([data-metaball-renderer="ready"]) .stageNode[data-metaball-role]::before { opacity: .29; }
 .shell[data-theme="dark"] .stageTrack:not([data-metaball-renderer="ready"]) .stageNode[data-metaball-role]::after { opacity: .43; }
 .stageTrack:not([data-metaball-renderer="ready"]) .stagePendingLayer[data-opening] .stagePendingGhost {
   overflow: visible;
@@ -4554,7 +4554,10 @@
 .themeControls legend { padding: 4px 0; font: 500 13px/1.5 var(--anicca-font-interface); }
 .themeControls > div { display: flex; gap: 2px; }
 .themeControls label { flex: 1; position: relative; min-width: 0; cursor: pointer; }
-.themeControls input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.themeControls input {
+  position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%;
+  margin: 0; opacity: 0; cursor: pointer;
+}
 .themeControls span { display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 8px 4px; border-radius: 8px; color: var(--muted); font-size: 12px; }
 .themeControls input:checked + span { color: var(--text); background: var(--dialogue-hover); }
 .themeControls input:focus-visible + span { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
@@ -4725,6 +4728,11 @@
 }
 .shell .stageTrack .stageNode[data-metaball-surface] .stageNodeInner[data-short-title="wide"] {
   max-width: 204px;
+}
+/* Keep resting glyphs on the page pixel grid. A persistent transform layer
+   blurs text when the centre of a small seed falls between device pixels. */
+.shell[data-stage-text="quiet"] .stageNode[data-metaball-surface]:not([data-carried]):not([data-arriving]):not(:active) {
+  will-change: auto;
 }
 .shell .stageTrack .stageNode[data-metaball-surface] .stageNodeInner[data-mist-title][data-wrap-source-title] {
   height: auto;

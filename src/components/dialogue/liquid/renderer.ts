@@ -21,7 +21,7 @@ const finishColorSource = `vec3 aniccaFinishColor(vec3 outputColor, float presen
   outputColor=mix(outputColor,pearl,presence*(1.0-darkMode));
   vec3 darkBody=mix(pow(tint,vec3(.82)),vec3(.48,.42,.58),.12);
   darkBody*=1.0-.51*smoothstep(.25,.8,min(outputColor.r,min(outputColor.g,outputColor.b)));
-  darkBody=mix(darkBody,vec3(.88,.93,1.0),.62*pearlReflection);
+  darkBody=mix(darkBody,vec3(.88,.93,1.0),.84*pearlReflection);
   vec3 finished=mix(outputColor,mix(stageGround+outputColor*.12,darkBody,presence),darkMode);
   return mix(stageGround,finished,seedAttention);
 }`;
