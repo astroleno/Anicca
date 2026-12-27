@@ -40,17 +40,20 @@ for (let row = 0; row < 7; row++) {
 
 /** Nodes laid out in different neighbourhoods can own the same saved point.
  * Resolve collisions for this view only, before projecting surfaces and labels. */
-export function separateCompactSeeds(nodes: DialogueStageNode[], saved: Record<string, StagePoint>,
-  { width, height, insets }: { width: number; height: number; insets: { top: number; bottom: number } }) {
+export function separateOrdinarySeeds(nodes: DialogueStageNode[], saved: Record<string, StagePoint>,
+  { width, height, insets }: { width: number; height: number; insets: { top: number; bottom: number } },
+  compact: boolean) {
   if (!width || !height) return saved;
-  const radius = { focus: 46, direct: 33, distant: 22 };
+  // Wide buttons grow with the viewport. Reserve their largest possible
+  // radius without measuring animated DOM bounds or feeding them back into layout.
+  const radius = compact ? { focus: 46, direct: 33, distant: 22 } : { focus: 84, direct: 59, distant: 38 };
   // Keep a 44px tap target clear of the source strip and composer.
   const top = Math.max(12, (insets.top + 22) / height * 100);
   const bottom = Math.min(84, (height - insets.bottom - 22) / height * 100);
   const visible = (point: StagePoint) => top < bottom && (point.y < top || point.y > bottom)
     ? { ...point, y: Math.max(top, Math.min(bottom, point.y)) } : point;
   const ordered = nodes.flatMap(({ id, ordinaryTier }) => saved[id] && ordinaryTier
-    ? [{ id, point: visible(saved[id]), r: radius[ordinaryTier] }] : [])
+    ? [{ id, point: compact ? visible(saved[id]) : saved[id], r: radius[ordinaryTier] }] : [])
     .sort((a, b) => b.r - a.r || a.id.localeCompare(b.id));
   const fixed: typeof ordered = [];
   const move: typeof ordered = [];

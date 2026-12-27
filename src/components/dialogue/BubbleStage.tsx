@@ -13,7 +13,7 @@ import { useCoarsePointer } from "./useCoarsePointer";
 import { seedTitle } from "@/features/dialectic/seedTitle";
 import { synthesisSourceRank } from "@/features/dialectic/meaning";
 import { stageGestureHint } from "@/features/dialectic/platform";
-import { placeSeeds, separateCompactSeeds } from "@/features/dialectic/seedPlacement";
+import { placeSeeds, separateOrdinarySeeds } from "@/features/dialectic/seedPlacement";
 import { DialogueStageNode, DialogueSynthesisAction } from "@/features/dialectic/viewModel";
 import { StagePan, StagePoint } from "@/types/anicca";
 import dynamic from "next/dynamic";
@@ -428,9 +428,9 @@ export function BubbleStage({
     return () => mediaQuery.removeListener(updateViewportMode);
   }, []);
 
-  const displayPositions = useMemo(() => compactOrdinary
-    ? separateCompactSeeds(nodes, placements[stageLayoutMode], labelGeometry)
-    : placements[stageLayoutMode], [compactOrdinary, nodes, placements, stageLayoutMode, labelGeometry]);
+  const displayPositions = useMemo(() => ordinaryStage
+    ? separateOrdinarySeeds(nodes, placements[stageLayoutMode], labelGeometry, compactStage)
+    : placements[stageLayoutMode], [ordinaryStage, compactStage, nodes, placements, stageLayoutMode, labelGeometry]);
 
   const getNodePosition = useCallback((node: DialogueStageNode): StagePoint => {
     const synthesis = synthesisGeometry[node.id];

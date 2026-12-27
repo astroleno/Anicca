@@ -1,4 +1,4 @@
-import { arrangeSeedScene, placeSeeds, separateCompactSeeds } from "./seedPlacement";
+import { arrangeSeedScene, placeSeeds, separateOrdinarySeeds } from "./seedPlacement";
 import type { DialogueStageNode } from "./sceneProjection";
 
 const seed = (id: string, x: number, y: number, origins: string[] = []): DialogueStageNode => ({
@@ -92,18 +92,18 @@ describe("compact stage after returning from a synthesis", () => {
   it.each([0, 3])("separates overlapping centres after reload without changing saved points (offset %i)", dx => {
     const saved = { ...positions, result: { ...positions.result, x: 48 + dx } };
     const original = structuredClone(saved);
-    const display = separateCompactSeeds(scene, saved, viewport);
+    const display = separateOrdinarySeeds(scene, saved, viewport, true);
     expect(display.focus).toEqual(saved.focus);
     expect(display.origin).toEqual(saved.origin);
     expect(display.result.z).toEqual(.12);
     expect(Math.hypot((display.result.x - display.origin.x) * 3.9, (display.result.y - display.origin.y) * 5.39)).toBeGreaterThan(66);
-    expect(separateCompactSeeds([...scene].reverse(), original, viewport)).toEqual(display);
-    expect(separateCompactSeeds(scene.map(n => ({ ...n, label: n.id })), saved, viewport)).toEqual(display);
+    expect(separateOrdinarySeeds([...scene].reverse(), original, viewport, true)).toEqual(display);
+    expect(separateOrdinarySeeds(scene.map(n => ({ ...n, label: n.id })), saved, viewport, true)).toEqual(display);
     expect(saved).toEqual(original);
   });
 
   it("keeps the selected node clear of the toolbar on a short screen", () => {
-    const display = separateCompactSeeds(scene, positions, { ...viewport, width: 320, height: 263 });
+    const display = separateOrdinarySeeds(scene, positions, { ...viewport, width: 320, height: 263 }, true);
     for (const point of Object.values(display)) {
       expect(point.y * 2.63).toBeGreaterThanOrEqual(129.99);
       expect(point.y * 2.63).toBeLessThanOrEqual(235.01);
@@ -114,7 +114,7 @@ describe("compact stage after returning from a synthesis", () => {
     const nodes: DialogueStageNode[] = [...scene, { ...seed("root", 50, 42), ordinaryTier: "distant" },
       { ...seed("other", 25.5, 60), ordinaryTier: "distant" }];
     const saved = { ...positions, result: positions.focus, root: { x: 50, y: 42 }, other: { x: 25.5, y: 60 } };
-    const display = separateCompactSeeds(nodes, saved, { ...viewport, width: 320, height: 263 });
+    const display = separateOrdinarySeeds(nodes, saved, { ...viewport, width: 320, height: 263 }, true);
     expect(display.result.y * 2.63).toBeGreaterThan(108 + 33 + 44);
     expect(display.result.x).toBeGreaterThan(display.origin.x);
   });
@@ -122,10 +122,24 @@ describe("compact stage after returning from a synthesis", () => {
   it("leaves a tappable neighbour in place when only the outer edges overlap", () => {
     const saved = { focus: { x: 72, y: 25 }, origin: { x: 73, y: 52 } };
     const short = { width: 320, height: 263, insets: { top: 0, bottom: 0 } };
-    expect(separateCompactSeeds(scene.slice(0, 2), saved, short)).toBe(saved);
+    expect(separateOrdinarySeeds(scene.slice(0, 2), saved, short, true)).toBe(saved);
+  });
+
+  it.each([63, 60])("keeps desktop neighbours clickable on return at x=%i", x => {
+    const wide = { width: 1440, height: 604, insets: { top: 108, bottom: 0 } };
+    const saved = { ...positions, origin: { x: 64.85, y: 75 }, result: { x, y: 79, z: .12 } };
+    const original = structuredClone(saved);
+    const display = separateOrdinarySeeds(scene, saved, wide, false);
+    expect(display.focus).toEqual(saved.focus);
+    expect(display.origin).toEqual(saved.origin);
+    expect(display.result.z).toBe(.12);
+    expect(Math.hypot((display.result.x - display.origin.x) * 14.4, (display.result.y - display.origin.y) * 6.04)).toBeGreaterThan(118);
+    expect(separateOrdinarySeeds([...scene].reverse(), saved, wide, false)).toEqual(display);
+    expect(saved).toEqual(original);
+    expect(separateOrdinarySeeds(scene.slice(0, 2), saved, wide, false)).toBe(saved);
   });
 
   it("preserves distinct positions even if a hidden seed shares one", () => {
-    expect(separateCompactSeeds(scene.slice(0, 2), positions, viewport)).toBe(positions);
+    expect(separateOrdinarySeeds(scene.slice(0, 2), positions, viewport, true)).toBe(positions);
   });
 });
