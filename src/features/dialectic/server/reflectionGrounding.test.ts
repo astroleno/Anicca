@@ -95,3 +95,27 @@ it("distinguishes a named observer from an unknown object or cause", () => {
   expect(reflectionIssues("没说是谁在等。", "她说“我等了一下”，不知念的是谁的台词。")).toEqual([]);
   expect(reflectionIssues("没说是谁在等。", "等了一下，车开了。")).toEqual([]);
 });
+
+describe("the trigger of a wait is not necessarily its object", () => {
+  const input = "学琴时我把谱上一小节弹错了半年。现在听原曲，弹对的地方反倒让我等了一下。这个「错」在我听见的音乐里占什么位置？";
+  it.each([
+    "“让我等了一下”已经说明：被等住的是听见原曲的你，等的是原谱在该处到来时的那一下迟延。",
+    "你等了一下，等的不是被弹错的那小节。",
+    "等的是原谱",
+    "等待的就是那段旋律。",
+  ])("rejects a newly assigned or excluded object in %s", text => {
+    expect(reflectionIssues(text, input)[0]).toContain("没有指定等待对象");
+  });
+  it.each([
+    "等的是你，不是某个音。", "让你等的是弹对的地方。", "等的是哪一段", "你等的是错音吗？",
+    "你等的是什么，原话没说。", "若你等的是旧旋律，仍需解释指法为何影响听觉。",
+    "不能说你等的是错音。", "说你等的是错音没有依据。", "你等的是旧音还是原曲，尚不清楚。",
+  ])("leaves open readings and known actors intact in %s", text => {
+    expect(reflectionIssues(text, input)).toEqual([]);
+  });
+  it("does not discard an object supplied elsewhere by the author", () => {
+    const text = "你等的是最后一声铃。";
+    for (const source of ["他让我等了一下。我在等最后一声铃。", "铃声让我等了一下，直到最后一声铃。", "我等了一下最后一声铃。"])
+      expect(reflectionIssues(text, source)).toEqual([]);
+  });
+});

@@ -73,6 +73,29 @@ export function explicitPause(passage: string) {
   return { quote: match[0], action: match[2] };
 }
 
+// “让我等了一下” identifies an experience and its trigger. It need
+// not have an object. Only reject a categorical completion of that
+// construction in a single short self-report, never a second account.
+function assignsWaitObject(text: string, material: string, quote: string) {
+  if (!/^(?:让|使)我等/u.test(quote) || Array.from(material.trim()).length > 60 ||
+    /[\r\n]|等|盼|期待|预期|想听|想看|想要|希望/u.test(material.trim().replace(quote, ""))) return false;
+  const tail = material.split(quote)[1];
+  if (tail && !/^[。！？!?；;]/u.test(tail.trimStart())) return false;
+  for (const line of text.split(/(?<=[。！？!?；;\n])/u)) {
+    if (/[?？][”」』"]?$/u.test(line)) continue;
+    for (const match of line.matchAll(/等(?:待)?的(?:就|其实|并|却|还|也)?不?是/gu)) {
+      const before = line.slice(0, match.index);
+      const after = line.slice(match.index! + match[0].length);
+      if (!after || /(?:让|使)(?:你|我|人)$/u.test(before) ||
+        /^(?:你|我|您|谁|何|哪|什么|否|不是|可能|也许|未必|[，。：、])/u.test(after)) continue;
+      if (notAnAssertion.test(before) || /若|倘|难道|能否|是否|未定|未知|不知|不清|难说|没说|未说|没交代|未交代|不足|不能|推不出|不代表|不等于|无从|无法|读法|假说|解释|[“「『"][^”」』"]*$/u.test(before) ||
+        /还是|吗|么|不成立|没有依据|没有说|未说明|未确定|未知|待定|说不清|无法确定|不能确定|不一定|只是猜想/u.test(after)) continue;
+      return true;
+    }
+  }
+  return false;
+}
+
 // A felt pause is not a measurement. Only flag explicit additions
 // about the reported pause. Leave figurative language, comparisons and
 // ambiguous causes to the independent reading review.
@@ -82,6 +105,9 @@ function precisionIssues(text: string, material: string): string[] {
   const known = explicitPause(material);
   const issues = new Set<string>();
   if (known) {
+    if (known.action === "等" && assignsWaitObject(text, material, known.quote)) {
+      issues.add("“" + known.quote + "”只点明谁在等。原话没有指定等待对象。不要替作者断定或排除所等之物，写清感受发生在哪里，核对摘要和标题。");
+    }
     for (const denied of text.matchAll(/(?:没(?:有)?|未|不曾)(?:说|写|讲|说明|交代|提及)(?:清楚|清|明|出)?(?:了)?(?:到底|究竟)?(?:是)?谁(?:在)?(等|停|顿|怔|愣|迟疑|犹豫)(?!谁|的是|什么|着谁|候谁|你|我|他|她)/gu)) {
       if (denied[1] === known.action && !/不是|并非|不能说/u.test(text.slice(Math.max(0, denied.index! - 4), denied.index))) {
         issues.add("“" + known.quote + "”已写明动作属于叙述者。不要因解释未定就抹去已知的主语。");
