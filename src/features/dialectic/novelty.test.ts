@@ -10,6 +10,18 @@ it("recognizes a verbatim return even when the reviewer declares a new discovery
   expect(synthesisNovelty({ status: "new" }, text + "后来有了另一种读法。", sources)).toEqual({ status: "new" });
 });
 
+it("uses Unicode code points for both edges of a verified quotation", () => {
+  const text = "等".repeat(110) + "🐦".repeat(60);
+  const check = (quote: string) => validateNovelty({ status: "revisit", sourceId: "a", reason: "两处都有相同的停顿。",
+    sourceEvidence: quote, resultEvidence: quote }, quote, [{ id: "a", label: "等候", text: quote }]);
+  expect(check(text).status).toBe("revisit");
+  expect(check("🐦".repeat(5)).status).toBe("unchecked");
+  expect(check("🐦".repeat(221)).status).toBe("unchecked");
+  const longer = text + "🐦".repeat(100);
+  const result = synthesisNovelty({ status: "new" }, longer, [{ id: "a", label: "等候", text: longer }]);
+  expect(result.sourceEvidence).toBe(text + "🐦".repeat(50));
+});
+
 it("compares earlier companion branches as well as direct ancestors within a fixed budget", () => {
   const store = new BranchGraphStore(), root = store.createUserNode("写作怎样收束？");
   const a = store.createAssistantPair(root, { thesis: { text: "等待重复出现的主题。" }, antithesis: { text: "重复也可能只是写作惯性。" } });

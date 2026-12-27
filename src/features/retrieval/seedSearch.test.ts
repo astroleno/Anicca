@@ -1,6 +1,6 @@
 import { BranchGraphStore } from "@/store/branchGraph";
 import { evolutionMatches, projectEvolution } from "@/features/dialectic/evolution";
-import { foldSearchText, hitExcerpt, hitExcerpts, searchSeeds, seedSearchFields } from "./seedSearch";
+import { foldSearchText, hitExcerpt, hitExcerpts, passageExcerpt, searchSeeds, seedSearchFields } from "./seedSearch";
 import cases from "../../../tests/fixtures/seed-search.json";
 
 function fixture() {
@@ -81,5 +81,29 @@ describe("local seed search", () => {
     expect(find("花园不交接")).toEqual([]);
     expect(find("WebGL测试取消")).toEqual([]);
     expect(find("花园 GPU")).toEqual([]);
+  });
+
+  it.each(["没有", "不能", "不会", "不再", "不应该", "从未"])("keeps %s attached to the action it qualifies", negative => {
+    const graph = fixture(), node = graph.nodes.garden;
+    const find = () => searchSeeds([node], "花园" + negative + "交接", item => seedSearchFields(graph, item));
+    node.text = "花园已完成交接，" + negative + "遗漏。";
+    expect(find()).toEqual([]);
+    expect(searchSeeds([node], "花园 " + negative + " 交接", item => seedSearchFields(graph, item))).toEqual([]);
+    node.text = "社区花园的记录" + negative + "交接给下一班。";
+    expect(find()).toHaveLength(1);
+  });
+
+  it("matches and highlights the same complete Latin word in context", () => {
+    const graph = fixture(), node = graph.nodes.film;
+    const find = (q: string) => searchSeeds([node], q, item => seedSearchFields(graph, item));
+    node.text = "下雨 rain，继续测试。";
+    expect(find("AI测试")).toEqual([]);
+    expect(find("AI 测试")).toEqual([]);
+    node.text += "稍后看 ＡＩ 和 WebGL。";
+    expect(hitExcerpt(find("AI测试")[0])?.before).toContain("稍后看");
+    expect(hitExcerpt(find("Web")[0])?.match).toBe("Web");
+    const other = "train outdoors. after many years, rain and door";
+    expect(passageExcerpt(other, "rain")?.before).toContain("years, ");
+    expect(passageExcerpt(other, "door")?.after).toBe("");
   });
 });

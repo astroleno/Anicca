@@ -3,14 +3,19 @@ import type { Graph } from "@/types/anicca";
 export type ComparisonSeed = { id: string; label: string; text: string };
 export type NoveltyAssessment = { status: "new" | "revisit" | "unchecked"; sourceId?: string; reason?: string; sourceEvidence?: string; resultEvidence?: string };
 
+function evidenceQuote(value: unknown): value is string {
+  if (typeof value !== "string" || value.length > 440) return false;
+  const length = Array.from(value.trim()).length;
+  return length >= 6 && length <= 220;
+}
+
 export function readNovelty(value: unknown): NoveltyAssessment | undefined {
   if (!value || typeof value !== "object") return;
   const v = value as Partial<NoveltyAssessment>;
   if (v.status === "new" || v.status === "unchecked") return { status: v.status };
   if (v.status !== "revisit" || typeof v.sourceId !== "string" || !v.sourceId || v.sourceId.length > 200 ||
     typeof v.reason !== "string" || v.reason.trim().length < 6 || v.reason.length > 140 ||
-    typeof v.sourceEvidence !== "string" || v.sourceEvidence.length < 6 || v.sourceEvidence.length > 220 ||
-    typeof v.resultEvidence !== "string" || v.resultEvidence.length < 6 || v.resultEvidence.length > 220) return;
+    !evidenceQuote(v.sourceEvidence) || !evidenceQuote(v.resultEvidence)) return;
   return { status: v.status, sourceId: v.sourceId, reason: v.reason.trim(), sourceEvidence: v.sourceEvidence, resultEvidence: v.resultEvidence };
 }
 
@@ -61,7 +66,8 @@ export function synthesisNovelty(value: unknown, text: string, sources: Comparis
   const body = text.trim();
   const repeated = body.length >= 6 && sources.find(source => source.text.trim() === body);
   if (!repeated) return validateNovelty(value, text, sources);
-  const quote = body.slice(0, 220).replace(/[\uD800-\uDBFF]$/u, "");
+  const quote = Array.from(body.slice(0, 440)).slice(0, 220).join("");
+  if (!evidenceQuote(quote)) return { status: "unchecked" };
   return { status: "revisit", sourceId: repeated.id, sourceEvidence: quote, resultEvidence: quote,
     reason: "这次的正文与此前的想法相同。" };
 }

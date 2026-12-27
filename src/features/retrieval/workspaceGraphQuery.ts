@@ -1,7 +1,8 @@
 import { AniccaNode, BranchType, Edge, Graph } from "@/types/anicca";
 import { normalizeSeedPerspective, perspectiveLabel, readThinkingSpaceRequest, seedPerspectiveLabel } from "@/features/perspectives/model";
 import { normalizePolarityOrigin, polarityAxis, polarityLabel } from "@/features/perspectives/polarity";
-import { foldSearchText, phraseParts } from "./seedSearch";
+import { foldSearchText, phraseParts, searchTerms } from "./seedSearch";
+import { termIndex } from "./wordMatch";
 import { readInquiryOrigin } from "@/features/dialectic/inquiry";
 import {
   RetrievalClampedOptions,
@@ -598,13 +599,13 @@ export function getNode(graph: Graph, nodeId: string): RetrievalNode | null {
 
 function queryTerms(query: string, maxQueryChars: number) {
   const normalized = foldSearchText(query.slice(0, maxQueryChars));
-  return [...new Set(normalized.split(/[\s,，。！？；、]+/u).filter(Boolean))];
+  return searchTerms(normalized);
 }
 
-function matchKind(value: string, term: string): MatchKind | null {
+function matchKind(value: string, term: string, allowPrefix: boolean): MatchKind | null {
   if (value === term) return "exact";
-  if (value.startsWith(term)) return "prefix";
-  return value.includes(term) ? "substring" : null;
+  const index = termIndex(value, term, allowPrefix);
+  return index < 0 ? null : index === 0 ? "prefix" : "substring";
 }
 
 function scoreNodes(nodes: RetrievalGraphView["nodes"], query: string, maxQueryChars: number): RetrievalNodeMatch[] {
@@ -642,9 +643,9 @@ function scoreNodes(nodes: RetrievalGraphView["nodes"], query: string, maxQueryC
         for (let index = 0; index < terms.length; index++) {
           const term = terms[index];
           const parts = alternatives[index];
-          let current = matchKind(folded, term);
+          let current = matchKind(folded, term, terms.length === 1);
           if (current) literal = true;
-          else if (parts.length && parts.every(part => folded.includes(part))) current = "substring";
+          else if (parts.length && parts.every(part => termIndex(folded, part) >= 0)) current = "substring";
           if (!current) continue;
           covered.add(term);
           if (!bestFieldMatch || MATCH_ORDER[current] < MATCH_ORDER[bestFieldMatch]) {

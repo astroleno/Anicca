@@ -2,6 +2,7 @@ import { readAnnotation, readInquiryOrigin } from "@/features/dialectic/inquiry"
 import { readUnderstandingChange } from "@/features/dialectic/meaning";
 import { readNovelty } from "@/features/dialectic/novelty";
 import type { AniccaNode, Graph } from "@/types/anicca";
+import { termIndex } from "./wordMatch";
 
 type FieldName = "标题" | "正文" | "摘要" | "引文" | "追问" | "批注原句" | "补充联系" | "理解变化" | "角度" | "来路";
 type Field = { name: FieldName; text: string; folded: string };
@@ -39,7 +40,21 @@ export function seedSearchFields(graph: Graph, node: AniccaNode, phase?: string,
 
 const separators = /[\s,，。！？!?；;、：“”‘’"「」『』（）()【】《》/\u200b]+/u;
 const connectors = /^(?:的|了|在|和|与|是|或|而|吗|呢|怎么|怎样|如何|为什么|什么|有没有|能否|可以|关于)$/u;
+const negation = /^(?:不|没|未|别|无|不再|不能|不会|不要|不该|不是|不得|不准|不应|不应该|不想|不愿|不愿意|不可以|无需|没有|没能|从未|从不|别再|拒绝)$/u;
 let chinese: Intl.Segmenter | undefined;
+
+export function searchTerms(folded: string) {
+  const words = folded.split(separators).filter(Boolean);
+  if (!words.length && folded) return [folded];
+  const terms = new Set<string>();
+  for (let i = 0; i < words.length; i++) {
+    let word = words[i];
+    while (negation.test(word) && i + 1 < words.length && /^\p{Script=Han}/u.test(words[i + 1]))
+      word += words[++i];
+    terms.add(word);
+  }
+  return [...terms];
+}
 
 /** Only split a Chinese phrase when it still has at least two distinct,
  * substantial anchors. Never turn a failed phrase into a one-word OR. */
@@ -49,28 +64,34 @@ export function phraseParts(phrase: string): string[] {
     typeof Intl.Segmenter !== "function") return [];
   chinese ??= new Intl.Segmenter("zh", { granularity: "word" });
   const parts = new Set<string>();
-  let singles = "";
+  let singles = "", prefix = "";
+  const add = (word: string) => {
+    if (negation.test(prefix + word)) prefix += word;
+    else if (prefix || !connectors.test(word)) {
+      parts.add(prefix + word);
+      prefix = "";
+    }
+  };
   for (const { segment } of chinese.segment(phrase.replace(/^(?:那次|这次)/u, ""))) {
-    if (!connectors.test(segment) && /^\p{Script=Han}$/u.test(segment)) {
+    if (!connectors.test(segment) && !negation.test(segment) && /^\p{Script=Han}$/u.test(segment)) {
       singles += segment;
       continue;
     }
     // Some dictionaries split 烧水 into two characters. Join consecutive
     // singles, and keep negation next to its verb even across segmentation.
-    const negative = /^(?:不|没|未|别|无)$/u.test(singles);
-    if (singles && !negative) parts.add(singles);
-    if (negative || !connectors.test(segment)) parts.add((negative ? singles : "") + segment);
+    if (singles) add(singles);
+    add(segment);
     singles = "";
   }
-  if (singles) parts.add(singles);
+  if (singles) add(singles);
+  if (prefix) return [];
   const words = [...parts];
   return words.filter(part => /\p{Script=Han}{2}|[a-z]{2}/iu.test(part)).length >= 2 ? words : [];
 }
 
 export function searchSeeds<T>(items: readonly T[], query: string, fieldsFor: (item: T) => SeedSearchFields): SeedHit<T>[] {
   const phrase = foldSearchText(query.slice(0, 500));
-  const terms = [...new Set(phrase.split(separators).filter(Boolean))];
-  if (!terms.length && phrase) terms.push(phrase);
+  const terms = searchTerms(phrase);
   const alternatives = terms.map(phraseParts);
   const hits: SeedHit<T>[] = [];
   for (const item of items) {
@@ -79,20 +100,20 @@ export function searchSeeds<T>(items: readonly T[], query: string, fieldsFor: (i
       continue;
     }
     const fields = fieldsFor(item);
-    const contains = (term: string) => fields.some(field => field.folded.includes(term));
+    const contains = (term: string, prefix = false) => fields.some(field => termIndex(field.folded, term, prefix) >= 0);
     let matched = terms;
     let missing = false;
     for (let index = 0; index < terms.length; index++) {
-      if (contains(terms[index])) continue;
+      if (contains(terms[index], terms.length === 1)) continue;
       const parts = alternatives[index];
-      if (!parts.length || !parts.every(contains)) { missing = true; break; }
+      if (!parts.length || !parts.every(part => contains(part))) { missing = true; break; }
       matched = matched.flatMap(term => term === terms[index] ? parts : [term]);
     }
     if (missing) continue;
     const scattered = matched !== terms;
     let best: Field | undefined, score = -1;
     for (const field of fields) {
-      const count = matched.reduce((n, term) => n + Number(field.folded.includes(term)), 0);
+      const count = matched.reduce((n, term) => n + Number(termIndex(field.folded, term, matched.length === 1) >= 0), 0);
       if (!count) continue;
       const literal = field.folded === phrase ? 90 : field.folded.startsWith(phrase) ? 70 : field.folded.includes(phrase) ? 50 : 0;
       const weight = field.name === "标题" ? 14 : field.name === "正文" ? 9 : 4;
@@ -129,19 +150,28 @@ function originalRange(text: string, term: string, offset: number) {
 }
 
 /** Slice the original text, never use normalized offsets as citation ranges. */
-export function hitExcerpt(hit: SeedHit<unknown>, radius = 24) {
+export function hitExcerpt(hit: SeedHit<unknown>, radius = 24, allowPrefix = hit.terms.length === 1) {
   if (!hit.field) return;
   const { name, text, folded } = hit.field;
-  const term = hit.terms.find(word => folded.includes(word));
-  if (!term) return;
-  const range = originalRange(text, term, folded.indexOf(term));
-  if (!range) return;
-  const [from, to] = range;
+  for (const term of hit.terms) {
+    const at = termIndex(folded, term, allowPrefix);
+    if (at < 0) continue;
+    const range = originalRange(text, term, at);
+    if (range) return { name, ...excerpt(text, range[0], range[1], radius) };
+  }
+}
+
+export function passageExcerpt(text: string, term: string, radius = 14) {
+  const from = termIndex(text, term);
+  if (from >= 0) return excerpt(text, from, from + term.length, radius);
+}
+
+function excerpt(text: string, from: number, to: number, radius: number) {
   // Two UTF-16 units suffice per code point, including supplementary Han.
   const before = Array.from(text.slice(Math.max(0, from - radius * 2), from)).slice(-radius).join("");
   const after = Array.from(text.slice(to, to + radius * 2)).slice(0, radius).join("");
   return {
-    name, before: (from > before.length ? "…" : "") + before, match: text.slice(from, to),
+    before: (from > before.length ? "…" : "") + before, match: text.slice(from, to),
     after: after + (to + after.length < text.length ? "…" : "")
   };
 }
@@ -152,12 +182,12 @@ export function hitExcerpts(hit: SeedHit<unknown>) {
   const first = hitExcerpt(hit);
   if (!first) return [];
   const visible = foldSearchText(first.before + first.match + first.after);
-  const missing = hit.terms.filter(word => !visible.includes(word));
+  const missing = hit.terms.filter(word => termIndex(visible, word, hit.terms.length === 1) < 0);
   const excerpts = first.name === "标题" && !hit.scattered ? [] : [first];
   if (missing.length) {
     const field = (hit.fields || [hit.field]).find(candidate =>
-      candidate && candidate.name !== "标题" && missing.some(word => candidate.folded.includes(word)));
-    const second = hitExcerpt({ ...hit, field, terms: missing });
+      candidate && candidate.name !== "标题" && missing.some(word => termIndex(candidate.folded, word) >= 0));
+    const second = hitExcerpt({ ...hit, field, terms: missing }, 24, false);
     if (second) excerpts.push(second);
   }
   return excerpts;
