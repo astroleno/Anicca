@@ -1,0 +1,416 @@
+[
+  {
+    "id": "lamp",
+    "group": "open",
+    "prompt": "姐姐说“外面亮了”，我就关了床头灯。隔了很久，我才觉得那像一句催促。催促是从什么时候开始的？",
+    "synthesis": {
+      "meaningVersion": 1,
+      "rootInput": "说完天亮就关灯，让那句话像一句不用说出口的要求。\n\n“隔了很久”才觉得像催促，给这句话命名的时刻和关灯的时刻分开了。",
+      "sources": [
+        {
+          "id": "lamp-a",
+          "text": "说完天亮就关灯，让那句话像一句不用说出口的要求。",
+          "summary": "说完天亮就关灯",
+          "stance": "正",
+          "label": "暗示"
+        },
+        {
+          "id": "lamp-b",
+          "text": "“隔了很久”才觉得像催促，给这句话命名的时刻和关灯的时刻分开了。",
+          "summary": "“隔了很久”才觉得像催促",
+          "stance": "反",
+          "label": "回看"
+        }
+      ],
+      "contextMessages": [
+        {
+          "role": "user",
+          "content": "姐姐说“外面亮了”，我就关了床头灯。隔了很久，我才觉得那像一句催促。催促是从什么时候开始的？"
+        },
+        {
+          "role": "assistant",
+          "content": "说完天亮就关灯，让那句话像一句不用说出口的要求。"
+        },
+        {
+          "role": "assistant",
+          "content": "“隔了很久”才觉得像催促，给这句话命名的时刻和关灯的时刻分开了。"
+        }
+      ],
+      "perspective": {
+        "version": 1,
+        "axes": [
+          {
+            "id": "scale",
+            "label": "尺度",
+            "negative": "细节",
+            "positive": "整体",
+            "placement": "x",
+            "evidence": "content"
+          },
+          {
+            "id": "concern",
+            "label": "关切",
+            "negative": "个体",
+            "positive": "群体",
+            "placement": "y",
+            "evidence": "content"
+          },
+          {
+            "id": "horizon",
+            "label": "时间",
+            "negative": "当下",
+            "positive": "长远",
+            "placement": "z",
+            "evidence": "content"
+          }
+        ],
+        "focus": {}
+      }
+    }
+  },
+  {
+    "id": "ticket",
+    "group": "open",
+    "prompt": "电影院拆了。我把当年的票根夹进另一本书才发现，背面写的是买菜的清单。那晚究竟被我留下了多少？",
+    "synthesis": {
+      "meaningVersion": 1,
+      "rootInput": "票根留下了去电影院的那一晚，清单还替它记着散场之后的日子。\n\n谁写的清单、何时写的都不知道，清单和那晚可能只是在同一张纸上。",
+      "sources": [
+        {
+          "id": "ticket-a",
+          "text": "票根留下了去电影院的那一晚，清单还替它记着散场之后的日子。",
+          "summary": "票根留下了去电影院的那一晚",
+          "stance": "正",
+          "label": "痕迹"
+        },
+        {
+          "id": "ticket-b",
+          "text": "谁写的清单、何时写的都不知道，清单和那晚可能只是在同一张纸上。",
+          "summary": "谁写的清单、何时写的都不知道",
+          "stance": "反",
+          "label": "归属"
+        }
+      ],
+      "contextMessages": [
+        {
+          "role": "user",
+          "content": "电影院拆了。我把当年的票根夹进另一本书才发现，背面写的是买菜的清单。那晚究竟被我留下了多少？"
+        },
+        {
+          "role": "assistant",
+          "content": "票根留下了去电影院的那一晚，清单还替它记着散场之后的日子。"
+        },
+        {
+          "role": "assistant",
+          "content": "谁写的清单、何时写的都不知道，清单和那晚可能只是在同一张纸上。"
+        }
+      ],
+      "perspective": {
+        "version": 1,
+        "axes": [
+          {
+            "id": "scale",
+            "label": "尺度",
+            "negative": "细节",
+            "positive": "整体",
+            "placement": "x",
+            "evidence": "content"
+          },
+          {
+            "id": "concern",
+            "label": "关切",
+            "negative": "个体",
+            "positive": "群体",
+            "placement": "y",
+            "evidence": "content"
+          },
+          {
+            "id": "horizon",
+            "label": "时间",
+            "negative": "当下",
+            "positive": "长远",
+            "placement": "z",
+            "evidence": "content"
+          }
+        ],
+        "focus": {}
+      }
+    }
+  },
+  {
+    "id": "bowl",
+    "group": "open",
+    "prompt": "我说过，那年学做面就是因为想家。如今吃着倒没想家，擀面时还会哼老家的调子。想家这件事变成什么了？",
+    "synthesis": {
+      "meaningVersion": 1,
+      "rootInput": "调子把当年的想家带回了擀面的动作里。\n\n学会的动作和曲子可以留下来，却不能证明每次哼唱时都在想家。",
+      "sources": [
+        {
+          "id": "bowl-a",
+          "text": "调子把当年的想家带回了擀面的动作里。",
+          "summary": "调子把当年的想家带回了擀面的动作里",
+          "stance": "正",
+          "label": "延续"
+        },
+        {
+          "id": "bowl-b",
+          "text": "学会的动作和曲子可以留下来，却不能证明每次哼唱时都在想家。",
+          "summary": "学会的动作和曲子可以留下来",
+          "stance": "反",
+          "label": "习惯"
+        }
+      ],
+      "contextMessages": [
+        {
+          "role": "user",
+          "content": "我说过，那年学做面就是因为想家。如今吃着倒没想家，擀面时还会哼老家的调子。想家这件事变成什么了？"
+        },
+        {
+          "role": "assistant",
+          "content": "调子把当年的想家带回了擀面的动作里。"
+        },
+        {
+          "role": "assistant",
+          "content": "学会的动作和曲子可以留下来，却不能证明每次哼唱时都在想家。"
+        }
+      ],
+      "perspective": {
+        "version": 1,
+        "axes": [
+          {
+            "id": "scale",
+            "label": "尺度",
+            "negative": "细节",
+            "positive": "整体",
+            "placement": "x",
+            "evidence": "content"
+          },
+          {
+            "id": "concern",
+            "label": "关切",
+            "negative": "个体",
+            "positive": "群体",
+            "placement": "y",
+            "evidence": "content"
+          },
+          {
+            "id": "horizon",
+            "label": "时间",
+            "negative": "当下",
+            "positive": "长远",
+            "placement": "z",
+            "evidence": "content"
+          }
+        ],
+        "focus": {}
+      }
+    }
+  },
+  {
+    "id": "letter",
+    "group": "open",
+    "prompt": "朋友把我寄去的长信读给她妹妹听。后来妹妹说“那一段我也记得”，我却不知道她指哪一段。我们算共有这封信吗？",
+    "synthesis": {
+      "meaningVersion": 1,
+      "rootInput": "“也”把写信的人和听信的人牵在了一起，使私人的信多了一位记得它的人。\n\n写信的人不知道“那一段”指什么，“也”未必在把她和写信的人作比较。",
+      "sources": [
+        {
+          "id": "letter-a",
+          "text": "“也”把写信的人和听信的人牵在了一起，使私人的信多了一位记得它的人。",
+          "summary": "“也”把写信的人和听信的人牵在了一起",
+          "stance": "正",
+          "label": "共有"
+        },
+        {
+          "id": "letter-b",
+          "text": "写信的人不知道“那一段”指什么，“也”未必在把她和写信的人作比较。",
+          "summary": "写信的人不知道“那一段”指什么",
+          "stance": "反",
+          "label": "指称"
+        }
+      ],
+      "contextMessages": [
+        {
+          "role": "user",
+          "content": "朋友把我寄去的长信读给她妹妹听。后来妹妹说“那一段我也记得”，我却不知道她指哪一段。我们算共有这封信吗？"
+        },
+        {
+          "role": "assistant",
+          "content": "“也”把写信的人和听信的人牵在了一起，使私人的信多了一位记得它的人。"
+        },
+        {
+          "role": "assistant",
+          "content": "写信的人不知道“那一段”指什么，“也”未必在把她和写信的人作比较。"
+        }
+      ],
+      "perspective": {
+        "version": 1,
+        "axes": [
+          {
+            "id": "scale",
+            "label": "尺度",
+            "negative": "细节",
+            "positive": "整体",
+            "placement": "x",
+            "evidence": "content"
+          },
+          {
+            "id": "concern",
+            "label": "关切",
+            "negative": "个体",
+            "positive": "群体",
+            "placement": "y",
+            "evidence": "content"
+          },
+          {
+            "id": "horizon",
+            "label": "时间",
+            "negative": "当下",
+            "positive": "长远",
+            "placement": "z",
+            "evidence": "content"
+          }
+        ],
+        "focus": {}
+      }
+    }
+  },
+  {
+    "id": "pause",
+    "group": "open",
+    "prompt": "昨晚把伴奏调轻了些，今天再听，第一次听清歌词里那处停顿。那是我调出来的，还是听出来的？",
+    "synthesis": {
+      "meaningVersion": 1,
+      "rootInput": "伴奏弱了，原来被盖住的停顿才有了轮廓。\n\n听第二遍时已熟悉歌词，耳朵也可能更愿意去等那一拍。",
+      "sources": [
+        {
+          "id": "pause-a",
+          "text": "伴奏弱了，原来被盖住的停顿才有了轮廓。",
+          "summary": "伴奏弱了",
+          "stance": "正",
+          "label": "声部"
+        },
+        {
+          "id": "pause-b",
+          "text": "听第二遍时已熟悉歌词，耳朵也可能更愿意去等那一拍。",
+          "summary": "听第二遍时已熟悉歌词",
+          "stance": "反",
+          "label": "重听"
+        }
+      ],
+      "contextMessages": [
+        {
+          "role": "user",
+          "content": "昨晚把伴奏调轻了些，今天再听，第一次听清歌词里那处停顿。那是我调出来的，还是听出来的？"
+        },
+        {
+          "role": "assistant",
+          "content": "伴奏弱了，原来被盖住的停顿才有了轮廓。"
+        },
+        {
+          "role": "assistant",
+          "content": "听第二遍时已熟悉歌词，耳朵也可能更愿意去等那一拍。"
+        }
+      ],
+      "perspective": {
+        "version": 1,
+        "axes": [
+          {
+            "id": "scale",
+            "label": "尺度",
+            "negative": "细节",
+            "positive": "整体",
+            "placement": "x",
+            "evidence": "content"
+          },
+          {
+            "id": "concern",
+            "label": "关切",
+            "negative": "个体",
+            "positive": "群体",
+            "placement": "y",
+            "evidence": "content"
+          },
+          {
+            "id": "horizon",
+            "label": "时间",
+            "negative": "当下",
+            "positive": "长远",
+            "placement": "z",
+            "evidence": "content"
+          }
+        ],
+        "focus": {}
+      }
+    }
+  },
+  {
+    "id": "queue",
+    "group": "open",
+    "prompt": "档案里，叔叔站在队尾。我从没见过他排队，画画时却总先画他前面那个空位。那个空位是从哪儿来的？",
+    "synthesis": {
+      "meaningVersion": 1,
+      "rootInput": "从空位画起，让画里的人有了一段等待，也让叔叔留在队伍里。\n\n画里留白可能只关乎构图。站在队尾并不必然意味着原来的队伍里也有那个空位。",
+      "sources": [
+        {
+          "id": "queue-a",
+          "text": "从空位画起，让画里的人有了一段等待，也让叔叔留在队伍里。",
+          "summary": "从空位画起",
+          "stance": "正",
+          "label": "留白"
+        },
+        {
+          "id": "queue-b",
+          "text": "画里留白可能只关乎构图。站在队尾并不必然意味着原来的队伍里也有那个空位。",
+          "summary": "画里留白可能只关乎构图。站在队尾并不必然意味着原来的队伍里也有那个空位",
+          "stance": "反",
+          "label": "来源"
+        }
+      ],
+      "contextMessages": [
+        {
+          "role": "user",
+          "content": "档案里，叔叔站在队尾。我从没见过他排队，画画时却总先画他前面那个空位。那个空位是从哪儿来的？"
+        },
+        {
+          "role": "assistant",
+          "content": "从空位画起，让画里的人有了一段等待，也让叔叔留在队伍里。"
+        },
+        {
+          "role": "assistant",
+          "content": "画里留白可能只关乎构图。站在队尾并不必然意味着原来的队伍里也有那个空位。"
+        }
+      ],
+      "perspective": {
+        "version": 1,
+        "axes": [
+          {
+            "id": "scale",
+            "label": "尺度",
+            "negative": "细节",
+            "positive": "整体",
+            "placement": "x",
+            "evidence": "content"
+          },
+          {
+            "id": "concern",
+            "label": "关切",
+            "negative": "个体",
+            "positive": "群体",
+            "placement": "y",
+            "evidence": "content"
+          },
+          {
+            "id": "horizon",
+            "label": "时间",
+            "negative": "当下",
+            "positive": "长远",
+            "placement": "z",
+            "evidence": "content"
+          }
+        ],
+        "focus": {}
+      }
+    }
+  }
+]
