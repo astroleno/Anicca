@@ -24,6 +24,9 @@ afterEach(() => { vi.restoreAllMocks(); vi.useRealTimers(); });
 it.each([
   ["只获内部使用的许可，可以公开发布吗？", true, false],
   ["只核对了一个区，可以清空整座仓库吗？", false, true],
+  ["先上网查资料，再发表意见。", false, false],
+  ["清空思绪以后，我为什么更紧张？", false, false],
+  ["她只同意在组内展示讲稿。", true, false],
   ["我想起那个停顿。", false, false]
 ])("only calls for the relevant scope check in each branch and its review (%s)", async (userText, publication, disposal) => {
   generate.mockResolvedValueOnce(respond({ thesis, antithesis }))

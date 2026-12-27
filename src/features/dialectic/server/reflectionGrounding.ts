@@ -16,14 +16,18 @@ export function durationIssues(text: string, userMaterial: string): string[] {
   const stated = [...userMaterial.matchAll(timedAction)];
   if (!stated.length) return [];
   const issues = new Set<string>();
-  for (const clause of text.split(/[。；！\n]/u)) {
-    if (/[?？]/u.test(clause)) continue;
+  for (const clause of text.split(/(?<=[。；！？!?\n])/u)) {
+    if (/[?？]$/u.test(clause)) continue;
     for (const match of clause.matchAll(timedAction)) {
       const prefix = clause.slice(0, match.index);
-      if (notAnAssertion.test(prefix) || /若|假使|未说|并不|不等于|不代表|不能|推不出|不足以/u.test(prefix)) continue;
-      const same = stated.filter(entry => entry[2] === match[2]);
-      if (!same.length || same.some(entry => perception(entry[1]) === perception(match[1]))) continue;
-      issues.add("原话写的是“" + same[0][0] + "”，不能据此写成“" + match[0] + "”。保留时长原来修饰的动作。");
+      const after = clause.slice(match.index + match[0].length);
+      if (notAnAssertion.test(prefix) || /若|假使|未说|并不|不是|不等于|不代表|不能|推不出|不足以|未曾|没(?:有)?说/u.test(prefix) ||
+        /[“「『"][^”」』"]*$/u.test(prefix) || /^(?:的说法)?(?:没有依据|并无依据|是误读|不成立)/u.test(after)) continue;
+      // If both actions have a stated duration, paraphrases such as 六个月
+      // and 半年 make an exact string comparison inconclusive.
+      if (stated.some(entry => perception(entry[1]) === perception(match[1]))) continue;
+      const same = stated.find(entry => entry[2] === match[2]);
+      if (same) issues.add("原话写的是“" + same[0] + "”，不能据此写成“" + match[0] + "”。保留时长原来修饰的动作。");
     }
   }
   return [...issues];

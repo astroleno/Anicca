@@ -225,6 +225,7 @@ it.each([false, true])("keeps a changed form and audience within actual permissi
     expect(generate.mock.calls[index][0].input).toContain("匿名改写、文字引述和转述都须另有覆盖对应形式和受众的许可");
   }
   expect(generate.mock.calls[2][0].input).toContain("有足够依据的范围内行动也不应被驳回");
+  expect(generate.mock.calls[2][0].input).toContain("匿名与不取材须分开核对");
   if (!publicPermission) expect(generate.mock.calls[3][0].input).toContain(issue);
 });
 

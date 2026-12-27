@@ -8,6 +8,10 @@ it("keeps the duration of a reported action attached to that action", () => {
   for (const text of ["弹了半年，终于听出差别。", "你听了半年吗？", "弹错了半年不等于听了半年。", "如果听了半年，会怎样？"])
     expect(reflectionIssues(text, input)).toEqual([]);
   expect(reflectionIssues("听了半年。", input + "我也听了半年。")).toEqual([]);
+  expect(reflectionIssues("你听了半年。", input + "我还听了六个月。")).toEqual([]);
+  expect(reflectionIssues("是这样吗？你听了半年。", input)[0]).toContain("弹错了半年");
+  for (const line of ["你弹了半年，不是听了半年。", "不能从演奏时长推出听了半年。", "“听了半年”是误读。", "听了半年的说法没有依据。"])
+    expect(reflectionIssues(line, input), line).toEqual([]);
 });
 
 it("checks the whole archived text including assertions after a colon", () => {

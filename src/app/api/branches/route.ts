@@ -167,7 +167,7 @@ function continuationPrompt(current: string, history: string, comparisons: Compa
 function branchScope(userText: string, messages: unknown) {
   const user = userReportedMaterial(messages) || (hasAssistantContext(messages) ? "" : userText);
   const rules = [...publicationScopeReminder(user), ...disposalScopeReminder(user)];
-  return rules.length ? [...rules, "这两段会被分开阅读。各自把当前能做和须暂缓的部分写完整。两条路都必须符合已知条件，张力可以来自边界内不同的取舍。"] : [];
+  return rules.length ? [...rules, "仅当题目涉及受限材料或不可逆操作时，正反都要分别说清当前能做和须暂缓的部分。新获准的用途可按条件继续。张力可以来自边界内不同的取舍。"] : [];
 }
 
 function buildBranchesPrompt(userText: string, contextMessages: unknown, perspective?: ThinkingSpace, meaning = false, comparisons: ComparisonSeed[] = []): string {

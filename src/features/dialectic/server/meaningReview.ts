@@ -89,18 +89,19 @@ export const SYNTHESIS_PROSE_RULE = "按给定顺序理解来源甲和乙，不�
 // A concrete example in a global instruction can turn up in unrelated
 // readings. Only the author's stated use can activate these extra checks.
 export function publicationScopeReminder(userMaterial = ""): string[] {
-  if (!/公开(?!区)|对外|发布|刊登|出版|发表|官网|上网|网页|网站|上传|转发|转播|转载|讲义|印发|复制分发|\b(?:publish|publication|repost)\b/iu.test(userMaterial)) return [];
-  return ["题目若涉及受限材料，逐项分清已同意的用途、形式、渠道和受众。内部许可不能放行公开使用。匿名、禁下载、文字誊录、摘引和转述仍会使用原材料，未经相应许可须明确暂缓。替代说明可独立撰写，写清不取材于受限内容。不能把核对身份或意愿当成授权。按用户最新说明放行已获准的项目，别扩大范围，别给已获准项目添加额外条件。"];
+  if (!/公开(?!区)|对外|发布|刊登|出版|发表(?!意见|看法|感想|观点)|官网|上网(?!查|找|搜|浏览)|网页|网站|上传|转发|转播|转载|讲义|印发|复制分发|(?:组内|内部|馆内|展厅)[^。！？\n]{0,12}(?:展示|展出|播放|传阅)|\b(?:publish|publication|repost)\b/iu.test(userMaterial)) return [];
+  return ["题目若涉及受限材料，逐项分清已同意的用途、形式、渠道和受众。内部许可不能放行公开使用。公开原件、匿名改写、文字引述和转述都须另有覆盖对应形式和受众的许可。禁下载、文字誊录和摘引也不能替代许可。匿名与不取材须分开核对。替代说明可独立撰写，写清不取材于受限内容。核对身份或意愿不等于获得授权。"];
 }
 
 // Only elaborate an existing rule when the user's own material mentions
 // disposal. Generated sources cannot switch on additional instructions.
 export function disposalScopeReminder(userMaterial = ""): string[] {
-  if (!/清空|清除|删除|销毁|抹除|擦除|丢弃|报废|处置原件/.test(userMaterial)) return [];
+  if (!/清空(?!思绪|杂念|脑海|大脑|心思)|清除|删除|销毁|抹除|擦除|丢弃|报废|处置原件/.test(userMaterial)) return [];
   return ["仅在确有不可逆处置请求时，先确定处置动作一次会影响的全部对象，再对照实际核验覆盖的对象。完整核验一个子集仍只覆盖这个子集。未明确两者相同，不得假定子集就是全部。若操作无法拆分，整批原件继续保留。若依赖迁移后的可用性放行，须按拟处置的全部范围逐项重建并核实所需内容与关系。写清局部通过后仍不能做什么。正文和摘要中任何放行条件都要符合这一范围。"];
 }
 
 export const SYNTHESIS_ACTION_SCOPE_RULE = [
+  "若后续用户原文明确传达权利人已批准某项用途，按条件放行该项。涉及尚未获准的受限用途，明确写这项当前暂缓。若一处要求暂缓、另一处又准许同一用法，按矛盾处理。",
   "涉及真实授权、验证或不可逆操作时，说明已知前提具体覆盖哪些对象、用途、形式、渠道和受众。局部验证只证明已检范围，可恢复也不能替代应否保留的判断。未逐项核实销毁范围所需证据时，保留未核实的原件，推迟相应处置。单项或抽样通过不能用来放行全批；即使以假设或条件表达也一样。本题所需的许可、验证和保留要求均已满足时，可以按覆盖范围继续。",
   "正文、摘要、变化及暂不融合的理由与问题都适用。缺授权本身不构成暂不融合。若两侧都讨论同一材料的用法，可以写部分照常、部分暂缓。纯比喻、虚构和观点比较依原语境展开，无需添加现实处置流程。"
 ].join("");
