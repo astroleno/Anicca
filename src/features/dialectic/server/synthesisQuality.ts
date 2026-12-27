@@ -546,19 +546,26 @@ function reflectionWriterPrompt(context: SynthesisPromptContext, direct: boolean
   // Give the writer both sources once, without a second set of instructions
   // for excerpt selection or the rewrite format. Review sees the full inputs.
   if (direct && context.reflectionAnchor) {
+    const pause = reportedPause(context.reflectionAnchor);
     return [
       task,
       '先分清用户问的是理解还是取舍。涉及现实决策、权利或不可逆行动时，保留硬约束和两边的理由，改交完整草稿 {"synthesis":{"text":"180–320字","summary":"短句","label":"短标题","stance":"合","change":"6–100字"}}。',
       '经验、思考和创作只返回 JSON，格式 {"reading":{"text":"正文","summary":"单行短句","label":"1–8字标题","stance":"合"}}。把理解如何改变直接写进正文，另由审读者根据正文引证。',
       deferred,
       OPEN_REFLECTION_PROSE_RULE,
-      "给作者一段自然的回信。短例只示范推理，不借用情节：‘搬家后我又把窗边留空。以前那里有棵树。’可以读成‘这个“又”能把两扇窗连起来，却还连不到那棵树。若你留恋的是树影，空处或许给它留了位置。可就算你只爱窗边开阔，那块空处也会重现。能认出来的是你怎样安排一扇窗，至于你在想念什么，空处替你说不了。’",
+      pause
+        ? "先在 summary 写原句能定位的关系，照用‘" + pause + "’，不换同义词。正文再追问这个关系能说明多少。可以定位感受，不必断言外物发生了变化。"
+        : "给作者一段自然的回信。短例只示范推理，不借用情节：‘搬家后我又把窗边留空。以前那里有棵树。’可以读成‘这个“又”能把两扇窗连起来，却还连不到那棵树。若你留恋的是树影，空处或许给它留了位置。可就算你只爱窗边开阔，那块空处也会重现。能认出来的是你怎样安排一扇窗，至于你在想念什么，空处替你说不了。’",
       `两段可供取舍的读法，都可能误读：${JSON.stringify(readings)}`,
       ...(cautions.length ? [`舍弃读法里无据的情节，核对这些出入：${JSON.stringify(cautions)}`] : []),
       `回到用户的原话。留心这一处：${JSON.stringify(context.reflectionAnchor)}`,
       "辨认同一句里每个动词的主语。对叙述者称你，别把旁人的动作移给你。没写、没印象都不能证明没发生。说‘仍’要有前后两次的依据。第一次提到原因就写出成立条件。",
       ...reflectionLimits(context.reflectionAnchor),
       "从原话挑一处能让两边相遇的细节。若另一边提出的解释成立，这个细节还能回答什么、回答不了什么？直接写出其中的道理，不用甲乙代称读法，不复述材料或审稿过程。",
+      ...(pause ? [
+        "写法示例，勿借用内容。‘排戏时我常说错一句。现在看演出，说对时我反倒愣了一下。’可答‘排练时错的是你说的那句，今天让你愣了一下的，恰是别人说对的那句。若你听惯了旧说法，或许正等着它。可若只是嘴上说不顺，又凭什么知道你在等哪几个字？你认得出自己在哪儿愣住，还未必说得出是为了什么。’",
+        "正文像示例一样简练，直接给作者回信。把两个解释都写在条件里，收尾只落在不论哪种解释都成立的差别上。不补感受之前、之后或心里发生的事。"
+      ] : []),
       "经验短文参照上例的篇幅，约 120 字。用原词，不增加动作、次数和感官细节。摘要只浓缩正文已经说清的一步，保留原主语，不写推测的成因。只交一个 JSON。"
     ].join("\n\n");
   }

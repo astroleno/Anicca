@@ -791,6 +791,7 @@ it("composes from a single user passage and both poles in one call, then verifie
   expect(write).toContain('JSON');
   expect(write).toContain('辨认同一句里每个动词的主语');
   expect(write).toContain('另一边提出的解释');
+  expect(write).not.toContain("排戏时我常说错一句");
   expect(audit).toContain('所选用户原话="为什么熟悉的地方反而讲不清路？"');
   for (const source of opposite) for (const prompt of [write, audit]) expect(prompt).toContain(source.text);
 });
@@ -826,6 +827,8 @@ describe("independently evidenced changes for short pairs", () => {
     const [writer, correction, audit] = generate.mock.calls.map(([args]) => args.input);
     expect(writer).toContain("停了一下");
     expect(writer).toContain("别换算成拍数");
+    expect(writer).toContain("照用‘停了一下’");
+    expect(writer).toContain("不补感受之前、之后或心里发生的事");
     expect(correction).toContain("没有量出");
     expect(audit).toContain(short.text);
     expect(audit).not.toContain("停了半拍");
