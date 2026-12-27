@@ -21,6 +21,14 @@ it("counts a pair of actions only when both quotes occur separately in the selec
   }
 });
 
+it("recognizes a literal character count without licensing other quantities", () => {
+  expect(findUnsupportedSynthesisQuantities("", "“发现”两个字有两个读法。")).toEqual([]);
+  expect(findUnsupportedSynthesisQuantities("", "“发现”两个字，等两个月。")).toEqual(["两个"]);
+  for (const text of ["“发现了”两个字", "“发现”两个字节", "“发现”这两个字段", "至少写两个字"]) {
+    expect(findUnsupportedSynthesisQuantities("", text)).toEqual(["两个"]);
+  }
+});
+
 it("accepts structural enumeration without exempting real quantities using the same counter", () => {
   expect(findUnsupportedSynthesisQuantities("", "两个来源揭示两个层次，也产生三条思路。这两条材料涉及两个环节与两个前提。")).toEqual([]);
   expect(findUnsupportedSynthesisQuantities("两条材料", "两条材料与两条生产线、两条日志都要保留。")).toEqual(["两条"]);

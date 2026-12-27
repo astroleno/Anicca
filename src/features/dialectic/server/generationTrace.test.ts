@@ -128,3 +128,15 @@ it("keeps the bounded second correction after an independently audited single-pa
   await trace.generate("audit", options);
   expect(trace.canRewriteReading()).toBe(true);
 });
+
+it("reserves a count correction only for a quick first revision", async () => {
+  const clock = vi.spyOn(performance, "now").mockReturnValue(10);
+  const trace = createGenerationTrace("synthesis", "gpt-test", new AbortController().signal);
+  const options = { client: clientWith(vi.fn().mockResolvedValue({ output_text: "ok" })), input: "test", maxOutputTokens: 40 };
+  for (const stage of ["draft", "audit"] as const) await trace.generate(stage, options);
+  expect(trace.canRetryReadingCount()).toBe(false);
+  await trace.generate("critic", options, true, undefined, "prose");
+  expect(trace.canRetryReadingCount()).toBe(true);
+  clock.mockReturnValue(9010);
+  expect(trace.canRetryReadingCount()).toBe(false);
+});

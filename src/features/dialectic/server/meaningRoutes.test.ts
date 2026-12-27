@@ -828,6 +828,35 @@ describe("independently evidenced changes for short pairs", () => {
     expect(generate.mock.calls[3][0].input).not.toContain("原稿的猜想");
   });
 
+  it.each(["flat", "brace"])("keeps a complete compact revision on local recovery (%s)", async mode => {
+    const original = { ...short, text: "他根本不关心路名。" + short.text };
+    const text = mode === "flat" ? JSON.stringify(short) : JSON.stringify({ synthesis: short }).slice(0, -1);
+    for (const reply of [respond({ reading: original }), rejected, { text }, respond({ synthesis: meaningCheck })])
+      generate.mockResolvedValueOnce(reply);
+    const response = await synthesisPost(request(paired));
+    expect(response.status).toBe(200);
+    expect((await response.json()).synthesis).toMatchObject({ text: short.text, change: meaningCheck.change.text });
+    expect(generate).toHaveBeenCalledTimes(4);
+    expect(generate.mock.calls[3][0].input).toContain(short.text);
+  });
+
+  it.each(["valid", "repeated", "truncated", "duplicate"])("rechecks a count-only rewrite from the reviewed brief (%s)", async mode => {
+    const original = { ...short, text: "他根本不关心路名。" + short.text };
+    const invalid = respond({ synthesis: { ...short, text: "绕远路绕了三天。" + short.text } });
+    const valid = respond({ synthesis: short });
+    const retry = mode === "valid" ? valid : mode === "repeated" ? invalid : mode === "truncated"
+      ? { ...valid, truncated: true } : { text: valid.text.replace('"text":', '"text":"另一篇","text":') };
+    for (const reply of [respond({ reading: original }), rejected, invalid, retry, respond({ synthesis: meaningCheck })])
+      generate.mockResolvedValueOnce(reply);
+    const response = await synthesisPost(request(paired));
+    expect(generate.mock.calls[3][0].input).toContain("首句的归因没有依据");
+    expect(generate.mock.calls[3][0].input).toContain("三天");
+    expect(generate.mock.calls[3][0].input).not.toContain("绕远路");
+    expect(response.status).toBe(mode === "valid" ? 200 : 502);
+    expect(generate).toHaveBeenCalledTimes(mode === "valid" ? 5 : 4);
+    if (mode === "valid") expect(generate.mock.calls[4][0].input).toContain(short.text);
+  });
+
   it("does not substitute the draft's change when the audit cites text outside the answer", async () => {
     generate.mockResolvedValueOnce(respond({ reading: reflection }))
       .mockResolvedValueOnce(respond({ synthesis: { ...meaningCheck,
@@ -876,6 +905,8 @@ it.each(["brace", "comma", "coordinates"])("audits the identical short reading w
   const [writer, audit] = generate.mock.calls.map(([args]) => args.input);
   expect(writer).toContain('完整根对象结构示例：{"reading":');
   expect(writer).toContain('第一次提到原因');
+  expect(writer).toContain('别把旁人的动作移给');
+  expect(audit).toContain('共同出现改写为共同促成');
   expect(audit).toContain(reflection.text);
   expect(audit).toContain("首次提到成因");
 });

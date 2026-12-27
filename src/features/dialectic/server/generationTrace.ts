@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { generateText, type GenerateTextOptions, type TokenUsage } from "@/lib/openai/generateText";
 import { DIALECTIC_POLICY_CARD_VERSION, type DialecticPolicyCard } from "./policyCards";
 
-export const DIALECTIC_PROMPT_VERSION = "seed-flow-2026-12-27-reviewed-inference";
+export const DIALECTIC_PROMPT_VERSION = "seed-flow-2026-12-27-grounded-reading";
 
 const synthesisContractIssues = [
   "synthesis_json", "synthesis_truncated", "synthesis_root_keys", "synthesis_keys", "synthesis_revision_mismatch", "synthesis_field_types", "synthesis_text_empty",
@@ -89,6 +89,14 @@ export function createGenerationTrace(endpoint: "branches" | "synthesis" | "pola
       return endpoint === "synthesis" && calls.length === 3 && calls[0].stage === "draft" &&
         calls[1].stage === "critic" && !calls[1].repair && calls[2].stage === "critic" &&
         calls[2].repairKind === "contract" && calls.every(call => call.providerCalls <= 1) &&
+        performance.now() - started < 9000;
+    },
+    // A count-only failure can spend the unspent format slot, with
+    // room for a new audit. Do not extend a slow or retried chain.
+    canRetryReadingCount() {
+      const latest = calls[calls.length - 1];
+      return endpoint === "synthesis" && calls.length <= 4 && latest?.stage === "critic" &&
+        latest.repairKind === "prose" && calls.every(call => call.providerCalls <= 1) &&
         performance.now() - started < 9000;
     },
     // A fresh reading and its mandatory audit can only use the two
