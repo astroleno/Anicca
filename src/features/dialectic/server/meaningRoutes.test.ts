@@ -789,6 +789,8 @@ it("composes from a single user passage and both poles in one call, then verifie
   const [write, audit] = generate.mock.calls.map(([args]) => args.input);
   expect(write).toContain('{"reading":');
   expect(write).toContain('JSON');
+  expect(write).toContain('辨认同一句里每个动词的主语');
+  expect(write).toContain('另一边提出的解释');
   expect(audit).toContain('所选用户原话="为什么熟悉的地方反而讲不清路？"');
   for (const source of opposite) for (const prompt of [write, audit]) expect(prompt).toContain(source.text);
 });

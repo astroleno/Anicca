@@ -66,6 +66,7 @@ it("shares the exploratory prose rules across meaning-version synthesis writers 
     for (const prompt of [buildSynthesisDraftPrompt(sample), buildSynthesisCriticPrompt(sample, result),
       buildSynthesisFinalPrompt(sample, result, audit), buildSynthesisAuditPrompt(sample, result)]) {
       expect(prompt.includes(publication)).toBe(applies);
+      expect(prompt.includes("写简述、概括大意仍是转述")).toBe(applies);
       expect(prompt).not.toContain("网页先留位置");
     }
   }
