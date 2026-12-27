@@ -94,8 +94,12 @@ function precisionIssues(text: string, material: string): string[] {
     for (const hit of line.matchAll(measured)) {
       const before = line.slice(0, hit.index);
       const after = line.slice(hit.index! + hit[0].length);
-      if (material.includes(hit[1]) || notAnAssertion.test(before) ||
-        /(?:若|并不|不是|不等于|不代表|不能|推不出|未说|未写|没说|无从|并非|譬如|并未)/u.test(before) ||
+      // A local negation ("没有停在…，它让…") does not negate
+      // the next assertion. A conditional can still govern both clauses.
+      const clause = before.slice(Math.max(before.lastIndexOf("，"), before.lastIndexOf(",")) + 1);
+      if (material.includes(hit[1]) || notAnAssertion.test(clause) ||
+        /(?:若|假如|如果|假设|假使|倘使|例如|譬如|比方|设想|想象|也许|可能|仿佛|好像)/u.test(before) ||
+        /(?:并不|不是|不等于|不代表|不能|推不出|未说|未写|没说|无从|并非|并未)/u.test(clause) ||
         /^(?:[”」’』"])?(?:只是比喻|的说法)?(?:没有依据|并无依据|是误读|不成立)/u.test(after)) continue;
       issues.add("原话只写“" + vague + "”，没有量出“" + hit[1] + "”。保留感受，删去自行添加的时值。");
     }

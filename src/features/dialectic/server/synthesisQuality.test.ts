@@ -293,3 +293,12 @@ it("counts two explicitly named conditions without authorizing invented quantiti
   expect(findUnsupportedSynthesisQuantities("", "先满足两个条件，才能行动。")).toEqual(["两个"]);
   expect(findUnsupportedSynthesisQuantities("", "“说出来”和“说出来”是两个条件")).toEqual(["两个"]);
 });
+
+it("calibrates full rewrites against the draft body without applying its length to a reading or deferral", () => {
+  const source = { text: "公开播放", summary: "授权边界", label: "播放", stance: "想法" as const };
+  const context = { rootInput: "展厅播放", meaning: true, thesis: source, antithesis: source, contextMessages: "", cards: [] };
+  const draft = { ...source, text: "声音".repeat(95) + "🎵", stance: "合" as const };
+  expect(buildSynthesisCriticPrompt(context, draft)).toContain("草稿正文实测 191 字");
+  expect(buildSynthesisCriticPrompt({ ...context, reflectionAnchor: "听见" }, draft)).not.toContain("草稿正文实测");
+  expect(buildSynthesisCriticPrompt(context, { reason: "两件无关的事", question: "它们有什么关系？" })).not.toContain("草稿正文实测");
+});

@@ -480,7 +480,7 @@ async function review<T extends Record<string, Draft>>(input: ReviewInput<T>) {
       '任一段有事实、前提或推论问题都不通过。此时只输出 {"thesis":{},"antithesis":{"prose":{"pass":false,"issues":["具体错处与改法"]}}}。每个问题写一次，优先用原文编号定位，用一句短话指出缺陷和修改方向，不生成其他字段或长引文。'
     ] : []),
     ...(synthesisReview ? [
-      ...(input.reflectionAnchor ? ["直接依据合文中的发现来写 change，不依赖作者另外提交变化说明。保留正文对条件和原因的限定，用约三十字说清哪一处观察如何修正了判断。不要替作者断定经历或心理。"] : []),
+      ...(input.reflectionAnchor ? ["用约三十字写正文哪一处观察如何修正了判断，保持原主语和条件。某处有感受，不能改成事物在该处有所变化。不要借 change 推定感受的原因或对象。"] : []),
       '先比较判断，再一起填 novelty 和 change。不要照抄示意值。合若增加了能在正文定位的关系、机制或适用边界，且此前材料没说过，填 new，并给出一句话说明这一步。若缺少具体依据，保留 unchecked。已说过的意思按 revisit 填。后两种均填 change=null。',
       '引证可直接用上面给出的编号。new 的结构示例为 "novelty":{"status":"new"},"change":{"text":"指出哪一个细节改变了怎样的理解","sourceId":"source-a","sourceEvidence":{"unit":"A1"},"resultEvidence":{"unit":"R2"}}。按真实材料替换编号。source-b 只能配 B，结果只能用 R。revisit 的两处证据同理，若指向此前种子要逐字摘录。',
       // Nothing from a rejected draft is shown. Save the metadata work

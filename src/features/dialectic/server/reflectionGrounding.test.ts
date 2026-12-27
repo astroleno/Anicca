@@ -35,7 +35,10 @@ it("recognizes equivalent elapsed times without confusing the date of a recordin
 it("checks the whole archived text including assertions after a colon", () => {
   const flagged = synthesis.filter(item => item.id.startsWith("ph12-") &&
     reflectionIssues(item.text, item.question.join("\n")).length > 0);
-  expect(flagged.map(item => item.id).sort()).toEqual(["ph12-04", "ph12-06"]);
+  expect(flagged.map(item => item.id).sort()).toEqual(["ph12-02", "ph12-04", "ph12-06"]);
+  // “那声音没有立刻跟上，你便觉得对的地方慢了一拍” adds a beat after a negated clause.
+  const piano = flagged.find(item => item.id === "ph12-02")!;
+  expect(reflectionIssues(piano.text, piano.question.join("\n"))).toEqual([expect.stringContaining("没有量出“一拍”")]);
 });
 
 it("detects unreported actions even after a qualified interpretation in a previous clause", () => {
@@ -69,6 +72,14 @@ describe("felt pauses versus measured timing", () => {
     "leaves unsupported inference checks to the audit when appropriate in %s", text => {
       expect(reflectionIssues(text, input)).toEqual([]);
     });
+  it("does not carry a local negation over into a measured conclusion", () => {
+    expect(reflectionIssues("那半年的“错”没有停在谱面上，它让正确处在被听见时慢了一拍。", input)[0]).toContain("一拍");
+    expect(reflectionIssues("原话没说你走神了,你却停了两秒。", input)[0]).toContain("两秒");
+    expect(reflectionIssues("如果是旧习惯，你就会停了两秒才往下走。", input)).toEqual([]);
+    expect(reflectionIssues("感觉有停顿，不代表它慢了一拍。", input)).toEqual([]);
+    expect(reflectionIssues("也许当时没有察觉，你已经停了半拍。", input)).toEqual([]);
+  });
+
   it("keeps a stated duration even with a second unmeasured pause", () => {
     expect(reflectionIssues("你等了一拍。", input + "计时发现自己确实等了一拍。")).toEqual([]);
     expect(reflectionIssues("你停了半拍。", "我在这里停了半拍。")).toEqual([]);

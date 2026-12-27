@@ -841,6 +841,8 @@ describe("independently evidenced changes for short pairs", () => {
     expect(response.status).toBe(200);
     expect(generate.mock.calls[0][0].input).toContain("“让我等了一下”已点明");
     expect(generate.mock.calls[0][0].input).toContain("过去的动作不能直接移到此刻");
+    expect(generate.mock.calls[0][0].input).toContain("感受落在何处");
+    expect(generate.mock.calls[2][0].input).toContain("保持原主语和条件");
     expect(generate.mock.calls[1][0].input).toContain("不要因解释未定就抹去已知的主语");
     expect(generate.mock.calls[2][0].input).not.toContain("没交代谁在等");
     expect(generate).toHaveBeenCalledTimes(3);
