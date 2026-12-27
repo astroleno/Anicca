@@ -31,6 +31,36 @@ it("recognizes a grounded restatement without labelling the other branch a repea
   expect(generate).toHaveBeenCalledTimes(2);
 });
 
+it.each([
+  ["C1", "T1", "R3", true, true],
+  ["C1", "R1", "T1", false, false],
+  ["C3", "T1", "R1", false, false],
+  ["T1", "T1", "R2", false, false],
+  ["C1", "T999", "R2", false, true]
+])("ties a change to exactly the current passage and its own side (%s, %s, %s)", async (current, left, right, keepLeft, keepRight) => {
+  const change = (unit: string) => ({ text: branch.change, sourceId: "current", sourceEvidence: { unit: current }, resultEvidence: { unit } });
+  const review = respond({ thesis: { ...checked(), change: change(left) }, antithesis: { ...checked(), change: change(right), prose } });
+  generate.mockResolvedValueOnce(respond({ thesis, antithesis }))
+    .mockResolvedValueOnce({ ...review, text: review.text.slice(0, -1) });
+  const response = await branchesPost(request({ userText: "我想把每条伏线都写进结尾。怎样收束？" }));
+  expect(response.status).toBe(200);
+  const result = await response.json();
+  expect(result.thesis.change).toBe(keepLeft ? branch.change : undefined);
+  expect(result.antithesis.change).toBe(keepRight ? branch.change : undefined);
+  expect(generate.mock.calls[1][0].input).toContain('"C1":"我想把每条伏线都写进结尾。"');
+  expect(generate).toHaveBeenCalledTimes(2);
+});
+
+it("keeps very short sources intact without inventing evidence for a change", async () => {
+  const change = { text: branch.change, sourceId: "current", sourceEvidence: { unit: "C1" }, resultEvidence: { unit: "T1" } };
+  generate.mockResolvedValueOnce(respond({ thesis, antithesis }))
+    .mockResolvedValueOnce(respond({ thesis: { ...checked(), change }, antithesis: { ...checked(), prose } }));
+  const response = await branchesPost(request({ userText: "收束？" }));
+  expect(response.status).toBe(200);
+  expect((await response.json()).thesis.change).toBeUndefined();
+  expect(generate.mock.calls[1][0].input).not.toContain('"C1"');
+});
+
 it("checks the actual first question too and bounds comparison material", async () => {
   generate.mockResolvedValueOnce(respond({ thesis, antithesis }))
     .mockResolvedValueOnce(respond({ thesis: checked(), antithesis: { ...checked(), prose } }));

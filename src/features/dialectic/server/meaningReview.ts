@@ -114,7 +114,7 @@ const quoteLength = (text: string) => Array.from(text).length;
 
 function quoteSizeIssue(quote: string, text: string) {
   const length = quoteLength(quote);
-  if (!length || length < Math.min(quoteLength(text.trim()), 6)) return "evidence_too_short";
+  if (!length || (length < 6 && length < quoteLength(text.trim()))) return "evidence_too_short";
   if (length > 220) return "evidence_too_long";
   return null;
 }
@@ -140,8 +140,9 @@ function evidenceMaterial(prefix: string, text = ""): EvidenceMaterial {
   return { prefix, text, units };
 }
 
-function evidenceGuide(targets: EvidenceTargets): string[] {
+function evidenceGuide(targets: EvidenceTargets, current?: EvidenceMaterial): string[] {
   const materials = [...new Set(Object.values(targets))];
+  if (current) materials.push(current);
   if (materials.every(material => !material.units.size)) return [];
   const owners = Object.fromEntries(Object.entries(targets).map(([field, material]) => [field, material.prefix]));
   const units = Object.fromEntries(materials.flatMap(material =>
@@ -248,6 +249,51 @@ const protocolDirections: Record<ReviewProtocolIssue["code"], string> = {
   invalid_evidence_range: "编号范围顺序错误；从前一段到后一段"
 };
 
+// Only remove trailing delimiters after values. Preserve quoted data exactly,
+// including escaped quotes and JSON snippets inside the reviewer's reasoning.
+function withoutTrailingCommas(text: string) {
+  let quoted = false, previous = "", start = 0, output = "";
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (quoted) {
+      if (c === "\\") i++;
+      else if (c === '"') quoted = false;
+      continue;
+    }
+    if (c === '"') quoted = true;
+    if (c === "," && previous && !"[{:,".includes(previous)) {
+      let next = i + 1;
+      while (next < text.length && /[\t\n\r ]/u.test(text[next])) next++;
+      if (text[next] === "}" || text[next] === "]") {
+        output += text.slice(start, i);
+        start = i + 1;
+      }
+    }
+    if (!/[\t\n\r ]/u.test(c)) previous = c;
+  }
+  return start ? output + text.slice(start) : text;
+}
+
+function reviewEnvelope(input: string, key?: string) {
+  const parsed = parseUniqueJsonObject(input);
+  if (!key || !("code" in parsed) || parsed.code !== "invalid_json") return parsed;
+  // Try a single class of punctuation error on a complete, named verdict.
+  // No value or field is inferred. Recheck duplicates, ownership and evidence.
+  const text = input.trimEnd();
+  if (!text.endsWith("}")) return parsed;
+  const cleaned = withoutTrailingCommas(text);
+  const versions = cleaned !== text ? [cleaned] : [text + "}", text.slice(0, -1)];
+  for (const version of versions) {
+    const reply = parseUniqueJsonObject(version);
+    if (!("data" in reply)) continue;
+    const keys = Object.keys(reply.data).sort().join();
+    if (keys !== (key === "synthesis" ? "synthesis" : "antithesis,thesis")) continue;
+    if (key === "antithesis" && !record(reply.data.thesis)) continue;
+    if (record(record(reply.data[key])?.prose)) return { ...reply, recovered: true };
+  }
+  return parsed;
+}
+
 async function auditProse(context: ReviewContext, prompt: string, maxOutputTokens: number,
   targets: EvidenceTargets, verdictKey?: string) {
   const { trace, client, signal } = context;
@@ -264,13 +310,8 @@ async function auditProse(context: ReviewContext, prompt: string, maxOutputToken
       client, temperature: 0, maxOutputTokens, input: retry ? `${prompt}\n\n${correction}` : prompt
     }, retry, timeoutMs, retry ? "reviewer_protocol" : undefined);
     signal.throwIfAborted();
-    let reply = response.truncated ? { code: "output_truncated" as const } : parseUniqueJsonObject(response.text);
-    // Some complete verdicts omit only the envelope's last brace. Never
-    // finish a value, a truncated reply, or an incomplete inner object.
-    if (verdictKey === "synthesis" && "code" in reply && reply.code === "invalid_json" && response.text.trimEnd().endsWith("}")) {
-      const closed = parseUniqueJsonObject(response.text + "}");
-      if ("data" in closed && Object.keys(closed.data).length === 1 && record(closed.data.synthesis)) reply = closed;
-    }
+    const reply = response.truncated ? { code: "output_truncated" as const } : reviewEnvelope(response.text, verdictKey);
+    const recovered = "recovered" in reply;
     const parsed = "data" in reply ? reply.data : null;
     const isPatch = previous && parsed && Object.keys(parsed).every(key => key === "pass" || key === "issues" || key === "evidence");
     const metadata = isPatch ? previous?.metadata ?? null : parsed;
@@ -283,11 +324,11 @@ async function auditProse(context: ReviewContext, prompt: string, maxOutputToken
     const verdict: ProseVerdict = "code" in reply ? { protocolIssues: [reply] }
       : proseVerdict(verdictKey && !isPatch ? owner?.prose ?? misplacedRejection : reply.data, targets, previous?.evidence);
     if ("issues" in verdict) {
-      trace.check("audit", !verdict.issues.length, retry);
+      trace.check("audit", !verdict.issues.length, retry, undefined, { recovered });
       return { issues: verdict.issues, metadata, passages: verdict.passages };
     }
 
-    trace.check("audit", false, retry, "reviewer_protocol_error", { reviewIssues: verdict.protocolIssues });
+    trace.check("audit", false, retry, "reviewer_protocol_error", { reviewIssues: verdict.protocolIssues, recovered });
     const { acceptedEvidence, protocolIssues } = verdict;
     const reasons = protocolIssues.map(({ code, field }) => `${field ? field + "：" : ""}${protocolDirections[code]}`).join("；");
     correction = `上次审校回包未通过核验。核对同一材料，只返回 JSON。\n${reasons}。`;
@@ -316,6 +357,10 @@ async function review<T extends Record<string, Draft>>(input: ReviewInput<T>) {
   const claims = checkPersonalFacts
     ? unsupportedPersonalClaims(`${results.synthesis.text}。${results.synthesis.summary}`, userMaterial, []) : [];
   const rules = synthesisReview ? input.synthesisPolicyChecks ?? [] : [];
+  // Keep the complete original in the review. A second, numbered copy
+  // of a book-length input would cost more than quoting a single passage.
+  const current = branchReview && sources.length === 1 && sources[0].text.length <= 1200 && quoteLength(sources[0].text.trim()) >= 6
+    ? evidenceMaterial("C", sources[0].text) : undefined;
   let targets: EvidenceTargets = {};
   if (branchReview) {
     const antithesis = evidenceMaterial("R", results.antithesis.text);
@@ -386,13 +431,20 @@ async function review<T extends Record<string, Draft>>(input: ReviewInput<T>) {
     `当前来源=${JSON.stringify(sources)}`, `此前种子=${JSON.stringify(comparisons)}`,
     `用户实际材料=${JSON.stringify(userMaterial)}`, ...(input.reflectionAnchor ? [] : [`带角色的讨论=${JSON.stringify(context)}`]),
     ...(rules.length ? [`已适用规则=${JSON.stringify(rules)}`] : []),
-    `待确认的观察框架=${JSON.stringify(perspective || null)}`, `待核对结果=${JSON.stringify(results)}`, ...evidenceGuide(targets),
+    `待确认的观察框架=${JSON.stringify(perspective || null)}`, `待核对结果=${JSON.stringify(results)}`, ...evidenceGuide(targets, current),
     `只输出一个严格 JSON 对象。最外层必须且只能包含结果键${JSON.stringify(keys)}。每个字段仅出现一次，示意值按审校结果替换。字符串内的英文双引号、反斜线与换行须转义。不要复述材料或输出解释段落。`,
     ...(proseSchema ? ["把示意编号换成有依据的实际编号。问题说明用简短转述，只有引证字段逐字摘录。"] : []),
     ...(claims.length ? [
       `需要逐条核对的个人陈述=${JSON.stringify(claims)}。每一项都必须在 personalEvidence 里分别逐字摘录 claim 和 userEvidence 各至少六字。引用须能支持陈述。若用户原话没有依据，明确指出具体缺陷，判正文不通过。`
     ] : []),
     `完整结构示意=${JSON.stringify(schema)}`,
+    ...(branchReview ? [
+      '正反分别核对增量。change 与 revisit 的 resultEvidence 优先用本段编号，正只用 T，反只用 R。此前种子逐字摘录。原文不足六字时保留判断，不拼凑 change。',
+      ...(current?.units.size ? [
+        `当前来源的引证优先用编号，如 "sourceId":${JSON.stringify(sources[0].id)},"sourceEvidence":{"unit":"C1"}。C 仅供当前来源的 sourceEvidence。编号按实际证据选取。`
+      ] : []),
+      '先审正文。若不通过，返回 {"thesis":{},"antithesis":{"prose":{"pass":false,"issues":["逐项写清两段中的缺陷和改法"]}}}。通过才逐项填写完整结构，所有证据都要核对。'
+    ] : []),
     ...(synthesisReview ? [
       '先比较判断，再一起填 novelty 和 change。不要照抄示意值。合若增加了能在正文定位的关系、机制或适用边界，且此前材料没说过，填 new，并给出一句话说明这一步。若缺少具体依据，保留 unchecked。已说过的意思按 revisit 填。后两种均填 change=null。',
       '引证可直接用上面给出的编号。new 的结构示例为 "novelty":{"status":"new"},"change":{"text":"指出哪一个细节改变了怎样的理解","sourceId":"source-a","sourceEvidence":{"unit":"A1"},"resultEvidence":{"unit":"R2"}}。按真实材料替换编号。source-b 只能配 B，结果只能用 R。revisit 的两处证据同理，若指向此前种子要逐字摘录。',
@@ -440,11 +492,14 @@ async function review<T extends Record<string, Draft>>(input: ReviewInput<T>) {
     // Check anchored readings even when no self-report axis was selected.
     const claimIssues = checkPersonalFacts ? contentIssues : issues;
     claimIssues.push(...unsupportedPersonalClaims(`${draft.text}。${draft.summary}`, userMaterial, item?.personalEvidence).map(quote => `${key}: 下句尚未核对到原文依据：${quote}。若用户已明确提供，保留事实并归因转述或引用用户原文；否则仅将该处改成条件假设。不要把已提供的反馈降成假设，也不要补写其他经历。`));
-    const change = resolveComparison(item?.change, sources, synthesisReview ? targets : {});
+    const comparisonsForResult = branchReview
+      ? { sourceA: current, consequence: key === "thesis" ? targets.thesis : targets.consequence } : targets;
+    const change = resolveComparison(item?.change, sources, comparisonsForResult);
+    const novelty = proseSchema ? resolveComparison(item?.novelty, sources, comparisonsForResult) : item?.novelty;
     // The same audit must establish newness as well as quote grounding. A
     // verified revisit of either parent must not retain a conflicting change.
-    const delta = synthesisReview ? synthesisNovelty(resolveComparison(item?.novelty, sources, targets), draft.text, [...comparisons, ...sources])
-      : validateNovelty(item?.novelty, draft.text, [...sources, ...comparisons]);
+    const delta = synthesisReview ? synthesisNovelty(novelty, draft.text, [...comparisons, ...sources])
+      : validateNovelty(novelty, draft.text, [...sources, ...comparisons]);
     const source = sources.find(source => source.id === change?.sourceId);
     const grounded = source && change?.sourceEvidence && quoteLength(change.sourceEvidence) >= 6 && quoteLength(change.sourceEvidence) <= 220 && source.text.includes(change.sourceEvidence)
       && change.resultEvidence && quoteLength(change.resultEvidence) >= 6 && quoteLength(change.resultEvidence) <= 220 && draft.text.includes(change.resultEvidence);
@@ -458,7 +513,7 @@ async function review<T extends Record<string, Draft>>(input: ReviewInput<T>) {
       ...(input.meaning && passages && (key === "antithesis" || key === "synthesis") ? { readingEvidence: passages } : {}),
       ...(input.meaning && verifiedChange ? { change: verifiedChange } : {}),
       ...(synthesisReview && delta.status === "revisit" ? { novelty: delta }
-        : !synthesisReview && comparisons.length ? { novelty: validateNovelty(item?.novelty, draft.text, comparisons) } : {}) }];
+        : !synthesisReview && comparisons.length ? { novelty: validateNovelty(novelty, draft.text, comparisons) } : {}) }];
   })) as ReviewedResults<T>;
   return { results: reviewed, issues, contentIssues };
 }

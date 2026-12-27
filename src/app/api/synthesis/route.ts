@@ -389,7 +389,7 @@ export async function POST(req: NextRequest) {
             `必须修复以下审校问题：${[...new Set(issues)].join("；")}`,
             context.reflectionAnchor ? "回到用户原话逐项改正，前一版和审校意见都不能补充事实。删掉越界的推测，不改写成假设。若删去后只剩复述，从两段中找出两种理解都绕不开的细节。试着拿掉那个词或调换先后，看看会失去哪层意思。只交付对原句的细读，别写试改过程。核对正文和摘要里谁对谁做了什么，别让标题或摘要把推测说成定论。" : "",
             context.meaning && "synthesis" in previous
-              ? "返回改好的完整结果。synthesis 内只写且写全 text、summary、label、stance、change 五个字段，stance 为合。不要把审校意见、证据编号或坐标写进这五个字段。若确实缺少联系，仍按 deferred 格式单独返回。正文引语用中文引号。只返回一个闭合的 JSON 对象，如有坐标，须与正文同属一个根对象。"
+              ? '返回改好的完整结果。synthesis 内只写且写全 text、summary、label、stance、change 五个字段。不要把审校意见、证据编号或坐标写进这五个字段。若确实缺少联系，仍按 deferred 格式单独返回。正文引语用中文引号。只返回一个闭合的 JSON 对象，如有坐标，须与正文同属一个根对象。合流示例结构为 {"synthesis":{"text":"修订后的全文","summary":"单行摘要","label":"八字以内","stance":"合","change":"本次合读新发现的具体联系"}}。'
               : ""
           ].filter(Boolean).join("\n\n");
           const revisionOptions = { client, maxOutputTokens: perspective ? 1800 : 1400, input: revisionPrompt };

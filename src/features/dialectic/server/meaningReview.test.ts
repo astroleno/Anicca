@@ -350,7 +350,29 @@ it("verifies complete evidence when only the synthesis review's outer brace is m
   expect(generate).toHaveBeenCalledOnce();
 });
 
+it.each(["comma", "brace"])("checks a complete review with a stray %s locally and preserves quoted punctuation", async kind => {
+  const value = synthesisInput();
+  const quoted = '雨停了,} 还要等吗,] "窗外"';
+  const body = respond({ synthesis: { ...verified, change: null, prose: prose({ ...passEvidence, useA: quoted }),
+    personalEvidence: [{ claim: '嵌套 " \\" ,}', userEvidence: "还在等。" }] } }).text;
+  const text = kind === "comma" ? body.replace("}]", "},\n]").replace(/}$/, ", }") : body + "}";
+  const withQuote = { ...candidate, synthesis: { ...synthesis, text: synthesis.text + quoted } };
+  generate.mockResolvedValueOnce({ text });
+  const result = await finalizeSynthesisMeaning(value, withQuote);
+  expect(result).toMatchObject({ synthesis: { readingEvidence: { uses: [quoted, "人物走到门边时停了停，但不再把等待写成还能留下。"] } } });
+  expect(generate).toHaveBeenCalledOnce();
+  value.trace.finish("success");
+  expect(lastTrace().checks[0]).toMatchObject({ valid: true, recovered: true });
+  expect(JSON.stringify(lastTrace())).not.toContain(quoted);
+});
+
 it.each([
+  { text: synthesisReview(prose(passEvidence)).text.replace('"issues":[]', '"issues":[,]') },
+  { text: synthesisReview(prose(passEvidence)).text.replace('"pass":true', '"pass":false,"pass":true').replace(/}$/, ",}") },
+  { text: synthesisReview(prose(passEvidence)).text.replace(/}$/, ",}"), truncated: true },
+  { text: synthesisReview(prose(passEvidence)).text.replace(/}$/, ',"other":{},}') },
+  { text: synthesisReview(prose({ ...passEvidence, useB: { unit: "B1" } })).text + "}" },
+  { text: synthesisReview(prose(passEvidence)).text + "}}" },
   { text: synthesisReview(prose(passEvidence)).text.slice(0, -1), truncated: true },
   { text: synthesisReview(prose(passEvidence)).text.slice(0, -2) },
   { text: synthesisReview(prose(passEvidence)).text.slice(0, -1).replace('"pass":true', '"pass":false,"pass":true') },

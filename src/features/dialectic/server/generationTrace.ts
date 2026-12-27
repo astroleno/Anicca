@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { generateText, type GenerateTextOptions, type TokenUsage } from "@/lib/openai/generateText";
 import { DIALECTIC_POLICY_CARD_VERSION, type DialecticPolicyCard } from "./policyCards";
 
-export const DIALECTIC_PROMPT_VERSION = "seed-flow-2026-12-26-reviewed-revision";
+export const DIALECTIC_PROMPT_VERSION = "seed-flow-2026-12-27-passage-review";
 
 const synthesisContractIssues = [
   "synthesis_json", "synthesis_truncated", "synthesis_root_keys", "synthesis_keys", "synthesis_revision_mismatch", "synthesis_field_types", "synthesis_text_empty",
@@ -23,6 +23,7 @@ export type ReviewProtocolIssue = { code: typeof reviewProtocolCodes[number]; fi
 type CheckDetails = {
   contractIssues?: readonly SynthesisContractIssueCode[];
   reviewIssues?: readonly ReviewProtocolIssue[];
+  recovered?: boolean;
 };
 type Stage = "branches" | "polarities" | "draft" | "critic" | "audit" | "final";
 type Outcome = "success" | "invalid_output" | "reviewer_protocol_error" | "failed" | "cancelled";
@@ -97,6 +98,7 @@ export function createGenerationTrace(endpoint: "branches" | "synthesis" | "pola
       const reviewIssues = details?.reviewIssues?.flatMap(({ code, field }) =>
         reviewProtocolCodes.includes(code) ? [{ code, ...(field && reviewEvidenceFields.includes(field) ? { field } : {}) }] : []);
       checks.push({ stage, repair, valid, ...(reason ? { reason } : {}),
+        ...(details?.recovered === true ? { recovered: true } : {}),
         ...(contractIssues?.length ? { contractIssues } : {}), ...(reviewIssues?.length ? { reviewIssues } : {}) });
     },
     finish(outcome: Outcome) {
