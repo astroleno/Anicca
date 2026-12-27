@@ -2,12 +2,12 @@ import { randomUUID } from "node:crypto";
 import { generateText, type GenerateTextOptions, type TokenUsage } from "@/lib/openai/generateText";
 import { DIALECTIC_POLICY_CARD_VERSION, type DialecticPolicyCard } from "./policyCards";
 
-export const DIALECTIC_PROMPT_VERSION = "seed-flow-2026-12-27-grounded-reading";
+export const DIALECTIC_PROMPT_VERSION = "seed-flow-2026-12-27-clarity";
 
 const synthesisContractIssues = [
   "synthesis_json", "synthesis_truncated", "synthesis_root_keys", "synthesis_keys", "synthesis_revision_mismatch", "synthesis_field_types", "synthesis_text_empty",
   "synthesis_text_underlength", "synthesis_text_overlength", "synthesis_summary", "synthesis_label", "synthesis_change",
-  "synthesis_unsupported_quantity", "synthesis_deferred", "synthesis_applicable_cards", "synthesis_semantic_audit", "synthesis_expansion"
+  "synthesis_unsupported_quantity", "synthesis_grounding", "synthesis_deferred", "synthesis_applicable_cards", "synthesis_semantic_audit", "synthesis_expansion"
 ] as const;
 export type SynthesisContractIssueCode = typeof synthesisContractIssues[number];
 
@@ -102,7 +102,9 @@ export function createGenerationTrace(endpoint: "branches" | "synthesis" | "pola
     // A fresh reading and its mandatory audit can only use the two
     // unspent repair calls. No extension after a slow or retried request.
     canRewriteReading() {
-      const combinedReading = endpoint === "synthesis" && calls.map(call => call.stage).join(",") === "draft,audit,critic,audit";
+      const stages = calls.map(call => call.stage).join(",");
+      const combinedReading = endpoint === "synthesis" && (stages === "draft,audit,critic,audit" ||
+        (stages === "draft,critic,audit" && calls[1].repairKind === "prose"));
       return (calls.length === 5 || combinedReading) && calls.every(call => call.providerCalls <= 1) && performance.now() - started < 12000;
     },
     recordPolicyCards(candidates: DialecticPolicyCard[], applicable?: DialecticPolicyCard[]) {

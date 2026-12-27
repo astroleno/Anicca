@@ -815,6 +815,46 @@ describe("independently evidenced changes for short pairs", () => {
     expect(audit).not.toContain("绝对知道");
   });
 
+  it.each(["text", "summary", "label"] as const)("fixes invented timing in %s before auditing, always verifying the replacement", async field => {
+    const content = "讲路时我停了一下。为什么熟悉的地方反而讲不清路？";
+    const first = { ...short, [field]: field === "label" ? "停了半拍" : short[field] + "你停了半拍。" };
+    for (const output of [respond({ reading: first }), respond({ synthesis: short }), respond({ synthesis: meaningCheck })])
+      generate.mockResolvedValueOnce(output);
+    const result = await synthesisPost(request({ ...paired, contextMessages: [{ role: "user", content }] }));
+    expect(result.status).toBe(200);
+    expect(generate).toHaveBeenCalledTimes(3);
+    const [writer, correction, audit] = generate.mock.calls.map(([args]) => args.input);
+    expect(writer).toContain("停了一下");
+    expect(writer).toContain("别换算成拍数");
+    expect(correction).toContain("没有量出");
+    expect(audit).toContain(short.text);
+    expect(audit).not.toContain("停了半拍");
+    expect((await result.json()).synthesis.readingEvidence.uses).toHaveLength(2);
+  });
+
+  it("does not let a locally rejected reading or rejected replacement publish", async () => {
+    const content = "讲路时我停了一下。为什么熟悉的地方反而讲不清路？";
+    const first = { ...short, text: short.text + "你停了一拍。" };
+    for (const output of [respond({ reading: first }), respond({ synthesis: short }), rejected, respond({ synthesis: short })])
+      generate.mockResolvedValueOnce(output);
+    const result = await synthesisPost(request({ ...paired, contextMessages: [{ role: "user", content }] }));
+    expect(result.status).toBe(502);
+    expect(generate.mock.calls[2][0].input).toContain(short.text);
+  });
+
+  it("does not restore invented timing in the audited label or change", async () => {
+    const content = "讲路时我停了一下。为什么熟悉的地方反而讲不清路？";
+    const change = { ...meaningCheck.change, text: "停了一拍说明熟悉的地方也未必讲得清。" };
+    generate.mockResolvedValueOnce(respond({ reading: short }))
+      .mockResolvedValueOnce(respond({ synthesis: { ...meaningCheck, label: "停了一拍", change } }));
+    const result = await synthesisPost(request({ ...paired, contextMessages: [{ role: "user", content }] }));
+    expect(result.status).toBe(200);
+    const { synthesis: checked } = await result.json();
+    expect(checked.change).toBeUndefined();
+    expect(checked.label).toBe(short.label);
+    expect(checked.readingEvidence.uses).toHaveLength(2);
+  });
+
   it("keeps a revised answer and audits it instead of reformatting an unused oversized field", async () => {
     const original = { ...short, text: "他根本不关心路名。" + short.text };
     for (const reply of [respond({ reading: original }), rejected,

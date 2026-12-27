@@ -56,3 +56,21 @@ it("checks attributed quotes without treating every quoted interpretation as a u
   expect(reflectionIssues("你写「一起等水烧开」。这里的“一起”让人读到了“陪伴”。", material)).toEqual([]);
   expect(reflectionIssues("你写道：“一直默默守着水壶”。", material)[0]).toContain("默默守着");
 });
+
+describe("felt pauses versus measured timing", () => {
+  const input = "那段我弹错了半年。现在听原曲，弹对的地方反倒让我等了一下。";
+  it.each(["你等了一拍。", "在这里停了半拍。", "你迟疑了两秒。", "他晚了一个节拍。"])(
+    "flags a new measurement in %s", text => {
+      expect(reflectionIssues(text, input)[0]).toContain("等了一下");
+    });
+  it.each(["你等了一下。", "这段等待不能说成等了一拍。", "如果真的慢了一拍，会怎样？",
+    "若你停了一拍，那一拍也只能是假设。", "停了一拍吗？", "你说的停顿不等于晚了一拍。",
+    "那一拍原本是强拍。", "晚一拍的说法没有依据。", "等了一秒前的信号。"])(
+    "leaves unsupported inference checks to the audit when appropriate in %s", text => {
+      expect(reflectionIssues(text, input)).toEqual([]);
+    });
+  it("keeps a stated duration even with a second unmeasured pause", () => {
+    expect(reflectionIssues("你等了一拍。", input + "计时发现自己确实等了一拍。")).toEqual([]);
+    expect(reflectionIssues("你停了半拍。", "我在这里停了半拍。")).toEqual([]);
+  });
+});

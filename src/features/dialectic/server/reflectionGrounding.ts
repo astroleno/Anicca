@@ -60,6 +60,32 @@ export function durationIssues(text: string, userMaterial: string): string[] {
   return [...issues];
 }
 
+export function reportedPause(passage: string) {
+  return /(?:等|顿|迟疑|停|慢|愣|怔|迟|犹豫)(?:了|住了?)?(?:一下子?|一会儿?|片刻|一阵子?|一瞬间?)/u.exec(passage)?.[0];
+}
+
+// A felt pause is not a measurement. Only flag explicit additions
+// about the reported pause. Leave figurative language, comparisons and
+// ambiguous causes to the independent reading review.
+function precisionIssues(text: string, material: string): string[] {
+  const vague = reportedPause(material);
+  if (!vague) return [];
+  const measured = /(?:等|顿|慢|停|愣|拖|迟|晚|早|延后|迟疑|停顿|等待|间隔|空白|晚到|延迟|相差)(?:了|有|出|整整|足足|长达|是|住){0,2}((?:半|[一二三四五六七八九十两\d]+)(?:个)?(?:节拍|拍|秒钟?|分钟|小节))(?!前|后[的那这]|摄|照|子)/gu;
+  const issues = new Set<string>();
+  for (const line of text.split(/(?<=[。！？!?；\n])/u)) {
+    if (/[?？]$/u.test(line)) continue;
+    for (const hit of line.matchAll(measured)) {
+      const before = line.slice(0, hit.index);
+      const after = line.slice(hit.index! + hit[0].length);
+      if (material.includes(hit[1]) || notAnAssertion.test(before) ||
+        /(?:若|并不|不是|不等于|不代表|不能|推不出|未说|未写|没说|无从|并非|譬如|并未)/u.test(before) ||
+        /^(?:[”」’』"])?(?:只是比喻|的说法)?(?:没有依据|并无依据|是误读|不成立)/u.test(after)) continue;
+      issues.add("原话只写“" + vague + "”，没有量出“" + hit[1] + "”。保留感受，删去自行添加的时值。");
+    }
+  }
+  return [...issues];
+}
+
 function containsMotion(material: string, action: string) {
   if (material.includes(action)) return true;
   // Aspect and posture complement are not new actions by themselves.
@@ -69,7 +95,7 @@ function containsMotion(material: string, action: string) {
 }
 
 export function reflectionIssues(text: string, userMaterial: string): string[] {
-  const issues = new Set(durationIssues(text, userMaterial));
+  const issues = new Set([...durationIssues(text, userMaterial), ...precisionIssues(text, userMaterial)]);
   for (const [, quote] of text.matchAll(directQuote)) {
     if (!userMaterial.includes(quote)) issues.add(`“${quote}”没有出现在用户原话中。直接引语逐字照录，转述不能冒充原话。`);
   }

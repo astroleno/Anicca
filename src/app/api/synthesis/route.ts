@@ -420,6 +420,7 @@ export async function POST(req: NextRequest) {
       comparisons,
       userMaterial: [seedMode ? "" : rootInput, connectionInput, userHistory].filter(Boolean).join("\n"),
       reflectionAnchor: context.reflectionAnchor, extendedDiscussion,
+      directReading: "composed" in draft && draft.composed === true && !candidates.length,
       synthesisPolicyChecks: getDialecticRuleChecks(cards),
       context: context.contextMessages, perspective, meaning: Boolean(context.meaning), trace, client, signal: req.signal
     };
