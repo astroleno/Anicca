@@ -2,7 +2,7 @@ import { readAnnotation, readInquiryOrigin } from "@/features/dialectic/inquiry"
 import { readUnderstandingChange } from "@/features/dialectic/meaning";
 import { readNovelty } from "@/features/dialectic/novelty";
 import type { AniccaNode, Graph } from "@/types/anicca";
-import { termIndex } from "./wordMatch";
+import { termIndex, wholeWordContext } from "./wordMatch";
 
 type FieldName = "标题" | "正文" | "摘要" | "引文" | "追问" | "批注原句" | "补充联系" | "理解变化" | "角度" | "来路";
 type Field = { name: FieldName; text: string; folded: string };
@@ -186,9 +186,10 @@ export function passageExcerpt(text: string, term: string, radius = 14) {
 }
 
 function excerpt(text: string, from: number, to: number, radius: number) {
-  // Two UTF-16 units suffice per code point, including supplementary Han.
-  const before = Array.from(text.slice(Math.max(0, from - radius * 2), from)).slice(-radius).join("");
-  const after = Array.from(text.slice(to, to + radius * 2)).slice(0, radius).join("");
+  // Include one extra code point to check the real boundaries before clipping.
+  const size = (radius + 1) * 2;
+  const before = wholeWordContext(Array.from(text.slice(Math.max(0, from - size), from)).reverse(), radius).reverse().join("");
+  const after = wholeWordContext(Array.from(text.slice(to, to + size)), radius).join("");
   return {
     before: (from > before.length ? "…" : "") + before, match: text.slice(from, to),
     after: after + (to + after.length < text.length ? "…" : "")

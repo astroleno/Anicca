@@ -124,6 +124,22 @@ describe("local seed search", () => {
     }
   });
 
+  it("does not turn a clipped part of a word into a second match", () => {
+    const near = "。".repeat(22), far = "。".repeat(25);
+    for (const text of [
+      "花园" + near + "air" + far + "AI",
+      "AI" + far + "上海ＳＡＩ" + near + "花园",
+      "花园" + near + "ＡＩＲ" + far + "AI"
+    ]) {
+      const field = { name: "正文" as const, text, folded: foldSearchText(text) };
+      const [hit] = searchSeeds([field], "花园 AI", item => [item]);
+      const parts = hitExcerpts(hit);
+      expect(parts.map(part => part.match)).toEqual(["花园", "AI"]);
+      expect(parts.flatMap(part => excerptParts(part, hit.terms))
+        .filter(part => part.marked).map(part => part.text)).toEqual(["花园", "AI"]);
+    }
+  });
+
   it("matches and highlights the same complete Latin word in context", () => {
     const graph = fixture(), node = graph.nodes.film;
     const find = (q: string) => searchSeeds([node], q, item => seedSearchFields(graph, item));

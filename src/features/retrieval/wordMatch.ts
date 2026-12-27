@@ -1,5 +1,16 @@
 const latinWord = /[a-z0-9_]/iu;
 
+/** Never create a word boundary by cutting a longer word at the edge
+ * of a preview. Characters are ordered outward from the primary match. */
+export function wholeWordContext(units: string[], radius: number) {
+  if (units.length <= radius) return units;
+  let end = radius;
+  if (latinWord.test(units[end].normalize("NFKC"))) {
+    while (end && latinWord.test(units[end - 1].normalize("NFKC"))) end--;
+  }
+  return units.slice(0, end);
+}
+
 /** Preserve Chinese substring matches. A Latin fragment must start a word.
  * Only a single query being typed may be a prefix, e.g. Web → WebGL. */
 export function termIndex(text: string, term: string, allowPrefix = false) {
