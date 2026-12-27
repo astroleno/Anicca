@@ -9,8 +9,16 @@ type Field = { name: FieldName; text: string; folded: string };
 export type SeedSearchFields = Field[];
 export type SeedHit<T> = { item: T; score: number; field?: Field; fields?: SeedSearchFields; terms: string[]; scattered: boolean };
 
+const negativeWord = /不再|不能|不会|不要|不该|不是|不得|不准|不应该|不应|不想|不愿意|不愿|不可以|无需|没有|没能|从未|从不|别再|拒绝|不|没|未|别|无/u;
+const negation = new RegExp("^(" + negativeWord.source + ")$", "u");
+const negativeGap = new RegExp("(" + negativeWord.source + ")[ \\t]+(?=\\p{Script=Han})", "gu");
+const negativeAction = new RegExp("^(?:" + negativeWord.source + ")\\p{Script=Han}", "u");
+
+export function isNegativeAction(term: string) { return negativeAction.test(term); }
+
 export function foldSearchText(text: string) {
-  return text.normalize("NFKC").toLowerCase().trim();
+  const folded = text.normalize("NFKC").toLowerCase().trim();
+  return /[ \t]/u.test(folded) ? folded.replace(negativeGap, "$1") : folded;
 }
 
 // Built only for a picker or an overview, and discarded with its graph revision.
@@ -40,7 +48,6 @@ export function seedSearchFields(graph: Graph, node: AniccaNode, phase?: string,
 
 const separators = /[\s,，。！？!?；;、：“”‘’"「」『』（）()【】《》/\u200b]+/u;
 const connectors = /^(?:的|了|在|和|与|是|或|而|吗|呢|怎么|怎样|如何|为什么|什么|有没有|能否|可以|关于)$/u;
-const negation = /^(?:不|没|未|别|无|不再|不能|不会|不要|不该|不是|不得|不准|不应|不应该|不想|不愿|不愿意|不可以|无需|没有|没能|从未|从不|别再|拒绝)$/u;
 let chinese: Intl.Segmenter | undefined;
 
 export function searchTerms(folded: string) {
@@ -133,9 +140,21 @@ let graphemes: Intl.Segmenter | undefined;
  * query verbatim. Work out original boundaries only for a folded match. */
 function originalRange(text: string, term: string, offset: number) {
   const trimmed = text.trimStart();
+  // Restore the spaces removed between a negation and its action before
+  // mapping normalized characters back to the reader's original glyphs.
+  let end = offset + term.length;
+  if (/\s/u.test(trimmed)) {
+    for (const gap of trimmed.normalize("NFKC").toLowerCase().matchAll(negativeGap)) {
+      const at = gap.index + gap[1].length;
+      if (at >= end) break;
+      const length = gap[0].length - gap[1].length;
+      if (at <= offset) offset += length;
+      end += length;
+    }
+  }
   const start = offset + (text.length - trimmed.length);
   // An earlier ligature can move a folded offset onto a later occurrence.
-  if (text.startsWith(term, start) && trimmed.slice(0, offset).normalize("NFKC").toLowerCase().length === offset)
+  if (end === offset + term.length && text.startsWith(term, start) && trimmed.slice(0, offset).normalize("NFKC").toLowerCase().length === offset)
     return [start, start + term.length];
   if (typeof Intl.Segmenter === "function") graphemes ??= new Intl.Segmenter("zh");
   const units = graphemes ? graphemes.segment(trimmed) : Array.from(trimmed);
@@ -145,7 +164,7 @@ function originalRange(text: string, term: string, offset: number) {
     position += original.normalize("NFKC").toLowerCase().length;
     if (from < 0 && position > offset) from = cursor;
     cursor += original.length;
-    if (position >= offset + term.length) return [from, cursor];
+    if (position >= end) return [from, cursor];
   }
 }
 

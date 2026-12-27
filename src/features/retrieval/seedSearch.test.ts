@@ -93,6 +93,17 @@ describe("local seed search", () => {
     expect(find()).toHaveLength(1);
   });
 
+  it("finds a spaced original verbatim and keeps its spaces in the highlighted passage", () => {
+    const graph = fixture(), node = graph.nodes.garden;
+    const find = (query: string) => searchSeeds([node], query, item => seedSearchFields(graph, item));
+    node.text = "花园 没有 交接";
+    expect(find(node.text)).toHaveLength(1);
+    expect(find("花园没有交接")).toHaveLength(1);
+    node.text = "  ﬃ没有  到场，也不能　 交接钥匙。";
+    expect(hitExcerpt(find("不能交接")[0])).toMatchObject({ before: "  ﬃ没有  到场，也", match: "不能　 交接", after: "钥匙。" });
+    expect(hitExcerpt(find("钥匙")[0])?.before).toBe("  ﬃ没有  到场，也不能　 交接");
+  });
+
   it("matches and highlights the same complete Latin word in context", () => {
     const graph = fixture(), node = graph.nodes.film;
     const find = (q: string) => searchSeeds([node], q, item => seedSearchFields(graph, item));

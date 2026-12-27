@@ -1,7 +1,7 @@
 import { AniccaNode, BranchType, Edge, Graph } from "@/types/anicca";
 import { normalizeSeedPerspective, perspectiveLabel, readThinkingSpaceRequest, seedPerspectiveLabel } from "@/features/perspectives/model";
 import { normalizePolarityOrigin, polarityAxis, polarityLabel } from "@/features/perspectives/polarity";
-import { foldSearchText, phraseParts, searchTerms } from "./seedSearch";
+import { foldSearchText, isNegativeAction, phraseParts, searchTerms } from "./seedSearch";
 import { termIndex } from "./wordMatch";
 import { readInquiryOrigin } from "@/features/dialectic/inquiry";
 import {
@@ -615,6 +615,7 @@ function scoreNodes(nodes: RetrievalGraphView["nodes"], query: string, maxQueryC
   }
 
   const alternatives = terms.map(phraseParts);
+  const required = terms.filter((term, index) => isNegativeAction(term) || alternatives[index].some(isNegativeAction));
   const matches = Object.values(nodes)
     .map((node) => {
       const viewpoint = [node.polarity ? `${polarityAxis(node.polarity).label} ${polarityLabel(node.polarity)} ${perspectiveLabel(node.polarity.frame)}` : "",
@@ -670,7 +671,7 @@ function scoreNodes(nodes: RetrievalGraphView["nodes"], query: string, maxQueryC
         }
       }
 
-      if (!bestMatch) {
+      if (!bestMatch || required.some(term => !covered.has(term))) {
         return null;
       }
 
