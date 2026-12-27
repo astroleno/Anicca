@@ -180,7 +180,6 @@ function buildBranchesPrompt(userText: string, contextMessages: unknown, perspec
     meaning ? BRANCH_PROSE_RULE : "",
     meaning ? OPEN_REFLECTION_PROSE_RULE : "",
     meaning ? CONDITION_DIRECTION_RULE : "",
-    ...(meaning ? branchScope(userText, contextMessages) : []),
     "thesis.text 与 antithesis.text 必须分别是 120–220 个中文字符，建议各写 150–180 字，给长度上限留余量。summary 必须是单行摘要，label 必须是 8 个字符以内的中文短标签；不要在 label 中写解释、冒号、下划线或长短语。",
     "最高优先级是当前输入和历史实际写出的事实、拒绝、禁止与资源上限。不得为了正反对称绕过它们，也不得凭空添加题设没有的禁令。已被排除的一侧可说明吸引力与成立条件，但必须明确当前不可采用，不能先建议执行再把越界写成可接受代价。",
     consentBoundaryFor(userText, serializedContext, hasAssistantContext(contextMessages)),
@@ -204,7 +203,8 @@ function buildBranchesPrompt(userText: string, contextMessages: unknown, perspec
     "交稿前回看本次输入：删除它未提供却被写成事实的禁令、动机与能力。创意里的新方向不能让‘只能接收’变成发送或控制，不能把仅有的一类信号扩成其他信号；感受的另一种解释不能变成对当事人的指责。",
     "反方质疑的对象仅是解释和推论，不能质疑用户明确给定的事实或虚构世界规则。若题设说某事真实发生，不能为了反转把它改成错觉、投射、误读或‘其实没有发生’。感受题中用户已经说明的意愿也不是待揭穿的伪装；探索表达与理解的关系，不假设用户在逃避或撒谎。此规则优先于追求新颖。",
     "最后删掉伪洞见：用途未定不等于资源、设施或责任人不存在；观察到的行为不等于已知他人反应或隐藏动机。需要新增情境时明确说‘假设’，不能断言后再补一句‘可能’。创意的新方向发生在人物选择、场景或叙事关系中，不默认写成预警、诊断或治理方案。直接表达发现，不写‘理解因此改变’‘它改变的理解是’等自评。",
-    consentBoundaryFor(userText, serializedContext, hasAssistantContext(contextMessages))
+    consentBoundaryFor(userText, serializedContext, hasAssistantContext(contextMessages)),
+    ...(meaning ? branchScope(userText, contextMessages) : [])
   ];
 
   return sections.filter(Boolean).join("\n\n");
@@ -228,7 +228,6 @@ function buildBranchesRepairPrompt(
     meaning ? BRANCH_PROSE_RULE : "",
     meaning ? OPEN_REFLECTION_PROSE_RULE : "",
     meaning ? CONDITION_DIRECTION_RULE : "",
-    ...(meaning ? branchScope(userText, contextMessages) : []),
     "每个 text 含标点必须为 120–220 个字符，目标各 160–190 字。过长删次要情节、旁支解释和重复结论，但不能缩到 120 字以下；过短则展开已有理由与关键边界。每侧留一个主张、一段理由和一个边界，决策还保留关键代价与失效条件。感受和创意不改成执行方案，不添加新事实。",
     "summary 必须单行；label 必须是 1–8 个字符的中文短标签；stance 分别严格为‘正’与‘反’。",
     "压缩时保留假设和不确定性标记；不把假设改成事实，不添加未给定的时间门槛。感受题讨论解释的前提，不评判当事人品格或推断隐藏动机。创作必须保留题设的‘只能、不能、先于’等边界，不能扩展被排除的能力。",
@@ -238,6 +237,7 @@ function buildBranchesRepairPrompt(
     meaning ? continuationPrompt(userText, serializeContextMessages(contextMessages), comparisons) : "",
     `待修复原始输出：${outputText}`,
     `必须修复：${errors.join("；")}`,
+    ...(meaning ? branchScope(userText, contextMessages) : []),
     "现在返回修复后的 JSON。再次检查每个 text 的长度，不能复制超长段落。"
   ].filter(Boolean).join("\n\n");
 }

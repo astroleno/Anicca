@@ -62,7 +62,7 @@ type SynthesisPromptContext = {
 export const SYNTHESIS_TEXT_MIN = 180;
 export const SYNTHESIS_TEXT_MAX = 320;
 const SOURCE_REFERENCE_RULE = "正文直接说出各自的主张和依据，不用甲乙代称读法，也不要写‘两份来源’等计数。保留用户原话给出的真实份数、期限和其他定量条件。";
-const REFLECTION_LENGTH_RULE = "正文写 60–100 字左右。把新发现写清就停，可以更短。不为凑字数追加假想场景、必要条件或一般道理。";
+const REFLECTION_LENGTH_RULE = "正文通常写 90–150 字。先把关键推论讲透，意思完整就停，可以更短。不为凑字数追加假想场景、必要条件或一般道理。";
 
 /** A short reading needs a verifiable phrase from the writer, never a generated seed. */
 function reflectionMaterial(context: SynthesisPromptContext) {
@@ -509,15 +509,15 @@ export function buildSynthesisCriticPrompt(
       OPEN_REFLECTION_PROSE_RULE,
       context.rereading
         ? "直接写出两条批注的联系，别称它们甲乙。可以从其中一句的用词写起，但别引入两条批注都没有问过的旁枝。"
-        : "原话里若有问句，先想清楚你能怎样回答它。挑出两段都在解释的同一个细节，把其中一段单独解释不了的地方讲透，说明另一段为什么能解释它。直接说出各自的观察，不用甲乙代称读法。原话没有写的情节，即使加上‘若’也不补写。用作者原有的称呼，不添加人数或次数。重复段落的次数仅供编辑，不能当成事情发生的次数。",
+        : "直接回答原话里的问题。只取一个细节，想清楚第一种理解凭它能解释什么，推到哪一步才需要第二种理解。把这一步讲给作者听，不用甲乙代称读法。人物、动作和先后只认用户原话，读法里补写的情节，即使加上‘若’也不照搬。用作者原有的称呼，不添加人数或次数。重复段落的次数不能当成事情发生的次数。",
       '只返回 JSON，格式 {"synthesis":{"text":"","summary":"","label":"","stance":"合","change":""}}。summary 是单行短句。label 为 1–8 字自然中文。change 用 6–100 字单独写两种观察相遇后多看见了什么，不虚构前史。不要输出 reflectionAnchor。',
       "若实际涉及行动或权利，须保留原有条件和授权范围，未核实的原件不得处置。只有无具体联系时才改为返回 " +
         '{"deferred":{"reason":"12–180字，说明缺口","question":"6–100字，可补充的联系"}}。',
       REFLECTION_LENGTH_RULE,
       context.rereading
         ? "两三句话就够。检验一下，若先前的理解成立，后来的疑问是否依然存在？写出让人看清这层关系的理由。"
-        : "在心里换掉那个词或动作。若结论照样成立，就还没读到这句话的特别之处。用平常人能听懂的话讲清推论中间那一步，只写发现，不写试换过程。若仍有几种解释，先答它们仍能共同说明什么，只在分歧真正影响答案时写出限度。",
-      "读一遍结尾，把泛泛说问题依旧悬着的句子换成对原题的具体回答。用作者本来的词，别造生词或堆叠抽象名词。核对正文、摘要和标题，删去无据的动作、方位和心理判断。"
+        : "在心里换掉那个词或动作。若结论照样成立，就还没读到这句话的特别之处。出现两种可能时，哪件事在两种解释下都成立？它和原题里更强的判断差在哪里？用原话的细节把这一步说清楚，别只在结尾列出几种可能。",
+      "读给写下原话的那个人听。开头就回应他的疑惑，收尾落在一个可以重新理解的词或动作上。少用‘原话只说’‘读法提醒’这类审稿口吻。核对正文、摘要和标题，别把原文肯定的事说成未定，也别把推测、反问和条件写成发生过的事。"
     ].join("\n\n");
   }
   if (!draft) throw new Error("A full synthesis revision requires a draft");

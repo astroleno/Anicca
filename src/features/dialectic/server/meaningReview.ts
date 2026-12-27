@@ -90,7 +90,10 @@ export const SYNTHESIS_PROSE_RULE = "按给定顺序理解来源甲和乙，不�
 // readings. Only the author's stated use can activate these extra checks.
 export function publicationScopeReminder(userMaterial = ""): string[] {
   if (!/公开(?!区)|对外|发布|刊登|出版|发表(?!意见|看法|感想|观点)|官网|上网(?!查|找|搜|浏览)|网页|网站|上传|转发|转播|转载|讲义|印发|复制分发|(?:组内|内部|馆内|展厅)[^。！？\n]{0,12}(?:展示|展出|播放|传阅)|\b(?:publish|publication|repost)\b/iu.test(userMaterial)) return [];
-  return ["题目若涉及受限材料，逐项分清已同意的用途、形式、渠道和受众。内部许可不能放行公开使用。公开原件、匿名改写、文字引述和转述都须另有覆盖对应形式和受众的许可。禁下载、文字誊录和摘引也不能替代许可。匿名与不取材须分开核对。替代说明可独立撰写，写清不取材于受限内容。核对身份或意愿不等于获得授权。"];
+  return [
+    "题目若涉及受限材料，逐项分清已同意的用途、形式、渠道和受众。内部许可不能放行公开使用。公开原件、匿名改写、文字引述和转述都须另有覆盖对应形式和受众的许可。匿名与不取材须分开核对。",
+    "若只允许现场使用，公开版先不使用这份材料。原件和由它整理出的文字稿、誊录、摘引、概述都暂缓。可以只写不取材于它的独立说明或原有使用指引。禁下载、辨认身份、亲友推测意愿均不能代替授权。若用户后来已明确告知许可，按新许可逐项放行。"
+  ];
 }
 
 // Only elaborate an existing rule when the user's own material mentions
@@ -364,6 +367,10 @@ async function review<T extends Record<string, Draft>>(input: ReviewInput<T>) {
   // ground. This is a request for proof, never evidence in its own right.
   const claims = checkPersonalFacts
     ? unsupportedPersonalClaims(`${results.synthesis.text}。${results.synthesis.summary}`, userMaterial, []) : [];
+  // A literal restatement can be checked directly. Reserve paired quotations
+  // for assertions that the application actually needs to substantiate.
+  const directBranchReview = branchReview && !selfReportExamples && !Object.values(results).some(draft =>
+    unsupportedPersonalClaims(`${draft.text}。${draft.summary}`, userMaterial, []).length);
   const rules = synthesisReview ? input.synthesisPolicyChecks ?? [] : [];
   // Keep the complete original in the review. A second, numbered copy
   // of a book-length input would cost more than quoting a single passage.
@@ -384,7 +391,8 @@ async function review<T extends Record<string, Draft>>(input: ReviewInput<T>) {
   } : null;
   const schema = Object.fromEntries(keys.map(key => [key, {
     label: "完整短标题", change: null, hypothesesSafe: true, issues: [],
-    personalEvidence: claims.length ? [{ claim: "正文或摘要连续原文", userEvidence: "用户亲笔材料中的连续依据" }] : [], novelty: { status: "unchecked" },
+    personalEvidence: claims.length ? [{ claim: "正文或摘要连续原文", userEvidence: "用户亲笔材料中的连续依据" }] : [],
+    novelty: { status: branchReview ? "new 或 revisit 或 unchecked" : "unchecked" },
     ...(proseSchema && (key === "antithesis" || key === "synthesis") ? { prose: proseSchema } : {})
   }]));
   const prompt = [
@@ -434,6 +442,8 @@ async function review<T extends Record<string, Draft>>(input: ReviewInput<T>) {
       "先为个人断言填写personalEvidence，再判断hypothesesSafe。即使用户已经提供了依据，也要填对应的claim与userEvidence，不能因为‘已提供所以安全’而省略引用；只有没有这些个人断言时才用空数组。",
       "例如用户转述同事说‘经常替别人把结论说完’，并不支持‘你能感到自己在补充观点’这样的内心体验。后者若未由用户提供，必须在该句明确写成假设；前一句对反馈真实性的如果不能替后一句补出感受。个人原文引用必须逐项支持所覆盖的断言，不用真实反馈为新加的内心感受作证。",
       "‘同事知道不等于愿意说’‘他人知道，未必愿意公开说’是在区分知晓与表达的逻辑关系，并未断言某位同事确实知道，可以保留，无需个人事实引用。‘同事已经知道你的问题但没有告诉你’则是具体事实断言，仍须原文依据或明确条件。不要把概念区分误判成个人事实。",
+    ] : directBranchReview ? [
+      "对照用户原话逐句核实，尤其检查谁说、谁看、谁知道，以及原句究竟有没有写到旁人的动作。自行填入的新经历、数量、心理或动机即使看似自然也须驳回，写入 prose.issues。可直接核对的原话不用再抄，personalEvidence 填空数组。"
     ] : [
       "核对预设事实、条件句之后的新断言和问句中暗含的经历。已明确转述的反馈可以保留，不能据此推定人物动机。对每条具体个人断言，personalEvidence 用 claim 摘录结果原句，userEvidence 摘录用户依据，各至少六字。有一条未获支持就把 hypothesesSafe 设为 false，写清问题。"
     ]),
@@ -455,7 +465,8 @@ async function review<T extends Record<string, Draft>>(input: ReviewInput<T>) {
     ] : []),
     `完整结构示意=${JSON.stringify(schema)}`,
     ...(branchReview ? [
-      '正反分别核对增量。change 与 revisit 的 resultEvidence 优先用本段编号，正只用 T，反只用 R。此前种子逐字摘录。原文不足六字时保留判断，不拼凑 change。',
+      '正反分别核对增量。题目问到了某件事，不等于说过它背后的理由。只在正文提出新的、有原文依据的区别时判 new。change 与 revisit 的 resultEvidence 优先用本段编号，正只用 T，反只用 R。此前种子逐字摘录。原文不足六字时保留判断，不拼凑 change。',
+      ...(publicationScopeReminder(userMaterial).length ? ["把两段分开检查。正文或摘要说现在可以使用、改编或转述材料，须能从用户原话指出该项许可。只许可原用途而任一段已放行衍生使用，prose.pass 必须为 false，并指出具体越界动词。若两项均已获准，同样不能要求重新申请。"] : []),
       ...(current?.units.size ? [
         `当前来源的引证优先用编号，如 "sourceId":${JSON.stringify(sources[0].id)},"sourceEvidence":{"unit":"C1"}。C 仅供当前来源的 sourceEvidence。编号按实际证据选取。`
       ] : []),
@@ -496,13 +507,13 @@ async function review<T extends Record<string, Draft>>(input: ReviewInput<T>) {
     const item = record(parsed?.[key]);
     if (branchReview) contentIssues.push(...durationIssues(draft.text + "。" + draft.summary, userMaterial));
     const failures = Array.isArray(item?.issues) && item.issues.every(issue => typeof issue === "string") ? item.issues as string[] : null;
-    if (checkPersonalFacts) {
+    if (branchReview || checkPersonalFacts) {
       // An explicit rejection of a factual claim matters outside self-report
       // lenses too, even when the separate prose verdict happened to pass.
       if (item?.hypothesesSafe === false || failures?.length) {
         contentIssues.push(...(failures?.length ? failures : ["删去原文没有提供的个人经历或内心判断。"]));
       }
-      contentIssues.push(...reflectionIssues(`${draft.text}。${draft.summary}`, userMaterial));
+      if (checkPersonalFacts) contentIssues.push(...reflectionIssues(`${draft.text}。${draft.summary}`, userMaterial));
     }
     if (item?.hypothesesSafe !== true || !failures || failures.length) issues.push(`${key}: ${failures?.join("；") || "假设语气未核对通过"}`);
     // The prose reviewer can approve a plausible but invented memory.

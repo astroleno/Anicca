@@ -42,6 +42,21 @@ it.each([
   }
 });
 
+it("revisits an explicit objection on either side even if the shared prose verdict passed", async () => {
+  const issue = "反方把展厅播放许可当成转述许可";
+  const proposed = { ...antithesis, summary: "转述后发布" };
+  generate.mockResolvedValueOnce(respond({ thesis, antithesis: proposed }))
+    .mockResolvedValueOnce(respond({ thesis: checked(), antithesis: { ...checked(), issues: [issue], prose } }))
+    .mockResolvedValueOnce(respond({ thesis, antithesis }))
+    .mockResolvedValueOnce(respond({ thesis: checked(), antithesis: { ...checked(), prose } }));
+  const result = await branchesPost(request({ userText: "只同意展厅播放，可以转述后公开吗？" }));
+  expect(result.status).toBe(200);
+  expect((await result.json()).antithesis.summary).toBe(antithesis.summary);
+  expect(generate).toHaveBeenCalledTimes(4);
+  expect(generate.mock.calls[2][0].input).toContain(issue);
+  for (const [args] of generate.mock.calls) expect(args.input).toContain("只允许现场使用");
+});
+
 it("recognizes a grounded restatement without labelling the other branch a repeat", async () => {
   const review = { status: "revisit", sourceId: "parent", reason: "来源已经区分有张力与无需认领的线索。", sourceEvidence: "只认领真正有张力的伏线", resultEvidence: "只把有张力的线索升格为债" };
   generate.mockResolvedValueOnce(respond({ thesis, antithesis }))
