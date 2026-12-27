@@ -140,3 +140,21 @@ it("reserves a count correction only for a quick first revision", async () => {
   clock.mockReturnValue(9010);
   expect(trace.canRetryReadingCount()).toBe(false);
 });
+
+it("counts a local block only after a prose repair and inside the original time budget", async () => {
+  const clock = vi.spyOn(performance, "now").mockReturnValue(10);
+  try {
+    const trace = createGenerationTrace("synthesis", "gpt-test", new AbortController().signal);
+    const options = { client: clientWith(vi.fn().mockResolvedValue({ output_text: "ok" })), input: "test", maxOutputTokens: 40 };
+    await trace.generate("draft", options);
+    await trace.generate("audit", options);
+    await trace.generate("critic", options, true, 12000, "prose");
+    expect(trace.canRewriteReading()).toBe(false);
+    trace.check("critic", false, true, undefined, { contractIssues: ["synthesis_grounding"] });
+    expect(trace.canRewriteReading()).toBe(true);
+    clock.mockReturnValue(12010);
+    expect(trace.canRewriteReading()).toBe(false);
+  } finally {
+    clock.mockRestore();
+  }
+});

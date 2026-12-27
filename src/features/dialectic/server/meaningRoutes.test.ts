@@ -883,6 +883,21 @@ describe("independently evidenced changes for short pairs", () => {
     expect(generate).toHaveBeenCalledTimes(3);
   });
 
+  it.each([true, false])("allows a different local defect after the initial rejection (audited %s)", async audited => {
+    const content = "讲路时我停了一下。为什么熟悉的地方反而讲不清路？";
+    const first = { ...short, text: short.text + (audited ? "你只是不愿意讲。" : "你回头了。") };
+    const second = { ...short, text: short.text + "你停了一拍。" };
+    for (const reply of [respond({ reading: first }), ...(audited ? [rejected] : []),
+      respond({ synthesis: second }), respond({ synthesis: short }), respond({ synthesis: meaningCheck })])
+      generate.mockResolvedValueOnce(reply);
+    const result = await synthesisPost(request({ ...paired, contextMessages: [{ role: "user", content }] }));
+    expect(result.status).toBe(200);
+    expect(generate).toHaveBeenCalledTimes(audited ? 5 : 4);
+    expect(generate.mock.calls[generate.mock.calls.length - 2][0].input).toContain("没有量出");
+    expect(generate.mock.calls[generate.mock.calls.length - 1][0].input).toContain("待核对结果=");
+    expect((await result.json()).synthesis.readingEvidence.uses).toHaveLength(2);
+  });
+
   it("does not let a locally rejected reading or rejected replacement publish", async () => {
     const content = "讲路时我停了一下。为什么熟悉的地方反而讲不清路？";
     const first = { ...short, text: short.text + "你停了一拍。" };

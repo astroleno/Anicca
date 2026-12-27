@@ -103,8 +103,15 @@ export function createGenerationTrace(endpoint: "branches" | "synthesis" | "pola
     // unspent repair calls. No extension after a slow or retried request.
     canRewriteReading() {
       const stages = calls.map(call => call.stage).join(",");
+      // A local grounding failure replaces an audit call. A rejected
+      // revision still counts as reviewed when the first rejection came
+      // from the model, or when both checks were local.
+      const last = checks[checks.length - 1];
+      const blockedRevision = calls[calls.length - 1]?.repairKind === "prose" &&
+        last?.stage === "critic" && last.repair && !last.valid && last.contractIssues?.includes("synthesis_grounding") &&
+        (stages === "draft,audit,critic" || stages === "draft,critic");
       const combinedReading = endpoint === "synthesis" && (stages === "draft,audit,critic,audit" ||
-        (stages === "draft,critic,audit" && calls[1].repairKind === "prose"));
+        (stages === "draft,critic,audit" && calls[1].repairKind === "prose") || !!blockedRevision);
       return (calls.length === 5 || combinedReading) && calls.every(call => call.providerCalls <= 1) && performance.now() - started < 12000;
     },
     recordPolicyCards(candidates: DialecticPolicyCard[], applicable?: DialecticPolicyCard[]) {
