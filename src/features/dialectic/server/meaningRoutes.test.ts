@@ -875,6 +875,8 @@ describe("independently evidenced changes for short pairs", () => {
     expect(generate.mock.calls[0][0].input).toContain("“让我等了一下”已点明");
     expect(generate.mock.calls[0][0].input).toContain("过去的动作不能直接移到此刻");
     expect(generate.mock.calls[0][0].input).toContain("感受落在何处");
+    expect(generate.mock.calls[0][0].input).toContain("从做过到预期还缺什么");
+    expect(generate.mock.calls[1][0].input).toContain("反复做过不等于已经形成预期");
     expect(generate.mock.calls[0][0].input.split(content)).toHaveLength(2);
     expect(generate.mock.calls[0][0].input).toContain("保留原主语，不写推测的成因");
     expect(generate.mock.calls[2][0].input).toContain("保持原主语和条件");

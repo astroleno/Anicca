@@ -109,6 +109,11 @@ it("gives underlength and overlength repairs an explicit editing direction while
   expect(prompt("字".repeat(350))).toContain("删减约 90 字");
   expect(prompt("字".repeat(240))).toContain("保持长度");
   expect(prompt("字".repeat(177))).toContain("180–320");
+  const repairCount = (length: number) => buildSynthesisContractRepairPrompt({ ...context, meaning: true },
+    JSON.stringify({ synthesis: { text: "字".repeat(length) } }), ["unsupported quantities: 三次"]);
+  expect(repairCount(181)).toContain("较原稿多写约 64 字");
+  expect(repairCount(245)).not.toContain("较原稿多写");
+  expect(repairCount(177)).toContain("扩写约 83 字");
 });
 
 it("keeps the unit when the writer shortens an explicit headcount", () => {

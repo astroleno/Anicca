@@ -562,10 +562,9 @@ function reflectionWriterPrompt(context: SynthesisPromptContext, direct: boolean
       `回到用户的原话。留心这一处：${JSON.stringify(context.reflectionAnchor)}`,
       "辨认同一句里每个动词的主语。对叙述者称你，别把旁人的动作移给你。没写、没印象都不能证明没发生。说‘仍’要有前后两次的依据。第一次提到原因就写出成立条件。",
       ...reflectionLimits(context.reflectionAnchor),
-      "从原话挑一处能让两边相遇的细节。若另一边提出的解释成立，这个细节还能回答什么、回答不了什么？直接写出其中的道理，不用甲乙代称读法，不复述材料或审稿过程。",
-      "写法示例，勿借用内容。‘排戏时我常说错一句。现在看演出，说对时我反倒愣了一下。’可答‘排练时错的是你说的那句，今天让你愣了一下的，恰是别人说对的那句。若你听惯了旧说法，或许正等着它。可若只是嘴上说不顺，又凭什么知道你在等哪几个字？你认得出自己在哪儿愣住，还未必说得出是为了什么。’",
-      "正文像示例一样简练，直接给作者回信。把两个解释都写在条件里，收尾只落在不论哪种解释都成立的差别上。不补感受之前、之后或心里发生的事。",
-      "经验短文参照上例的篇幅，约 120 字。用原词，不增加动作、次数和感官细节。摘要只浓缩正文已经说清的一步，保留原主语，不写推测的成因。只交一个 JSON。"
+      "用一个细节检验两种解释。问自己：即便那件事反复发生，也可能没形成预期吗？若仍可能，就写清从做过到预期还缺什么。身体与感知可以同时参与，不能把两种解释写成非此即彼。",
+      "只借写法。‘排戏时我常说错一句。如今看演出，说对时我反倒愣了一下。’可答‘台词说对了，恰恰在这儿，你愣了一下。就算你每回都知道该怎么说，嘴上也可能总说错。若要说你在等旧说法，还得看它是否成了你听惯的那句。你指得出在哪儿愣住，却未必能凭这一愣，说出自己原本等着听什么。’",
+      "直接回信，写成一小段。落在换种解释仍能成立的发现上。不补感受之前、之后或心里发生的事。正文约 120 字，摘要只留原句支持的关系，保留原主语，不写推测的成因。只交一个 JSON。"
     ].join("\n\n");
   }
   return [
@@ -604,6 +603,9 @@ function reflectionWriterPrompt(context: SynthesisPromptContext, direct: boolean
     ]),
     deferred,
     REFLECTION_LENGTH_RULE,
+    ...(!direct && !context.rereading && reportedPause(context.reflectionAnchor ?? "") ? [
+      "保留原话的停顿和主语。反复做过不等于已经形成预期。让两种解释都能说明的部分落在原句上，不给感受补时长或对象。摘要也只写这一层。"
+    ] : []),
     "直接写出词和动作，别统计人数、字数、次数或读法的数量。原有数量仍只修饰原来的事。",
     context.rereading
       ? "两三句话就够。检验一下，若先前的理解成立，后来的疑问是否依然存在？写出让人看清这层关系的理由。"
@@ -742,7 +744,9 @@ export function buildSynthesisContractRepairPrompt(
     ...(context.audit ? [`独立审计结果：${JSON.stringify(context.audit)}`] : []),
     ...promptContext(context),
     `待修复原始输出：${candidateText}`,
-    lengthAdvice,
+    context.meaning && unsupportedQuantities.length && length >= SYNTHESIS_TEXT_MIN && length < 230
+      ? `正文现有 ${length} 字，删减很容易低于下限。保留整句理由，只换掉无据的数量。具体说出所指的对象，展开它与判断的关系，较原稿多写约 ${245 - length} 字。不要改成摘要。`
+      : lengthAdvice,
     ...(unsupportedQuantities.length ? [
       `正文不能再次出现这些被拒绝的数量字符串：${JSON.stringify(unsupportedQuantities)}。改回来源已有的对象名称或定性表述，不换成其他数字。若只是指本次给出的来源，直接写具体主张，不要原样交回被拒绝的词。`
     ] : []),
