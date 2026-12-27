@@ -3903,8 +3903,8 @@
     radial-gradient(ellipse 31% 17% at 69% 86%, #fff5dd7d, transparent),
     radial-gradient(ellipse at 50% 45%, #fff3f54a 40%, #ffedf57a 67%, transparent 72%);
   box-shadow: inset 5px 7px 20px #fff6, inset -6px -5px 17px #ad6a9647;
-  filter: blur(4px);
-  opacity: .66;
+  filter: blur(1.8px);
+  opacity: .79;
   transform: rotate(-19deg) scale(calc(1 - var(--draft) * .12));
   transition: transform 520ms ease, opacity 420ms ease;
 }
@@ -4505,8 +4505,10 @@
     radial-gradient(ellipse 30% 17% at 38% 15%, #fff, transparent),
     radial-gradient(ellipse at 65% 85%, #fff5d970, transparent 38%),
     radial-gradient(ellipse at 50% 50%, #ffffff26 43%, #e1d0e269 65%, transparent 72%);
-  filter: blur(2px);
-  opacity: .58;
+  border-radius: 48% 52% 54% 46% / 55% 47% 53% 45%;
+  box-shadow: inset 4px 7px 12px #fff8, inset -3px -6px 12px #88445c54;
+  filter: blur(1.4px);
+  opacity: .74;
 }
 .shell .stageTrack:not([data-metaball-renderer="ready"]) .stageNode[data-metaball-role]::after {
   inset: -74% -80%;

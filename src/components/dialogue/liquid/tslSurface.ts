@@ -229,7 +229,7 @@ export function createLiquidSurface() {
         const movement = motion.element(int(index)), xy = p.xy.sub(seed.xy).div(seed.w);
         const position = xy.x.add(xy.y.mul(.16));
         const source = mix(leftTints.element(int(index)), rightTints.element(int(index)), smoothstep(-.24, .24, position));
-        const tintColor = mix(tints.element(int(index)), source, smoothstep(.03, .81, abs(position)).mul(.94));
+        const tintColor = mix(tints.element(int(index)), source, smoothstep(.02, .61, abs(position)).mul(.98));
         const pearl = mix(texture, pow(tintColor, 2.2), .79).mul(luma.mul(.78).add(.44));
         If(incoming.greaterThan(0), () => {
           folds.assign(mix(folds, localFolds(xy, movement.z, movement.w, luma), incoming));
@@ -264,7 +264,13 @@ export function createLiquidSurface() {
       .mul(float(1).sub(smoothstep(.25, .8, min(output.r, min(output.g, output.b))).mul(.51)));
     const darkPearl = mix(darkBody, vec3(.88, .93, 1), reflection.mul(.84));
     const finished = mix(output, mix(ground.add(output.mul(.12)), darkPearl, presence), dark);
-    return vec4(mix(ground, finished, attention), primary);
+    // Match the soft shoulder of aniccaFinishColor on the actual union.
+    const facing = clamp(dot(normal, ray.negate()), 0, 1);
+    const shoulder = smoothstep(.29, .78, facing).oneMinus();
+    const skylight = smoothstep(-.65, .76, normal.y.sub(normal.x.mul(.42)));
+    const scattering = mix(finished.mul(.83), vec3(1, .96, .98), skylight);
+    const surface = mix(finished, scattering, shoulder.mul(mix(.57, .42, dark)).mul(atmosphere.oneMinus()));
+    return vec4(mix(ground, surface, attention), primary);
   }).setLayout({ name: "liquidShade", type: "vec4", inputs: [
     { name: "p", type: "vec3" }, { name: "normal", type: "vec3" }, { name: "ray", type: "vec3" },
     { name: "tone", type: "vec3" }, { name: "mask", type: "int" },
@@ -273,7 +279,7 @@ export function createLiquidSurface() {
 
   const coverage = (p: Node, normal: Node, ray: Node, tone: Node, mask: Node) =>
     smoothstep(edge.mul(.08), edge, max(0, field(p, tone, mask))).oneMinus()
-      .mul(smoothstep(0, .7, max(0, dot(normal, ray.negate()))));
+      .mul(smoothstep(0, .49, max(0, dot(normal, ray.negate()))));
 
   const fragmentNode = Fn(() => {
     // Quad UVs use the same top origin on both backends; invert only once for
@@ -294,12 +300,13 @@ export function createLiquidSurface() {
         const state = states.element(int(index));
         If(relative.lessThan(3.2), () => {
           const xy = delta.div(radius).toVar(), drift = sin(motion.element(int(index)).z);
-          const haze = vec2(xy.x.mul(.92).sub(xy.y.mul(.13)), xy.y.add(drift.mul(.08).mul(xy.x)));
+          const halo = mix(strain(xy, motion.element(int(index))), xy, smoothstep(.72, 2.38, relative)).toVar();
+          const haze = vec2(halo.x.mul(.92).sub(halo.y.mul(.13)), halo.y.add(drift.mul(.08).mul(halo.x)));
           const feather = length(haze.sub(vec2(drift.mul(.12), .07))).add(xy.x.mul(xy.y).mul(.06));
           const mist = smoothstep(.12, mix(2.32, 2.52, state.w), feather).oneMinus().mul(.81).mul(state.z).toVar();
-          const side = xy.x.add(xy.y.mul(.25));
-          const source = mix(leftTints.element(int(index)), rightTints.element(int(index)), smoothstep(-.74, .74, side));
-          const tint = mix(tints.element(int(index)), source, smoothstep(.02, 1.16, abs(side)))
+          const side = halo.x.add(halo.y.mul(.25));
+          const source = mix(leftTints.element(int(index)), rightTints.element(int(index)), smoothstep(-.54, .54, side));
+          const tint = mix(tints.element(int(index)), source, smoothstep(.02, .87, abs(side)))
             .add(vec3(-.02, -.06, .055).mul(clamp(xy.y.sub(xy.x.mul(.36)), -1, 1)));
           mistColor.addAssign(clamp(tint, 0, 1).mul(mist));
           mistWeight.addAssign(mist);
@@ -361,7 +368,7 @@ export function createLiquidSurface() {
         output.assign(vec4(premultiplied, visibility));
       });
     });
-    output.mulAssign(mix(mix(.33, .18, cloudCoverage), 1, atmosphere));
+    output.mulAssign(mix(mix(.50, .38, cloudCoverage), 1, atmosphere));
     const mistAlpha = min(.89, mistWeight).mul(mix(1, .51, dark)).mul(output.w.oneMinus()).toVar();
     output.xyz.addAssign(mistColor.div(max(.0001, mistWeight)).mul(mistAlpha));
     output.w.addAssign(mistAlpha);

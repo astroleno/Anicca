@@ -69,12 +69,15 @@ export function buildLiquidFlowSource(slots = LIQUID_SEED_SLOTS): string {
       if(relative < 3.2) {
         vec2 uv = delta/radius;
         float drift = sin(s${i}f);
-        vec2 haze = vec2(uv.x*.92-.13*uv.y,uv.y+.08*drift*uv.x);
+        // The inner wash travels with the spring. The outer vapour stays loose.
+        vec2 strain = vec2(s${i}a*uv.x+s${i}d*uv.y,s${i}d*uv.x-s${i}a*uv.y);
+        vec2 halo = uv-strain*(1.0-smoothstep(.72,2.38,relative));
+        vec2 haze = vec2(halo.x*.92-.13*halo.y,halo.y+.08*drift*halo.x);
         float feather = length(haze-vec2(.12*drift,.07))+.06*uv.x*uv.y;
         float mist = (1.0-smoothstep(.12,mix(2.32,2.52,s${i}g),feather))*.81*s${i}p;
-        float side = uv.x+.25*uv.y;
-        vec3 source = mix(vec3(s${i}lr,s${i}lg,s${i}lb),vec3(s${i}rr,s${i}rg,s${i}rb),smoothstep(-.74,.74,side));
-        vec3 tint = mix(vec3(s${i}cr,s${i}cg,s${i}cb),source,smoothstep(.02,1.16,abs(side)));
+        float side = halo.x+.25*halo.y;
+        vec3 source = mix(vec3(s${i}lr,s${i}lg,s${i}lb),vec3(s${i}rr,s${i}rg,s${i}rb),smoothstep(-.54,.54,side));
+        vec3 tint = mix(vec3(s${i}cr,s${i}cg,s${i}cb),source,smoothstep(.02,.87,abs(side)));
         tint += vec3(-.02,-.06,.055)*clamp(uv.y-.36*uv.x,-1.0,1.0);
         mistColor += clamp(tint,0.0,1.0)*mist;
         mistWeight += mist;
@@ -179,7 +182,7 @@ export function buildLiquidMaterialSource(slots = LIQUID_SEED_SLOTS): string {
       vec3 left=vec3(s${i}lr,s${i}lg,s${i}lb), right=vec3(s${i}rr,s${i}rg,s${i}rb);
       float position=uv.x+.16*uv.y;
       vec3 source=mix(left,right,smoothstep(-.24,.24,position));
-      vec3 tintColor=mix(vec3(s${i}cr,s${i}cg,s${i}cb),source,smoothstep(.03,.81,abs(position))*.94);
+      vec3 tintColor=mix(vec3(s${i}cr,s${i}cg,s${i}cb),source,smoothstep(.02,.61,abs(position))*.98);
       vec3 identity=pow(tintColor,vec3(2.2));
       vec3 pearl=mix(texture,identity,.79)*(.44+luma*.78);
       if(incoming > 0.0) folds=mix(folds,aniccaFolds(uv,s${i}f,s${i}w,luma),incoming);

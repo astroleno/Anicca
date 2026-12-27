@@ -13,7 +13,7 @@ import type { SeedOrbit } from "./space";
 export const DIALOGUE_METABALL_SMOOTHNESS = 0.055;
 let cachedFragmentSource: string | null = null;
 
-const finishColorSource = `vec3 aniccaFinishColor(vec3 outputColor, float presence) {
+const finishColorSource = `vec3 aniccaFinishColor(vec3 outputColor, float presence, vec3 normal, vec3 ray) {
   float luma=dot(outputColor,vec3(.2126,.7152,.0722));
   vec3 tint=clamp(mix(vec3(luma),outputColor,1.25),0.0,1.0);
   vec3 pearl=mix(tint,vec3(1.0,.96,.98),.38);
@@ -23,6 +23,13 @@ const finishColorSource = `vec3 aniccaFinishColor(vec3 outputColor, float presen
   darkBody*=1.0-.51*smoothstep(.25,.8,min(outputColor.r,min(outputColor.g,outputColor.b)));
   darkBody=mix(darkBody,vec3(.88,.93,1.0),.84*pearlReflection);
   vec3 finished=mix(outputColor,mix(stageGround+outputColor*.12,darkBody,presence),darkMode);
+  // Diffuse light through the curved shoulder. Use each hit's own normal
+  // so a merged neck has a single contour and an occluded seed has none.
+  float facing=clamp(dot(normal,-ray),0.0,1.0);
+  float shoulder=1.0-smoothstep(.29,.78,facing);
+  float skylight=smoothstep(-.65,.76,normal.y-.42*normal.x);
+  vec3 scattering=mix(finished*.83,vec3(1.0,.96,.98),skylight);
+  finished=mix(finished,scattering,shoulder*mix(.57,.42,darkMode)*(1.0-atmosphere));
   return mix(stageGround,finished,seedAttention);
 }`;
 
@@ -90,23 +97,24 @@ export function buildLiquidFragmentSource(): string {
     }
     float residual=max(0.0,surfaceDistance(rayOrigin+rayDirection*t));
     float presence=0.0;
+    vec3 frontNormal=vec3(0.0);
     int frontSeed=-1;`)
     .replace(hit, "if(t < max_dist || atmosphere > .5) {")
     .replace(point, "vec3 p = rayOrigin + rayDirection*(t < max_dist ? t : min(sketchTravel, max_dist));")
     .replace(normal, `${normal}
         float contourFacing = max(0.0, dot(normal, -rayDirection));
         presence = (1.0-smoothstep(edgeSoftness*.08, edgeSoftness, residual))
-            * smoothstep(0.0, .7, contourFacing);
+            * smoothstep(0.0, .49, contourFacing);
         if(atmosphere > .5) {
             vec3 fieldNormal = calcNormal(rayOrigin + rayDirection*min(sketchTravel, max_dist));
             normal = normalize(mix(fieldNormal, normal, presence));
         }`)
-    .replace("col = shade(p, normal);", "fieldMix = atmosphere*(1.0-smoothstep(.02,.3,flowCoverage));\n        col = shade(p, normal);\n        frontSeed=primarySeed;")
+    .replace("col = shade(p, normal);", "fieldMix = atmosphere*(1.0-smoothstep(.02,.3,flowCoverage));\n        col = shade(p, normal);\n        frontSeed=primarySeed; frontNormal=normal;")
     .replace(miss, `${drawMist}
     }
 
     vec3 reflectionCoefficient`)
-    .replace(output, `outputColor=aniccaFinishColor(outputColor,presence);
+    .replace(output, `outputColor=aniccaFinishColor(outputColor,presence,frontNormal,rayDirection);
     vec3 behindColor=vec3(0.0); float behindPresence=0.0;
     // Trace the real surface behind a grazing edge; fading into the ground
     // would otherwise draw a white crescent around overlapping soft seeds.
@@ -131,9 +139,9 @@ export function buildLiquidFragmentSource(): string {
         vec3 behindNormal=calcNormal(behindPoint);
         float behindResidual=max(0.0,surfaceDistance(behindPoint));
         behindPresence=(1.0-smoothstep(edgeSoftness*.08,edgeSoftness,behindResidual))
-          *smoothstep(0.0,.7,max(0.0,dot(behindNormal,-rayDirection)));
+          *smoothstep(0.0,.49,max(0.0,dot(behindNormal,-rayDirection)));
         vec3 linear=shade(behindPoint,behindNormal).color;
-        behindColor=aniccaFinishColor(pow(linear/(linear+vec3(1.0)),vec3(1.0/2.2)),behindPresence);
+        behindColor=aniccaFinishColor(pow(linear/(linear+vec3(1.0)),vec3(1.0/2.2)),behindPresence,behindNormal,rayDirection);
       }
     }
     float visibility=presence+behindPresence*(1.0-presence);
@@ -142,7 +150,7 @@ export function buildLiquidFragmentSource(): string {
       premultiplied=mix(outputColor,behindColor,behindPresence*(1.0-presence)); visibility=1.0;
     }
     // Keep the lit surface inside the wash as the thought settles.
-    float density=mix(mix(.33,.18,cloudCoverage),1.0,atmosphere);
+    float density=mix(mix(.50,.38,cloudCoverage),1.0,atmosphere);
     visibility*=density;
     premultiplied*=density;
     float mistAlpha=min(.89,mistWeight)*mix(1.0,.51,darkMode)*(1.0-visibility);
