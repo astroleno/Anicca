@@ -20,6 +20,7 @@ import {
   buildSynthesisFinalPrompt,
   parseSynthesisAudit,
   onlyReflectionPassage,
+  directReflectionPassage,
   readReflectionAnchor,
   readReflectionFragments,
   recoverSynthesisJson,
@@ -140,7 +141,8 @@ async function generateSynthesisStage(
   // Reference a single eligible passage by identity. The model must still
   // choose reflection over deferral or a full decision. Never use its paraphrase.
   const passage = selector ? onlyReflectionPassage(context) : undefined;
-  function analyze(text: string) {
+  const direct = passage && directReflectionPassage(context);
+  function analyze(text: string, firstAttempt = false) {
     let { content } = perspectiveEnvelope(text, context.perspective);
     let cards = context.cards;
     let reflectionAnchor = context.reflectionAnchor;
@@ -149,6 +151,14 @@ async function generateSynthesisStage(
     // come from the client, a policy-gated request, a repair of the critic, or a lens.
     if (stage === "draft" && context.meaning && !draftCandidates?.length) {
       const parsed = parseStrictJsonObject(content);
+      if (firstAttempt && direct && parsed && "reading" in parsed && Object.keys(parsed).length === 1) {
+        // Keep strict validation identical to a separately composed reading.
+        // A failed first attempt may only retry selection from trusted inputs.
+        const reading = analyzeSynthesisOutput(JSON.stringify({ synthesis: parsed.reading }), suppliedInput,
+          { requireContract: true, meaning: true, reflectionAnchor: direct });
+        return { ...reading, cards, reflectionAnchor: direct, reflectionFragments: undefined,
+          selectionOnly: false, composed: true as const };
+      }
       // Requiring exactly the single key on the raw envelope also rules out
       // a stray placement sidecar that perspectiveEnvelope would strip.
       if (passage && parsed?.selectPassage === true && Object.keys(parseStrictJsonObject(text) ?? {}).length === 1) {
@@ -206,7 +216,7 @@ async function generateSynthesisStage(
   // Check the original envelope before the optional coordinates are extracted.
   // JSON.parse alone would silently keep the last of two contradictory fields.
   const intact = !first.truncated && "data" in parseUniqueJsonObject(firstText);
-  const analysis = analyze(intact ? firstText : "");
+  const analysis = analyze(intact ? firstText : "", true);
   const accepted = Boolean(analysis.selectionOnly || analysis.synthesis || analysis.deferred);
   trace.check(stage, accepted, false, undefined, { contractIssues: first.truncated ? ["synthesis_truncated"] : analysis.contractIssues });
   if (accepted) {
@@ -230,15 +240,20 @@ async function generateSynthesisStage(
   const selectionAttempt = selector && intact
     ? parseStrictJsonObject(perspectiveEnvelope(first.text, context.perspective).content) : null;
   const selectionRepair = selector && (!selectionAttempt || !("synthesis" in selectionAttempt || "deferred" in selectionAttempt))
-    ? withLens(prompt + "\n上次选句格式有误。重新判断，只返回上面三种结构之一。" + (passage
+    ? withLens((direct ? buildSynthesisDraftPrompt(context, [], false) : prompt) + "\n上次选句格式有误。重新判断，只返回上面三种结构之一。" + (passage
       ? '选取用户整段短原文时仅返回 {"selectPassage":true}。'
       : "摘录须逐字来自用户原话，保留标点，不能拼接或增补。"))
     : undefined;
   const expansion = analysis.contractIssues.length === 1 && analysis.contractIssues[0] === "synthesis_text_underlength"
     ? buildSynthesisExpansionPrompt(context, analysis.parsed, context.perspective, reading) : null;
+  // Do not ask the model to copy an object whose outer shape it has
+  // already confused. Recompose once using only the verified inputs.
+  const wrongShape = stage === "critic" && context.reflectionAnchor && !context.cards.length &&
+    analysis.contractIssues.some(issue => issue === "synthesis_root_keys" || issue === "synthesis_keys");
+  const rewrite = wrongShape ? withLens(prompt + '\n上次对象结构不符。请从头写，只返回 {"synthesis":{"text":"正文","summary":"短句","label":"标题","stance":"合","change":"具体的联系"}}；联系不足时只返回 deferred。不要输出其他键。') : undefined;
   const repair = await trace.generate(stage, {
     client,
-    input: selectionRepair ?? expansion ?? withLens(buildSynthesisContractRepairPrompt(context, firstText, analysis.errors, draftCandidates)),
+    input: selectionRepair ?? rewrite ?? expansion ?? withLens(buildSynthesisContractRepairPrompt(context, firstText, analysis.errors, draftCandidates)),
     maxOutputTokens
   }, true, undefined, "contract");
   if (repair.truncated || !("data" in parseUniqueJsonObject(repair.text))) {
@@ -357,7 +372,9 @@ export async function POST(req: NextRequest) {
     const { cards } = draft;
     trace.recordPolicyCards(candidates, cards);
     const context = { ...draftContext, cards, reflectionAnchor: draft.reflectionAnchor, reflectionFragments: draft.reflectionFragments };
-    const critic = await generateSynthesisStage(
+    // A jointly classified and composed reading has no draft prose to
+    // rewrite. It is still subject to the same independent semantic review.
+    const critic = "composed" in draft && draft.composed && draft.synthesis ? draft : await generateSynthesisStage(
       trace,
       "critic",
       client,

@@ -119,3 +119,12 @@ it("records allowlisted contract and review issue codes without accepting arbitr
     ] }
   ]);
 });
+
+it("keeps the bounded second correction after an independently audited single-pass reading", async () => {
+  const trace = createGenerationTrace("synthesis", "gpt-test", new AbortController().signal);
+  const options = { client: clientWith(vi.fn().mockResolvedValue({ output_text: "ok" })), input: "test", maxOutputTokens: 40 };
+  for (const stage of ["draft", "audit", "critic"] as const) await trace.generate(stage, options);
+  expect(trace.canRewriteReading()).toBe(false);
+  await trace.generate("audit", options);
+  expect(trace.canRewriteReading()).toBe(true);
+});

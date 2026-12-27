@@ -774,3 +774,67 @@ describe("synthesis after a long discussion", () => {
     expect(generate.mock.calls[4][0].input).toContain("完整结构示意");
   });
 });
+
+const opposite = sources.map((s, i) => ({ ...s, stance: i ? "反" : "正" }));
+const paired = { sources: opposite, rootInput: opposite.map(s => s.text).join("\n\n"),
+  contextMessages: [{ role: "user", content: "为什么熟悉的地方反而讲不清路？" }] };
+
+it("composes from a single user passage and both poles in one call, then verifies both uses independently", async () => {
+  generate.mockResolvedValueOnce(respond({ reading: reflection })).mockResolvedValueOnce(respond({ synthesis: meaningCheck }));
+  const response = await synthesisPost(request(paired));
+  expect(response.status).toBe(200);
+  const body = await response.json();
+  expect(body.synthesis.readingEvidence.uses).toEqual([meaningCheck.prose.evidence.useA, meaningCheck.prose.evidence.useB]);
+  expect(generate).toHaveBeenCalledTimes(2);
+  const [write, audit] = generate.mock.calls.map(([args]) => args.input);
+  expect(write).toContain('{"reading":');
+  expect(audit).toContain('所选用户原话="为什么熟悉的地方反而讲不清路？"');
+  for (const source of opposite) for (const prompt of [write, audit]) expect(prompt).toContain(source.text);
+});
+
+it.each([
+  { ...respond({ reading: reflection }), truncated: true },
+  respond({ reading: reflection, extra: true }),
+  respond({ reading: { ...reflection, text: "他走了三天，仍然找不到那条路。" } }),
+  { text: '{"reading":{},"reading":' + JSON.stringify(reflection) + '}' }
+])("returns to selection without carrying invalid first-pass prose into the writer %#", async bad => {
+  generate.mockResolvedValueOnce(bad).mockResolvedValueOnce(respond({ selectPassage: true }))
+    .mockResolvedValueOnce(respond({ synthesis: reflection })).mockResolvedValueOnce(respond({ synthesis: meaningCheck }));
+  const response = await synthesisPost(request(paired));
+  expect(response.status).toBe(200);
+  expect(generate).toHaveBeenCalledTimes(4);
+  expect(generate.mock.calls[1][0].input).toContain('{"selectPassage":true}');
+  expect(generate.mock.calls[1][0].input).not.toContain("他走了三天");
+});
+
+it.each([
+  { connectionInput: "也说说我的第二个问题。" },
+  { contextMessages: [{ role: "user", content: "要不要把地图公开到网上？" }] },
+  { contextMessages: [{ role: "user", content: "我应该怎么办？" }] },
+  { rootInput: "另一个原题" },
+  { contextMessages: [...paired.contextMessages, { role: "assistant", content: "上一轮合文。" }] }
+])("keeps additional framing and decisions on the ordinary path %#", async data => {
+  generate.mockResolvedValue(respond({ reading: reflection }));
+  const response = await synthesisPost(request({ ...paired, ...data }));
+  expect(response.status).toBe(502);
+  expect(generate.mock.calls[0][0].input).not.toContain('{"reading":');
+});
+
+it("requires a separate writer for a proposed decision even on the shortest pair", async () => {
+  generate.mockResolvedValueOnce(respond({ synthesis })).mockResolvedValueOnce(respond({ synthesis }))
+    .mockResolvedValueOnce(respond({ synthesis: meaningCheck }));
+  const response = await synthesisPost(request(paired));
+  expect(response.status).toBe(200);
+  expect(generate).toHaveBeenCalledTimes(3);
+});
+
+it("recomposes a malformed root once without repeating the malformed material and audits the result", async () => {
+  for (const output of [{ selectPassage: true }, { analysis: "这是错误外层" }, { synthesis: reflection }, { synthesis: meaningCheck }])
+    generate.mockResolvedValueOnce(respond(output));
+  const response = await synthesisPost(request({ contextMessages: material }));
+  expect(response.status).toBe(200);
+  expect(generate).toHaveBeenCalledTimes(4);
+  expect(generate.mock.calls[2][0].input).toContain("上次对象结构不符");
+  expect(generate.mock.calls[2][0].input).not.toContain("这是错误外层");
+  expect(generate.mock.calls[3][0].input).toContain(reflection.text);
+});

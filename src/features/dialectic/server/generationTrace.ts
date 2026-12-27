@@ -86,7 +86,8 @@ export function createGenerationTrace(endpoint: "branches" | "synthesis" | "pola
     // A fresh reading and its mandatory audit can only use the two
     // unspent repair calls. No extension after a slow or retried request.
     canRewriteReading() {
-      return calls.length === 5 && calls.every(call => call.providerCalls <= 1) && performance.now() - started < 12000;
+      const combinedReading = endpoint === "synthesis" && calls.map(call => call.stage).join(",") === "draft,audit,critic,audit";
+      return (calls.length === 5 || combinedReading) && calls.every(call => call.providerCalls <= 1) && performance.now() - started < 12000;
     },
     recordPolicyCards(candidates: DialecticPolicyCard[], applicable?: DialecticPolicyCard[]) {
       policyCards = {
