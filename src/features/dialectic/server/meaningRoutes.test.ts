@@ -97,6 +97,9 @@ it("lets a verified selection replace only the unused first draft and still veri
   expect(first).not.toContain(rootInput);
   expect(first).toContain("只选原话");
   expect(writer).toContain("回到用户的原话");
+  expect(writer.indexOf("回到用户的原话")).toBeLessThan(writer.indexOf("两段可供取舍的读法"));
+  expect(writer).toContain("辨认同一句里每个动词的主语");
+  expect(writer).toContain("摘要只浓缩正文已经说清的一步");
   expect(audit).toContain("完整结构示意");
   for (const source of sources) for (const prompt of [first, writer, audit]) expect(prompt).toContain(source.text);
 });

@@ -415,6 +415,7 @@ async function review<T extends Record<string, Draft>>(input: ReviewInput<T>) {
     ...(synthesisReview && input.reflectionAnchor ? [
       OPEN_REFLECTION_PROSE_RULE,
       "独立逐项核对人物做了什么、在哪里、谁看见了什么。无论两份来源如何描述，只有用户原话能确认这些经历。原话里的动作可以换种说法，但不能据此补出另一个动作。明确的个人动作或姿态同样要填 personalEvidence；没有依据的情节同时列入 issues 和 prose.issues。解释词义无需编造现场。",
+      "把摘要单独读一遍。若它将正文中的可能原因、他人想法或先后次序写成已知事实，须在 prose 中指出并要求修正。写 change 时同样保留这个限度。区分推理需要什么前提与当事人先做了什么。",
       "围绕所选用户原话细读这段短文。只有用户的陈述可以证实经历。若把原话换成另一件事、把原话已给的细节悬置为待证明的事实、交换人物、擅自规定经验成立的必要条件，须在 synthesis.prose 判 false。指出具体出入，不替作者指定新结论。",
       "两份读法本身可能片面。找到各自有用的观察即可，允许正文质疑、舍弃某一侧的推断，尤其不能要求它保留来源凭空附加的假设。区分一个人如何记述和旁人如何体会已经可以是新理解，无须先查明他人的体验。不可让来源的猜想推翻原话。核对用词的差异时，按叙述者已经说出的经验理解，不要求另一位当事人替它作证。不能只把两段缩写或罗列。",
       "在 synthesis.prose.evidence 中，sourceA 和 sourceB 分别引各自的原文。useA 和 useB 引正文运用或纠正该观察的片段，允许来自同一句。consequence 引正文让原话显出新意味的地方。确实没有具体联系时改为 deferred。",
