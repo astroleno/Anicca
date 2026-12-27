@@ -6,6 +6,7 @@ import { readingEvidence } from "@/features/dialectic/readingEvidence";
 import { JOHARI_REGIONS, savedView, windowFrame, windowLabel, windowOf, windowQuestion, type JohariRegion } from "@/features/perspectives/johari";
 import { perspectiveLabel, type ThinkingSpace } from "@/features/perspectives/model";
 import type { Graph } from "@/types/anicca";
+import dialogue from "./DialogueShell.module.css";
 import styles from "./WindowStudy.module.css";
 
 type Reader = { graph: Graph; nodeId: string; onPick(id: string): void };
@@ -18,6 +19,10 @@ export function ReadingComparison({ graph, nodeId, onPick, onFollow }: Reader & 
   const { first, second, synthesis, evidence } = reading;
   const { uses, consequence, target } = evidence;
   const together = uses && uses[0] === uses[1] ? uses[0] : undefined;
+  // When both sources meet in one sentence, display that exact passage once.
+  // Missing or stale mappings must not imply that we verified a particular use.
+  const sharedConclusion = together === consequence;
+  const conclusion = sharedConclusion ? "两处原文合在这一句" : "合流后的判断";
   return <details className={styles.disclosure} data-seed-meaning data-reading-comparison>
     <summary>{synthesis ? "合流前后" : "正反的分歧"}</summary>
     <div className={styles.passages}>
@@ -25,20 +30,25 @@ export function ReadingComparison({ graph, nodeId, onPick, onFollow }: Reader & 
         const name = [node.branchType || "想法", windowLabel(savedView(node)), seedLabel(graph, node.id)].filter(Boolean).join(" · ");
         const quote = index ? target || evidence.second : evidence.first;
         const linked = uses?.[index];
-        return <div key={node.id}>
+        return <div key={node.id} className={synthesis ? styles.source : undefined}>
           {node.id === nodeId ? <span>{name}</span> : <button type="button" data-evidence-source={node.id}
-            onClick={event => onFollow ? onFollow(node.id, quote, event.currentTarget) : onPick(node.id)}>{name} ↗</button>}
+            onClick={event => onFollow ? onFollow(node.id, quote, event.currentTarget) : onPick(node.id)}>
+              {synthesis && <span aria-hidden="true" className={dialogue.readingSatelliteDrop} data-branch={node.branchType} />}
+              {name} ↗
+            </button>}
           <blockquote>{!synthesis && <span className={styles.role}>{index ? target ? "回应" : "前提" : "判断"}</span>}{quote}</blockquote>
           {index && target && !target.includes(evidence.second) ?
             <blockquote><span className={styles.role}>前提</span>{evidence.second}</blockquote> : null}
+          {linked && !together && linked === consequence ?
+            <p className={styles.correspondence}><span>对应下方的合流判断</span></p> : null}
           {linked && !together && linked !== quote && linked !== consequence ?
-            <p className={styles.correspondence}><span>合中</span>{linked}</p> : null}
+            <p className={styles.correspondence}><span>对应合文</span>{linked}</p> : null}
         </div>;
       })}
       {together && together !== consequence ?
         <p className={styles.correspondence}><span>两段合在这一句</span>{together}</p> : null}
       {(synthesis || (!evidence.second.includes(consequence) && !target?.includes(consequence))) ? <div>
-        <span>{synthesis ? "合 · 两处相遇" : "反 · 推论怎样改变"}</span><blockquote>{consequence}</blockquote>
+        <span className={synthesis ? styles.result : undefined}>{synthesis ? conclusion : "反 · 推论怎样改变"}</span><blockquote>{consequence}</blockquote>
       </div> : null}
     </div>
   </details>;

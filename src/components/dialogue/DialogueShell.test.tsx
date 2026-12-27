@@ -484,6 +484,8 @@ describe("DialogueShell", () => {
     details.open = true;
     expect(details).toHaveTextContent(useA);
     expect(details).toHaveTextContent(useB);
+    expect(within(details).getAllByText("对应合文")).toHaveLength(2);
+    expect(details).toHaveTextContent("合流后的判断");
     fireEvent.click(details.querySelector("button")!);
     await waitFor(() => expect(useDialogueUiStore.getState().focusedNodeId).toBe(a));
     const marker = screen.getByTestId("dialogue-panel").querySelector("mark");
@@ -498,6 +500,25 @@ describe("DialogueShell", () => {
     expect(useDialogueUiStore.getState().composerParentId).toBe(b);
     expect(screen.getByRole("textbox", { name: "输入" })).toHaveValue("先保留这份草稿");
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("shows one shared conclusion once without duplicating either source link", async () => {
+    const first = "桥下看得见水位。", second = "桥上的刻线一直没动。";
+    const a = branchGraphStore.createUserNode(first), b = branchGraphStore.createUserNode(second);
+    const consequence = "不动的刻线让水位的变化有了参照。";
+    const id = branchGraphStore.createSynthesisAssistant([a, b], {
+      label: "水位的参照", text: consequence, readingEvidence: { first, second, consequence, uses: [consequence, consequence] }
+    });
+    useDialogueUiStore.setState({ focusedNodeId: id });
+    seedActiveWorkspaceFromCurrentGraph();
+    render(<DialogueShell />);
+    fireEvent.click(screen.getByTestId("dialogue-stage-node-" + id));
+    const details = (await screen.findByText("合流前后")).closest("details")!;
+    details.open = true;
+    expect(details.querySelectorAll("[data-evidence-source]")).toHaveLength(2);
+    expect(details).toHaveTextContent("两处原文合在这一句");
+    expect(within(details).getAllByText(consequence)).toHaveLength(1);
+    expect(details).not.toHaveTextContent("对应下方");
   });
 
   it("backs out of a search before leaving the picker and keeps the passage on the next Escape", async () => {

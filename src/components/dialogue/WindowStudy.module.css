@@ -59,6 +59,9 @@
 .history > div span { margin-right: auto; }
 .passages { margin: 6px 0 12px; border-left: 1px solid var(--line); padding: 0 0 0 14px; }
 .passages button { text-align: left; max-width: 100%; overflow-wrap: anywhere; }
+.passages .source button { display: inline-flex; align-items: center; gap: 4px; }
+.passages .source blockquote { margin-top: 0; }
+.passages .result { display: block; padding-top: 4px; font-weight: 500; }
 .passages .correspondence {
   margin: -4px 0 12px;
   padding: 0 0 12px;
