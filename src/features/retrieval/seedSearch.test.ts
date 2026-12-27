@@ -1,6 +1,6 @@
 import { BranchGraphStore } from "@/store/branchGraph";
 import { evolutionMatches, projectEvolution } from "@/features/dialectic/evolution";
-import { foldSearchText, hitExcerpt, hitExcerpts, passageExcerpt, searchSeeds, seedSearchFields } from "./seedSearch";
+import { excerptParts, foldSearchText, hitExcerpt, hitExcerpts, passageExcerpt, searchSeeds, seedSearchFields } from "./seedSearch";
 import cases from "../../../tests/fixtures/seed-search.json";
 
 function fixture() {
@@ -106,6 +106,21 @@ describe("local seed search", () => {
       node.text = "花园 没有" + gap + "交接";
       expect(find(node.text)).toHaveLength(1);
       expect(hitExcerpt(find("没有交接")[0])).toMatchObject({ before: "花园 ", match: "没有" + gap + "交接" });
+    }
+  });
+
+  it("highlights multiple terms without losing the space in a negation or duplicating an overlap", () => {
+    for (const [text, terms, expected] of [
+      ["花园 没有\n交接给后来的人。", ["花园", "没有交接"], ["花园", "没有\n交接"]],
+      ["这次的 ＷｅｂＧＬ 做了测试。", ["测试", "webgl"], ["ＷｅｂＧＬ", "测试"]],
+      ["我们聊到花园交接。", ["花园", "花园交接"], ["花园交接"]],
+      ["在 rain 里谈 AI 和雨。", ["雨", "ai"], ["AI", "雨"]]
+    ] as [string, string[], string[]][]) {
+      const field = { name: "正文" as const, text, folded: foldSearchText(text) };
+      const part = hitExcerpt({ item: null, field, terms, scattered: false, score: 1 })!;
+      const spans = excerptParts(part, terms);
+      expect(spans.map(span => span.text).join("")).toBe(text);
+      expect(spans.filter(span => span.marked).map(span => span.text)).toEqual(expected);
     }
   });
 

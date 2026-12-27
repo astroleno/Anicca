@@ -1,11 +1,11 @@
-import { hitExcerpts, passageExcerpt, type SeedHit } from "@/features/retrieval/seedSearch";
+import { excerptParts, hitExcerpts, passageExcerpt, type SeedHit } from "@/features/retrieval/seedSearch";
 import styles from "./SearchExcerpt.module.css";
 
 export function SearchExcerpt({ hit }: { hit: SeedHit<unknown> }) {
-  return <>{hitExcerpts(hit).map(({ name, before, match, after }, index) =>
+  return <>{hitExcerpts(hit).map((part, index) =>
     <span key={index} className={styles.excerpt} data-search-excerpt>
-      <span className={styles.origin}>{hit.scattered && !index ? "分词匹配 · " : ""}{name}</span>
-      {before}<mark>{match}</mark>{after}
+      <span className={styles.origin}>{hit.scattered && !index ? "分词匹配 · " : ""}{part.name}</span>
+      {excerptParts(part, hit.terms).map(({ text, marked }, i) => marked ? <mark key={i}>{text}</mark> : text)}
     </span>)}</>;
 }
 

@@ -287,24 +287,39 @@ it("opens the compact picker once per hold and returns to the full reader withou
   expect(onExpand).not.toHaveBeenCalled();
 });
 
-it("searches beyond the visible batch, shows why a match appeared and preserves the active source", () => {
+it("shows another batch without selecting a seed", () => {
   const store = new BranchGraphStore();
   const root = store.createUserNode("花园轮值怎么交接？");
+  for (let index = 0; index < 60; index++) store.createUserNode("暂时无关的另一颗种子" + index);
+  const onPick = vi.fn();
+  render(<SeedInspector graph={store.getGraph()} nodeId={root} combining busy={false}
+    onPick={onPick} onClose={vi.fn()} onWrite={vi.fn()} onCombine={vi.fn()} onSplit={vi.fn()} />);
+  const options = within(screen.getByRole("group", { name: "选择组合对象" }));
+  expect(options.getAllByRole("button")).toHaveLength(25);
+  fireEvent.click(options.getByRole("button", { name: /查看更多/ }));
+  expect(options.getAllByRole("button")).toHaveLength(49);
+  expect(onPick).not.toHaveBeenCalled();
+});
+
+it("searches beyond the initial batch, shows why a match appeared and preserves the active source", () => {
+  const store = new BranchGraphStore();
+  // Match the current title but avoid two shared words in the bodies.
+  // Otherwise the old seed is already visible in the suggested pairings.
+  const root = store.createUserNode("离开以后，还要留下什么？");
   const earlier = store.createUserNode("退出花园的轮值以前，留一份交接记录。");
   for (let index = 0; index < 60; index++) store.createUserNode("暂时无关的另一颗种子" + index);
   const onPick = vi.fn();
   const props = { graph: store.getGraph(), nodeId: root, combining: true, busy: false,
     onPick, onClose: vi.fn(), onWrite: vi.fn(), onCombine: vi.fn(), onSplit: vi.fn() };
+  props.graph.nodes[root].meta = { label: "花园交接" };
   const view = render(<SeedInspector {...props} />);
   const options = within(screen.getByRole("group", { name: "选择组合对象" }));
-  expect(options.getAllByRole("button")).toHaveLength(25);
-  fireEvent.click(options.getByRole("button", { name: /查看更多/ }));
-  expect(options.getAllByRole("button")).toHaveLength(49);
+  expect(options.queryByText(/退出花园/)).toBeNull();
   const input = screen.getByRole("textbox", { name: "搜索种子" });
   fireEvent.change(input, { target: { value: "花园交接" } });
   expect(options.getAllByRole("button")).toHaveLength(1);
   expect(options.getByText(/分词匹配/)).toBeInTheDocument();
-  expect(view.container.querySelector("mark")?.textContent).toBe("花园");
+  expect([...view.container.querySelectorAll("mark")].map(mark => mark.textContent)).toEqual(["花园", "交接"]);
   expect(onPick).not.toHaveBeenCalled();
   fireEvent.click(options.getByRole("button"));
   expect(onPick).toHaveBeenCalledExactlyOnceWith(earlier);

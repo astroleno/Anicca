@@ -195,6 +195,36 @@ function excerpt(text: string, from: number, to: number, radius: number) {
   };
 }
 
+/** Show each distinct reason for the hit within this short excerpt. Keep
+ * the original match even if part of a longer term overlaps it. */
+export function excerptParts({ before, match, after }: ReturnType<typeof excerpt>, terms: string[]) {
+  const text = before + match + after;
+  const spans = [[before.length, before.length + match.length]];
+  if (terms.length > 1) {
+    const folded = foldSearchText(text);
+    const primary = foldSearchText(match);
+    for (const term of terms) {
+      if (term === primary) continue;
+      const offset = termIndex(folded, term);
+      if (offset < 0) continue;
+      const range = originalRange(text, term, offset);
+      if (range) spans.push(range);
+    }
+  }
+  spans.sort((a, b) => a[0] - b[0]);
+  const parts: { text: string; marked: boolean }[] = [];
+  let cursor = 0;
+  for (const [start, end] of spans) {
+    if (end <= cursor) continue;
+    if (cursor < start) parts.push({ text: text.slice(cursor, start), marked: false });
+    if (start < cursor) parts[parts.length - 1].text += text.slice(cursor, end);
+    else parts.push({ text: text.slice(start, end), marked: true });
+    cursor = end;
+  }
+  if (cursor < text.length) parts.push({ text: text.slice(cursor), marked: false });
+  return parts;
+}
+
 /** A title match alone cannot explain why another search term was required.
  * Surface the other field (or a far-away passage) without rendering the essay. */
 export function hitExcerpts(hit: SeedHit<unknown>) {
