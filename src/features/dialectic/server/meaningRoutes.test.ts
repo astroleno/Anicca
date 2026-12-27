@@ -795,6 +795,59 @@ it("composes from a single user passage and both poles in one call, then verifie
   for (const source of opposite) for (const prompt of [write, audit]) expect(prompt).toContain(source.text);
 });
 
+it.each(["brace", "comma", "coordinates"])("audits the identical short reading without a selector replay for %s", async defect => {
+  const envelope = { reading: reflection, spatial: { synthesis: { scale: 0.6 } } };
+  const text = JSON.stringify(envelope);
+  const reply = defect === "brace" ? text.slice(0, -1)
+    : defect === "comma" ? text.replace('},"spatial"', ',},"spatial"')
+    : JSON.stringify({ reading: { ...reflection, spatial: envelope.spatial } });
+  generate.mockResolvedValueOnce({ text: reply }).mockResolvedValueOnce(respond({ synthesis: meaningCheck }));
+  const response = await synthesisPost(request({ ...paired, perspective: defaultThinkingSpace() }));
+  expect(response.status).toBe(200);
+  expect((await response.json()).synthesis).toMatchObject({ text: reflection.text, perspective: {
+    axes: expect.arrayContaining([expect.objectContaining({ id: "scale", value: 0.6, source: "model" })])
+  } });
+  expect(generate).toHaveBeenCalledTimes(2);
+  const [writer, audit] = generate.mock.calls.map(([args]) => args.input);
+  expect(writer).toContain('完整根对象结构示例：{"reading":');
+  expect(writer).toContain('第一次提到原因');
+  expect(audit).toContain(reflection.text);
+  expect(audit).toContain("首次提到成因");
+});
+
+it.each([
+  { text: JSON.stringify({ reading: reflection }).slice(0, -1), truncated: true },
+  { text: '{"reading":{},"reading":' + JSON.stringify(reflection) },
+  { text: JSON.stringify({ reading: { ...reflection, text: "他在三天里问过路。" } }).slice(0, -1) },
+  { text: JSON.stringify({ reading: reflection, extra: true }).slice(0, -1) },
+  { text: JSON.stringify({ reading: { ...reflection, spatial: { synthesis: { scale: 2 } } } }) },
+  { text: JSON.stringify({ reading: { ...reflection, spatial: { synthesis: { scale: 0 } } }, spatial: {} }) }
+])("does not salvage a truncated, conflicting or ungrounded reading %#", async invalid => {
+  generate.mockResolvedValueOnce(invalid).mockResolvedValueOnce(respond({ selectPassage: true }))
+    .mockResolvedValueOnce(respond({ synthesis: reflection })).mockResolvedValueOnce(respond({ synthesis: meaningCheck }));
+  const response = await synthesisPost(request({ ...paired, perspective: defaultThinkingSpace() }));
+  expect(response.status).toBe(200);
+  expect(generate).toHaveBeenCalledTimes(4);
+  expect(generate.mock.calls[1][0].input).toContain('{"selectPassage":true}');
+  expect(generate.mock.calls[1][0].input).not.toContain('完整根对象结构示例：{"reading":');
+  expect(generate.mock.calls[1][0].input).not.toContain("他在三天里问过路");
+});
+
+it("revises an unsupported first sentence even after a local JSON recovery", async () => {
+  const early = { ...reflection, text: "你只是忘了地名。" + reflection.text };
+  const issue = "开头断定忘了地名，后文未提供这层依据";
+  generate.mockResolvedValueOnce({ text: JSON.stringify({ reading: early }).slice(0, -1) })
+    .mockResolvedValueOnce(respond({ synthesis: { prose: { pass: false, issues: [issue] } } }))
+    .mockResolvedValueOnce(respond({ synthesis: reflection }))
+    .mockResolvedValueOnce(respond({ synthesis: meaningCheck }));
+  const response = await synthesisPost(request(paired));
+  expect(response.status).toBe(200);
+  expect((await response.json()).synthesis.text).toBe(reflection.text);
+  expect(generate).toHaveBeenCalledTimes(4);
+  expect(generate.mock.calls[2][0].input).toContain(issue);
+  expect(generate.mock.calls[3][0].input).not.toContain("你只是忘了地名");
+});
+
 it.each([
   { ...respond({ reading: reflection }), truncated: true },
   respond({ reading: reflection, extra: true }),

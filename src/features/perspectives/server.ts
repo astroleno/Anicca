@@ -12,8 +12,10 @@ export function perspectiveEnvelope(output: string, space?: ThinkingSpace) {
   const { spatial, suggestedAxes, ...content } = parsed as Record<string, unknown>;
   // A model can close synthesis one level too late. Move only the exact
   // coordinate sidecar; all content keys still undergo strict validation.
-  if (space && !("spatial" in parsed) && isObject(content.synthesis)) {
-    const { spatial: nested, ...body } = content.synthesis;
+  const key = "reading" in content ? "reading" : "synthesis";
+  const payload = content[key];
+  if (space && !("spatial" in parsed) && isObject(payload)) {
+    const { spatial: nested, ...body } = payload;
     if (isObject(nested) && Object.keys(nested).length === 1 && isObject(nested.synthesis)) {
       const entries = Object.entries(nested.synthesis);
       if (entries.length && entries.every(([id, value]) =>
@@ -23,7 +25,7 @@ export function perspectiveEnvelope(output: string, space?: ThinkingSpace) {
         if (Array.isArray(body.suggestedAxes) && !body.suggestedAxes.length && !("suggestedAxes" in parsed)) {
           delete body.suggestedAxes;
         }
-        return { content: JSON.stringify({ ...content, synthesis: body }), spatial: nested,
+        return { content: JSON.stringify({ ...content, [key]: body }), spatial: nested,
           suggestions: normalizeAxisSuggestions(suggestedAxes, space.axes) };
       }
     }

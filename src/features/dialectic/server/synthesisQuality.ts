@@ -194,15 +194,15 @@ export function findUnsupportedSynthesisQuantities(suppliedInput: string | reado
  * JSON examples inside the user's prose remain byte-for-byte unchanged.
  * Never infer a value. The caller must still validate and review the body.
  */
-export function recoverSynthesisJson(raw: string): string | undefined {
+export function recoverSynthesisJson(raw: string, bodyKey: "synthesis" | "reading" = "synthesis"): string | undefined {
   const text = raw.trimEnd();
   if (!text.endsWith("}")) return;
   const trimmed = text.replace(/"(?:[^"\\]|\\.)*"|,\s*(?:""\s*)?\}(?=\s*(?:\}$|,\s*"(?:spatial|suggestedAxes)"\s*:))/gu,
     token => token.startsWith(",") ? "}" : token);
   const candidate = trimmed === text ? text + "}" : trimmed;
   const checked = parseUniqueJsonObject(candidate);
-  if ("data" in checked && hasExactKeys(checked.data.synthesis, ["text", "summary", "label", "stance", "change"]) &&
-    Object.keys(checked.data).every(key => ["synthesis", "spatial", "suggestedAxes"].includes(key))) return candidate;
+  if ("data" in checked && hasExactKeys(checked.data[bodyKey], ["text", "summary", "label", "stance", "change"]) &&
+    Object.keys(checked.data).every(key => [bodyKey, "spatial", "suggestedAxes"].includes(key))) return candidate;
 }
 
 export function analyzeSynthesisOutput(
@@ -544,8 +544,8 @@ function reflectionWriterPrompt(context: SynthesisPromptContext, direct: boolean
     REFLECTION_LENGTH_RULE,
     context.rereading
       ? "两三句话就够。检验一下，若先前的理解成立，后来的疑问是否依然存在？写出让人看清这层关系的理由。"
-      : "直接回答原作者的问题。沿着一个原词，看一边听出了什么，另一边让其中哪一步推论需要收窄或可以再往前走。把另一边提出的解释当真再读一遍，结论还成立吗？即使关于原因的推测全错了，原话里还有什么值得重新看？解释这点为什么成立，别把体验当成某一种成因的证明。不用甲乙代称读法。",
-    "读给写下原话的那个人听。开头就回应他的疑惑，收尾落在一个可以重新理解的词或动作上。少用‘原话只说’‘读法提醒’这类审稿口吻。摘要只浓缩正文已经说清的一步，不能写得更肯定，也不补充新前提。别把原文肯定的事说成未定，也别把推测、反问和条件写成发生过的事。"
+      : "先在心里把另一边提出的解释当真，再读一遍原句。哪一处即使换了原因仍值得解释？从这个细节往下写。解释一边为何能说通，另一边在何处改变了它能说明的范围。把这个区别带回最初的问题，给出比任一边多走一步的回答。不用甲乙代称读法。",
+    "开头就接住他的疑惑。先写他亲自说出的反差，别从解释起笔。原话明说的体验可以肯定。若同一个细节也能由别的原因造成，第一次提到原因就写清它成立的条件，不能先断言再收回。出现于某时或某处，未必由它引起，也未必只出现于此。收尾落在换种解释依然成立的发现，说明这如何改变了原句的意味。摘要只浓缩正文已经说清的一步，change 也不得另添事实或恢复已收回的断言。"
   ].join("\n\n");
 }
 
@@ -575,6 +575,7 @@ export function buildSynthesisCriticPrompt(
     "最后核对联系：共同对象或具体过程已连接两者时，深入该关系，不要求彼此互证；若桥梁只是把一侧改叫另一侧的‘回归、封装、日光’等比喻，或只有‘都依赖结构、中介、语境’，删去假桥，说明各自问题与不能互推的原因。没有来源支持的关系时，不再补跨领域操作建议。",
     "保留洞见不等于保留草稿的断言。再次对照历史 user：模型来源补出的设施缺失、他人反应或病理动机，不算事实；需要时改成明确情境，不能先断言再于结尾加‘可能’。探索题的结尾要落在新解释如何改变具体理解，别自动落到以后再沟通、建立机制或执行治理。",
     ...(context.meaning ? ["输出前重新只看原始来源甲、乙与用户补充，暂时完全移开草稿：两份材料共同讨论哪个具体对象、过程或张力？若联系仅由草稿新增的类比、场景或错误断言产生，必须返回 deferred，不能把纠正这份草稿本身包装成 synthesis 或 change。‘一侧只能提醒另一侧一个普遍道理’仍不足以融合。用户主动给出的创作联结可以作为假设入口；没有这个意图时，不替用户发明跨主题任务。deferred 只写简短 reason 和 question，无须满足 synthesis 的正文字数。"] : []),
+    ...(context.meaning ? ["保留材料给出的数字与单位。直接写对象或动作的名称，不替材料统计次数、人数、条数或阶段。正文、摘要、change 对谁已做了什么、什么仍要等条件，必须一致。"] : []),
     ...(context.meaning && /许可|公开|授权|同意/u.test(context.userHistory ?? "") ? [
       "请直接用各用途的名称说明哪句话允许了什么，先后补充的许可如何改变判断。材料没有明说次数时不要自行统计回复、表态、用途或文件的数量。即使草稿用了数量也要改用原称呼。说明允许范围与其他用途的差别，把理由写足。"
     ] : [])

@@ -135,7 +135,6 @@ async function generateSynthesisStage(
   draftCandidates?: DialecticPolicyCard[]
 ) {
   const reading = context.meaning ? reflectiveReading("synthesis", context.perspective, context.views, context.rereading) : "";
-  const lensPrompt = [thinkingSpacePrompt(context.perspective, "synthesis", context.meaning), reading].filter(Boolean).join("\n");
   const suppliedInput = [context.rootInput, context.connectionInput ?? "", context.userHistory];
   const selector = stage === "draft" && !draftCandidates?.length && usesSelectionDraft(context);
   // Reference a single eligible passage by identity. The model must still
@@ -205,10 +204,15 @@ async function generateSynthesisStage(
   // Put the selected passage and its writing contract after the optional
   // lens example. Leave the full decision and policy review paths intact.
   const rootContract = stage === "draft" ? Boolean(draftCandidates?.length || selector) : stage === "critic" && Boolean(context.reflectionAnchor);
-  const withLens = (stagePrompt: string) => (rootContract ? [lensPrompt, stagePrompt] : [stagePrompt, lensPrompt])
-    .filter(Boolean).join("\n\n");
+  const withLens = (stagePrompt: string, writingReading = false) => {
+    // The placement sample must not teach the writer a conflicting root key.
+    // Recovery reverts to selection, so only the first call uses "reading".
+    const lens = thinkingSpacePrompt(context.perspective, writingReading ? "reading" : "synthesis", context.meaning);
+    const guidance = [lens, reading].filter(Boolean).join("\n");
+    return (rootContract ? [guidance, stagePrompt] : [stagePrompt, guidance]).filter(Boolean).join("\n\n");
+  };
   const maxOutputTokens = context.perspective ? 1800 : 1400;
-  const first = await trace.generate(stage, { client, input: withLens(prompt), maxOutputTokens });
+  const first = await trace.generate(stage, { client, input: withLens(prompt, Boolean(direct)), maxOutputTokens });
   const normalize = (reply: { text: string; truncated?: boolean }) =>
     stage === "critic" && context.meaning && !context.cards.length && !reply.truncated
       ? wrapReading(reply.text) : reply.text;
@@ -223,12 +227,12 @@ async function generateSynthesisStage(
     return { ...analysis, outputText: firstText, usedContractRepair: false };
   }
 
-  if (stage === "critic" && context.meaning && !context.cards.length && !first.truncated &&
+  if ((stage === "critic" || direct) && context.meaning && !context.cards.length && !first.truncated &&
     analysis.contractIssues[0] === "synthesis_json") {
-    const recovered = recoverSynthesisJson(first.text);
+    const recovered = recoverSynthesisJson(first.text, direct ? "reading" : "synthesis");
     if (recovered) {
-      const checked = analyze(recovered);
-      if (checked.synthesis) {
+      const checked = analyze(recovered, Boolean(direct));
+      if (checked.synthesis && (!direct || ("composed" in checked && checked.composed))) {
         trace.check(stage, true, true);
         return { ...checked, outputText: recovered, usedContractRepair: false };
       }
