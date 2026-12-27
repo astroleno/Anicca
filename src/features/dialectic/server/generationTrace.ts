@@ -83,6 +83,14 @@ export function createGenerationTrace(endpoint: "branches" | "synthesis" | "pola
         call.elapsedMs = Math.round(performance.now() - callStarted);
       }
     },
+    // Borrow the unused draft repair only if the sole correction left a
+    // complete but short decision. Never extend a slow or retried draft.
+    canCompleteDecision() {
+      return endpoint === "synthesis" && calls.length === 3 && calls[0].stage === "draft" &&
+        calls[1].stage === "critic" && !calls[1].repair && calls[2].stage === "critic" &&
+        calls[2].repairKind === "contract" && calls.every(call => call.providerCalls <= 1) &&
+        performance.now() - started < 9000;
+    },
     // A fresh reading and its mandatory audit can only use the two
     // unspent repair calls. No extension after a slow or retried request.
     canRewriteReading() {

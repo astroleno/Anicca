@@ -267,6 +267,26 @@ async function generateSynthesisStage(
   }
   const repaired = analyze(outputText);
   trace.check(stage, Boolean(repaired.selectionOnly || repaired.synthesis || repaired.deferred), true, undefined, { contractIssues: repaired.contractIssues });
+  // Removing an unsupported quantity can leave an otherwise complete
+  // decision just below the length floor. Extend only that specific repair.
+  // The whole result still needs validation, review and any policy audit.
+  if (stage === "critic" && context.meaning && !context.reflectionAnchor &&
+    analysis.contractIssues.some(code => code === "synthesis_unsupported_quantity") &&
+    analysis.contractIssues.every(code => code === "synthesis_unsupported_quantity" || code === "synthesis_text_underlength") &&
+    repaired.contractIssues.length === 1 && repaired.contractIssues[0] === "synthesis_text_underlength" &&
+    trace.canCompleteDecision()) {
+    const input = buildSynthesisExpansionPrompt(context, repaired.parsed, context.perspective, reading);
+    if (input) {
+      const extra = await trace.generate(stage, { client, input, maxOutputTokens }, true, 6000, "contract");
+      const complete = !extra.truncated && "data" in parseUniqueJsonObject(extra.text)
+        ? applySynthesisExpansion(outputText, extra.text) : null;
+      const checked = analyze(complete ?? "");
+      trace.check(stage, Boolean(checked.synthesis), true, undefined, {
+        contractIssues: complete ? checked.contractIssues : [extra.truncated ? "synthesis_truncated" : "synthesis_expansion"]
+      });
+      return { ...checked, outputText: complete ?? "", usedContractRepair: true };
+    }
+  }
   return { ...repaired, outputText, usedContractRepair: true };
 }
 

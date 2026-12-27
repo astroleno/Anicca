@@ -788,6 +788,7 @@ it("composes from a single user passage and both poles in one call, then verifie
   expect(generate).toHaveBeenCalledTimes(2);
   const [write, audit] = generate.mock.calls.map(([args]) => args.input);
   expect(write).toContain('{"reading":');
+  expect(write).toContain('JSON');
   expect(audit).toContain('所选用户原话="为什么熟悉的地方反而讲不清路？"');
   for (const source of opposite) for (const prompt of [write, audit]) expect(prompt).toContain(source.text);
 });
@@ -837,4 +838,30 @@ it("recomposes a malformed root once without repeating the malformed material an
   expect(generate.mock.calls[2][0].input).toContain("上次对象结构不符");
   expect(generate.mock.calls[2][0].input).not.toContain("这是错误外层");
   expect(generate.mock.calls[3][0].input).toContain(reflection.text);
+});
+
+const briefDecision = text.slice(0, text.indexOf("假设一位居民"));
+const correction = { ...synthesis, text: briefDecision };
+const withQuantity = { ...synthesis, text: text + "需要等30天。" };
+const addition = text.slice(briefDecision.length);
+
+it.each([withQuantity, { ...synthesis, text: briefDecision + "需要等30天。" }])("reviews the entire decision after a quantity correction drops below the minimum %#", async initial => {
+  for (const output of [{ synthesis }, { synthesis: initial }, { synthesis: correction }, { addition }, { synthesis: meaningCheck }])
+    generate.mockResolvedValueOnce(respond(output));
+  const response = await synthesisPost(request({}));
+  expect(response.status).toBe(200);
+  expect((await response.json()).synthesis.text).toBe(briefDecision + addition);
+  expect(generate).toHaveBeenCalledTimes(5);
+  expect(generate.mock.calls[3][0].input).toContain('{"addition":');
+  expect(generate.mock.calls[4][0].input).toContain(briefDecision + addition);
+});
+
+it.each([respond({ addition: "还需90天。" + addition }), { ...respond({ addition }), truncated: true },
+  { text: '{"addition":"重复","addition":' + JSON.stringify(addition) + '}' }
+])("rejects a defective continuation after the bounded quantity correction %#", async extra => {
+  for (const output of [{ synthesis }, { synthesis: withQuantity }, { synthesis: correction }])
+    generate.mockResolvedValueOnce(respond(output));
+  generate.mockResolvedValueOnce(extra);
+  expect((await synthesisPost(request({}))).status).toBe(502);
+  expect(generate).toHaveBeenCalledTimes(4);
 });
