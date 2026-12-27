@@ -104,6 +104,22 @@ it("lets a verified selection replace only the unused first draft and still veri
   for (const source of sources) for (const prompt of [first, writer, audit]) expect(prompt).toContain(source.text);
 });
 
+it("passes a single short experience verbatim to the writer and reviewer without asking for a copy", async () => {
+  const original = "我把谱上一小节弹错了半年。现在听原曲，弹对的地方反倒让我等了一下。";
+  for (const output of [{ selectPassage: true }, { synthesis: reflection }, { synthesis: meaningCheck }])
+    generate.mockResolvedValueOnce(respond(output));
+  const response = await synthesisPost(request({ contextMessages: [{ role: "user", content: original }] }));
+  expect(response.status).toBe(200);
+  expect(generate).toHaveBeenCalledTimes(3);
+  const [select, write, check] = generate.mock.calls.map(([args]) => args.input);
+  expect(select).toContain('{"selectPassage":true}');
+  expect(select).not.toContain("reflectionAnchor");
+  expect(write).toContain('留心这一处："' + original + '"');
+  expect(check).toContain('所选用户原话="' + original + '"');
+  expect(check).toContain("优先选能分辨各自作用的句子");
+  expect(check).toContain("正文末句");
+});
+
 it("recovers a miscopied quote by reference to the only verified user passage", async () => {
   const userText = "为什么熟悉的地方反而讲不清路？";
   for (const response of [respond({ reflectionAnchor: "明明熟悉的地方反而讲不清路" }), respond({ selectPassage: true }), respond({ synthesis: reflection }), respond({ synthesis: meaningCheck })]) {
@@ -113,7 +129,7 @@ it("recovers a miscopied quote by reference to the only verified user passage", 
   expect(response.status).toBe(200);
   expect(generate).toHaveBeenCalledTimes(4);
   const [first, selector, writer, audit] = generate.mock.calls.map(([args]) => args.input);
-  expect(first).not.toContain("selectPassage");
+  expect(first).toContain('{"selectPassage":true}');
   expect(selector).toContain('{"selectPassage":true}');
   expect(writer).toContain('留心这一处："' + userText + '"');
   expect(audit).toContain('所选用户原话="' + userText + '"');
@@ -134,7 +150,7 @@ it.each([
   expect(generate).toHaveBeenCalledTimes(4);
   const [, retry, writer, audit] = generate.mock.calls.map(([args]) => args.input as string);
   expect(retry).toContain("上次选句格式有误");
-  expect(retry).not.toContain("selectPassage");
+  expect(retry).toContain('{"selectPassage":true}');
   expect(retry).not.toContain("未经核对的草稿");
   expect(writer).toContain('留心这一处："熟悉的地方"');
   for (const source of sources) for (const prompt of [retry, writer, audit]) expect(prompt).toContain(source.text);
@@ -143,8 +159,10 @@ it.each([
 it.each([
   { text: '{"reflectionAnchor":"不在原文","reflectionAnchor":"熟悉的地方"}' },
   { ...respond({ reflectionAnchor: "熟悉的地方" }), truncated: true },
-  respond({ selectPassage: true })
-])("keeps malformed, truncated or unoffered selections closed on retry %#", async invalid => {
+  respond({ selectPassage: true, reflectionAnchor: "熟悉的地方" }),
+  respond({ selectPassage: "true" }),
+  { text: '{"selectPassage":true,"selectPassage":true}' }
+])("keeps malformed, truncated or ambiguous selections closed on retry %#", async invalid => {
   generate.mockResolvedValueOnce({ text: "{" }).mockResolvedValueOnce(invalid);
   const result = await synthesisPost(request({ contextMessages: material }));
   expect(result.status).toBe(502);

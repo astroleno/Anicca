@@ -18,6 +18,11 @@ export function perspectiveEnvelope(output: string, space?: ThinkingSpace) {
       const entries = Object.entries(nested.synthesis);
       if (entries.length && entries.every(([id, value]) =>
         space.axes.some(axis => axis.id === id) && typeof value === "number" && Math.abs(value) <= 1)) {
+        // A misplaced empty suggestion list can accompany valid coordinates.
+        // Never move non-empty suggestions, overwrite a sibling or drop unknown keys.
+        if (Array.isArray(body.suggestedAxes) && !body.suggestedAxes.length && !("suggestedAxes" in parsed)) {
+          delete body.suggestedAxes;
+        }
         return { content: JSON.stringify({ ...content, synthesis: body }), spatial: nested,
           suggestions: normalizeAxisSuggestions(suggestedAxes, space.axes) };
       }
