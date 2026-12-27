@@ -8,7 +8,7 @@ import type { GenerationTrace, ReviewEvidenceField, ReviewProtocolIssue } from "
 import type { DialecticRuleCheck } from "./policyCards";
 import { reflectiveReading, type SourceViews } from "./reflectiveReading";
 import type { ReadingEvidence } from "../readingEvidence";
-import { durationIssues, reflectionIssues } from "./reflectionGrounding";
+import { durationIssues, reflectionIssues, reportedPause } from "./reflectionGrounding";
 
 type Draft = { text: string; summary: string; label: string; change?: string };
 type Reviewed<T> = Omit<T, "change"> & { change?: string; readingEvidence?: ReadingEvidence; novelty?: NoveltyAssessment };
@@ -365,6 +365,7 @@ async function review<T extends Record<string, Draft>>(input: ReviewInput<T>) {
     input.views?.some(view => view?.axes.some(axis => axis.evidence === "self-report")) ||
     /同事|同伴反馈|盲区|隐藏区|他人评价|旁人评价/u.test(userMaterial);
   const checkPersonalFacts = synthesisReview && (input.reflectionAnchor || input.extendedDiscussion);
+  const pause = input.reflectionAnchor && reportedPause(input.reflectionAnchor);
   // Tell the reviewer exactly which claims the local check will need to
   // ground. This is a request for proof, never evidence in its own right.
   const claims = checkPersonalFacts
@@ -416,7 +417,8 @@ async function review<T extends Record<string, Draft>>(input: ReviewInput<T>) {
     ...(synthesisReview && input.reflectionAnchor ? [
       OPEN_REFLECTION_PROSE_RULE,
       "独立逐项核对人物做了什么、在哪里、谁看见了什么。无论两份来源如何描述，只有用户原话能确认这些经历。原话里的动作可以换种说法，但不能据此补出另一个动作。明确的个人动作或姿态同样要填 personalEvidence；没有依据的情节同时列入 issues 和 prose.issues。解释词义无需编造现场。",
-      "先遮住两份读法，只按用户原句核对每个动作的主语和时间。某时经常如此，不证明此前也如此。把开头、正文末句、摘要和 change 分开读。首次提到成因有何依据？若开头认定了后来承认不能证明的原因，或把共同出现改写为共同促成，把听者体验写成说者用意，把动作延续写成心情延续，都须在 prose 判 false 并引出越界的那句话。即使加了‘也许’，也检查下句有没有把它当作事实接着推。写 change 时保留结论的条件，不加解释。分清体验与测量、察觉与发生。既不能把没写过说成从未发生，也不能把明说的主语、体验改成未交代。条件成立才能推出的话，不能拿去做无条件的摘要。",
+      "先遮住两份读法，只按用户原句核对每个动作的主语和时间。某时经常如此，不证明此前也如此。把开头、正文末句、摘要和 change 分开读。首次提到成因有何依据？若开头认定了后来承认不能证明的原因，或把共同出现改写为共同促成，把听者体验写成说者用意，把动作延续写成心情延续，都须在 prose 判 false 并引出越界的那句话。即使加了‘也许’，也检查下句有没有把它当作事实接着推。写 change 时保留结论的条件，不加解释。" +
+        (pause ? "分清体验与测量、察觉与发生。既不能把没写过说成从未发生，也不能把明说的主语、体验改成未交代。条件成立才能推出的话，不能拿去做无条件的摘要。" : ""),
       "围绕所选用户原话细读这段短文。只有用户的陈述可以证实经历。若把原话换成另一件事、把原话已给的细节悬置为待证明的事实、交换人物、擅自规定经验成立的必要条件，须在 synthesis.prose 判 false。指出具体出入，不替作者指定新结论。",
       "两份读法本身可能片面。找到各自有用的观察即可，允许正文质疑、舍弃某一侧的推断，尤其不能要求它保留来源凭空附加的假设。区分一个人如何记述和旁人如何体会已经可以是新理解，无须先查明他人的体验。不可让来源的猜想推翻原话。核对用词的差异时，按叙述者已经说出的经验理解，不要求另一位当事人替它作证。不能只把两段缩写或罗列。",
       "在 synthesis.prose.evidence 中，sourceA 和 sourceB 分别引各自的原文。useA 和 useB 各自引正文运用或纠正该观察的片段，优先选能分辨各自作用的句子，确实合写时允许来自同一句。consequence 引能直接回答原问题、能看出另一种观察改变了什么的完整判断，保留成立条件，别只引转折、疑问或其中一侧。确实没有具体联系时改为 deferred。",
@@ -480,12 +482,14 @@ async function review<T extends Record<string, Draft>>(input: ReviewInput<T>) {
       '任一段有事实、前提或推论问题都不通过。此时只输出 {"thesis":{},"antithesis":{"prose":{"pass":false,"issues":["具体错处与改法"]}}}。每个问题写一次，优先用原文编号定位，用一句短话指出缺陷和修改方向，不生成其他字段或长引文。'
     ] : []),
     ...(synthesisReview ? [
-      ...(input.reflectionAnchor ? ["用约三十字写正文哪一处观察如何修正了判断，保持原主语和条件。某处有感受，不能改成事物在该处有所变化。不要借 change 推定感受的原因或对象。"] : []),
+      ...(input.reflectionAnchor ? [pause
+        ? "用约三十字写正文哪一处观察如何修正了判断，保持原主语和条件。某处有感受，不能改成事物在该处有所变化。不要借 change 推定感受的原因或对象。"
+        : "直接依据合文中的发现来写 change，不依赖作者另外提交变化说明。保留正文对条件和原因的限定，用约三十字说清哪一处观察如何修正了判断。不要替作者断定经历或心理。"] : []),
       '先比较判断，再一起填 novelty 和 change。不要照抄示意值。合若增加了能在正文定位的关系、机制或适用边界，且此前材料没说过，填 new，并给出一句话说明这一步。若缺少具体依据，保留 unchecked。已说过的意思按 revisit 填。后两种均填 change=null。',
       '引证可直接用上面给出的编号。new 的结构示例为 "novelty":{"status":"new"},"change":{"text":"指出哪一个细节改变了怎样的理解","sourceId":"source-a","sourceEvidence":{"unit":"A1"},"resultEvidence":{"unit":"R2"}}。按真实材料替换编号。source-b 只能配 B，结果只能用 R。revisit 的两处证据同理，若指向此前种子要逐字摘录。',
       // Nothing from a rejected draft is shown. Save the metadata work
       // for the independently verified replacement, never skip its evidence.
-      '先审正文。若不通过，只返回 {"synthesis":{"prose":{"pass":false,"issues":["具体缺陷和改法"]}}}，每个错误用一句短话点出原词和修改方向，同一问题只写一次。保留全部实质异议，无需生成标题、增量和引证。通过才填写上面的完整结构，所有证据仍须核对。'
+      '先审正文。若不通过，只返回 {"synthesis":{"prose":{"pass":false,"issues":["具体缺陷和改法"]}}}，逐条指出原句与问题，保留全部实质异议，无需生成标题、增量和引证。通过才填写上面的完整结构，所有证据仍须核对。'
     ] : [])
   ].join("\n");
   let parsed: Record<string, unknown> | null = null;
