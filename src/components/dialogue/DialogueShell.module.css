@@ -4742,10 +4742,14 @@
 .shell .stageTrack .stageNode[data-metaball-surface] .stageNodeInner[data-short-title="wide"] {
   max-width: 204px;
 }
-/* Keep resting glyphs on the page pixel grid. A persistent transform layer
-   blurs text when the centre of a small seed falls between device pixels. */
-.shell[data-stage-text="quiet"] .stageNode[data-metaball-surface]:not([data-carried]):not([data-arriving]):not(:active) {
+/* Keep both title modes on the pixel grid at rest. A persistent transform
+   layer resamples the small glyphs at fractional seed positions. */
+.shell .stageNode[data-metaball-surface]:not([data-carried]):not([data-arriving]):not(:active) {
   will-change: auto;
+}
+/* The single-character markers have especially thin strokes at 12px. */
+.stageTrack[data-compact-synthesis] .stageNodeInner [data-synthesis-marker] {
+  opacity: 1;
 }
 .shell .stageTrack .stageNode[data-metaball-surface] .stageNodeInner[data-mist-title][data-wrap-source-title] {
   height: auto;

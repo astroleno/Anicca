@@ -180,7 +180,10 @@ export async function captureSynthesisColors(browser, { baseUrl, outputDir, setA
       const text = Array.from(document.querySelectorAll(inkSelector), item => {
         const rect = item.getBoundingClientRect();
         const style = getComputedStyle(item);
-        return { seed: item.closest("[data-metaball-surface]")?.dataset.metaballSurface, text: item.innerText,
+        const surface = item.closest("[data-metaball-surface]");
+        const resting = surface && !surface.matches("[data-carried], [data-arriving], :active");
+        return { seed: surface?.dataset.metaballSurface, text: item.innerText,
+          restingLayer: resting ? getComputedStyle(surface).willChange : null,
           ink: style.color, font: { family: style.fontFamily, size: style.fontSize, weight: style.fontWeight },
           visible: Boolean(rect.width && rect.height && style.visibility === "visible"), rect: rect.toJSON() };
       }).filter(item => item.visible);
@@ -303,6 +306,9 @@ export async function runSynthesisColors(browser, options) {
     assert.equal(row.text.length, distant ? 6 : 7);
     for (const item of row.text) {
       const label = `${row.renderer} ${row.theme} ${row.pair} ${item.text}`;
+      // A forced layer may blur fractional positions in the deployed build
+      // even when the same glyph passes the pixel threshold during development.
+      assert(!item.restingLayer?.includes("transform"), `${label} remains on a transform layer at rest`);
       assert(item.glyphPixelCount > 0 && item.strongest.actualContrast >= 4.5 && item.inkWorst >= 4.5, label);
     }
   }
