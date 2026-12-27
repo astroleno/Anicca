@@ -1,0 +1,278 @@
+[
+  {
+    "id": "turn",
+    "group": "open",
+    "prompt": "我练了两个月的转弯。昨晚坐在副驾驶，车到那个弯时，我还是顿了一下。那一下是谁在转弯？",
+    "synthesis": {
+      "meaningVersion": 1,
+      "rootInput": "路口没有变，身体仿佛还在替司机预演当初练过的转向，那个顿挫就是旧动作的回声。\n\n同车的人也可能随车身变化感到顿挫。坐在副驾驶时的感觉，不足以说明手已经准备去转方向盘。",
+      "sources": [
+        {
+          "id": "turn-a",
+          "text": "路口没有变，身体仿佛还在替司机预演当初练过的转向，那个顿挫就是旧动作的回声。",
+          "summary": "路口没有变",
+          "stance": "正",
+          "label": "预演"
+        },
+        {
+          "id": "turn-b",
+          "text": "同车的人也可能随车身变化感到顿挫。坐在副驾驶时的感觉，不足以说明手已经准备去转方向盘。",
+          "summary": "同车的人也可能随车身变化感到顿挫。坐在副驾驶时的感觉",
+          "stance": "反",
+          "label": "同车"
+        }
+      ],
+      "contextMessages": [
+        {
+          "role": "user",
+          "content": "我练了两个月的转弯。昨晚坐在副驾驶，车到那个弯时，我还是顿了一下。那一下是谁在转弯？"
+        },
+        {
+          "role": "assistant",
+          "content": "路口没有变，身体仿佛还在替司机预演当初练过的转向，那个顿挫就是旧动作的回声。"
+        },
+        {
+          "role": "assistant",
+          "content": "同车的人也可能随车身变化感到顿挫。坐在副驾驶时的感觉，不足以说明手已经准备去转方向盘。"
+        }
+      ],
+      "perspective": {
+        "version": 1,
+        "axes": [
+          {
+            "id": "scale",
+            "label": "尺度",
+            "negative": "细节",
+            "positive": "整体",
+            "placement": "x",
+            "evidence": "content"
+          },
+          {
+            "id": "concern",
+            "label": "关切",
+            "negative": "个体",
+            "positive": "群体",
+            "placement": "y",
+            "evidence": "content"
+          },
+          {
+            "id": "horizon",
+            "label": "时间",
+            "negative": "当下",
+            "positive": "长远",
+            "placement": "z",
+            "evidence": "content"
+          }
+        ],
+        "focus": {}
+      }
+    }
+  },
+  {
+    "id": "beat",
+    "group": "open",
+    "prompt": "排练时我故意停了两拍。散场后同伴问起那句台词，我回答前也停了一下。我把停顿带出剧场了吗？",
+    "synthesis": {
+      "meaningVersion": 1,
+      "rootInput": "排练时的两拍也许已经成了回答那句话的一部分，同伴一问，身体就会照做。\n\n故意留白和一时没答话并不一样。时间都没量过，凭什么把它们当成同一种停顿？",
+      "sources": [
+        {
+          "id": "beat-a",
+          "text": "排练时的两拍也许已经成了回答那句话的一部分，同伴一问，身体就会照做。",
+          "summary": "排练时的两拍也许已经成了回答那句话的一部分",
+          "stance": "正",
+          "label": "带走"
+        },
+        {
+          "id": "beat-b",
+          "text": "故意留白和一时没答话并不一样。时间都没量过，凭什么把它们当成同一种停顿？",
+          "summary": "故意留白和一时没答话并不一样。时间都没量过",
+          "stance": "反",
+          "label": "迟疑"
+        }
+      ],
+      "contextMessages": [
+        {
+          "role": "user",
+          "content": "排练时我故意停了两拍。散场后同伴问起那句台词，我回答前也停了一下。我把停顿带出剧场了吗？"
+        },
+        {
+          "role": "assistant",
+          "content": "排练时的两拍也许已经成了回答那句话的一部分，同伴一问，身体就会照做。"
+        },
+        {
+          "role": "assistant",
+          "content": "故意留白和一时没答话并不一样。时间都没量过，凭什么把它们当成同一种停顿？"
+        }
+      ],
+      "perspective": {
+        "version": 1,
+        "axes": [
+          {
+            "id": "scale",
+            "label": "尺度",
+            "negative": "细节",
+            "positive": "整体",
+            "placement": "x",
+            "evidence": "content"
+          },
+          {
+            "id": "concern",
+            "label": "关切",
+            "negative": "个体",
+            "positive": "群体",
+            "placement": "y",
+            "evidence": "content"
+          },
+          {
+            "id": "horizon",
+            "label": "时间",
+            "negative": "当下",
+            "positive": "长远",
+            "placement": "z",
+            "evidence": "content"
+          }
+        ],
+        "focus": {}
+      }
+    }
+  },
+  {
+    "id": "invent",
+    "group": "open",
+    "prompt": "隔了一周重看自己的手稿，才发现那行小字是我的笔迹。我明明认得每个字，却想不起写过它。这算找回了吗？",
+    "synthesis": {
+      "meaningVersion": 1,
+      "rootInput": "能认出笔迹说明那一刻的自己还在，写下这行字时的心境也借笔迹回来了一点。\n\n认出字形不等于想起落笔。一个人完全可以像认得他人的字一样认得自己的。",
+      "sources": [
+        {
+          "id": "invent-a",
+          "text": "能认出笔迹说明那一刻的自己还在，写下这行字时的心境也借笔迹回来了一点。",
+          "summary": "能认出笔迹说明那一刻的自己还在",
+          "stance": "正",
+          "label": "认回"
+        },
+        {
+          "id": "invent-b",
+          "text": "认出字形不等于想起落笔。一个人完全可以像认得他人的字一样认得自己的。",
+          "summary": "认出字形不等于想起落笔。一个人完全可以像认得他人的字一样认得自己的。",
+          "stance": "反",
+          "label": "辨认"
+        }
+      ],
+      "contextMessages": [
+        {
+          "role": "user",
+          "content": "隔了一周重看自己的手稿，才发现那行小字是我的笔迹。我明明认得每个字，却想不起写过它。这算找回了吗？"
+        },
+        {
+          "role": "assistant",
+          "content": "能认出笔迹说明那一刻的自己还在，写下这行字时的心境也借笔迹回来了一点。"
+        },
+        {
+          "role": "assistant",
+          "content": "认出字形不等于想起落笔。一个人完全可以像认得他人的字一样认得自己的。"
+        }
+      ],
+      "perspective": {
+        "version": 1,
+        "axes": [
+          {
+            "id": "scale",
+            "label": "尺度",
+            "negative": "细节",
+            "positive": "整体",
+            "placement": "x",
+            "evidence": "content"
+          },
+          {
+            "id": "concern",
+            "label": "关切",
+            "negative": "个体",
+            "positive": "群体",
+            "placement": "y",
+            "evidence": "content"
+          },
+          {
+            "id": "horizon",
+            "label": "时间",
+            "negative": "当下",
+            "positive": "长远",
+            "placement": "z",
+            "evidence": "content"
+          }
+        ],
+        "focus": {}
+      }
+    }
+  },
+  {
+    "id": "stair",
+    "group": "open",
+    "prompt": "楼道灯修好了。这两天回家，我在最后一级总会慢一下。以前摸黑时脚下是什么节奏，我反而没印象。是黑暗留下来了吗？",
+    "synthesis": {
+      "meaningVersion": 1,
+      "rootInput": "摸黑时怕踩空，最后一级总得慢下来试探。灯亮了，谨慎的脚步还在。\n\n慢也可能是灯亮后才开始的，因为现在能看见最后一级。没有旧时的脚步可供比较。",
+      "sources": [
+        {
+          "id": "stair-a",
+          "text": "摸黑时怕踩空，最后一级总得慢下来试探。灯亮了，谨慎的脚步还在。",
+          "summary": "摸黑时怕踩空",
+          "stance": "正",
+          "label": "旧路"
+        },
+        {
+          "id": "stair-b",
+          "text": "慢也可能是灯亮后才开始的，因为现在能看见最后一级。没有旧时的脚步可供比较。",
+          "summary": "慢也可能是灯亮后才开始的",
+          "stance": "反",
+          "label": "新路"
+        }
+      ],
+      "contextMessages": [
+        {
+          "role": "user",
+          "content": "楼道灯修好了。这两天回家，我在最后一级总会慢一下。以前摸黑时脚下是什么节奏，我反而没印象。是黑暗留下来了吗？"
+        },
+        {
+          "role": "assistant",
+          "content": "摸黑时怕踩空，最后一级总得慢下来试探。灯亮了，谨慎的脚步还在。"
+        },
+        {
+          "role": "assistant",
+          "content": "慢也可能是灯亮后才开始的，因为现在能看见最后一级。没有旧时的脚步可供比较。"
+        }
+      ],
+      "perspective": {
+        "version": 1,
+        "axes": [
+          {
+            "id": "scale",
+            "label": "尺度",
+            "negative": "细节",
+            "positive": "整体",
+            "placement": "x",
+            "evidence": "content"
+          },
+          {
+            "id": "concern",
+            "label": "关切",
+            "negative": "个体",
+            "positive": "群体",
+            "placement": "y",
+            "evidence": "content"
+          },
+          {
+            "id": "horizon",
+            "label": "时间",
+            "negative": "当下",
+            "positive": "长远",
+            "placement": "z",
+            "evidence": "content"
+          }
+        ],
+        "focus": {}
+      }
+    }
+  }
+]

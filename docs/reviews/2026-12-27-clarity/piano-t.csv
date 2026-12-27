@@ -1,0 +1,9 @@
+case,sample,old_http,old_ms,old_first_pass,old_calls,new_http,new_ms,new_first_pass,new_calls,preference_1,overstatement_1,preference_2,overstatement_2
+ph12-02-1,piano,200,3433,1,2,200,4238,1,2,new,both,new,old
+ph12-02-2,piano,200,3037,1,2,200,3066,1,2,old,new,old,new
+ph12-02-3,piano,200,3627,1,2,200,3223,1,2,new,old,weak,both
+ph12-02-4,piano,200,3004,1,2,200,3133,1,2,new,both,new,old
+ph12-02-5,piano,200,3047,1,2,200,3576,1,2,old,none,old,new
+ph12-02-6,piano,200,2908,1,2,200,3771,1,2,new,old,new,old
+ph12-02-7,piano,200,3288,1,2,200,2977,1,2,new,both,new,both
+ph12-02-8,piano,200,4130,1,2,200,3151,1,2,new,both,new,both

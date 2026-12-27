@@ -1,0 +1,9 @@
+case,sample,old_http,old_ms,old_first_pass,old_calls,new_http,new_ms,new_first_pass,new_calls,preference_1,overstatement_1,preference_2,overstatement_2
+ph12-02,changed,200,2841,1,2,200,3610,1,2,old,both,old,new
+turn,changed,200,4226,1,2,200,3191,1,2,old,new,old,new
+beat,changed,502,5871,0,4,200,5511,0,4,missing,missing,missing,missing
+stair,changed,200,2911,1,2,200,2913,1,2,new,old,new,old
+bridge,unseen,200,3028,1,2,200,3079,1,2,new,old,new,old
+name,unseen,200,2688,1,2,200,3176,1,2,old,none,old,none
+subtitles,unseen,200,5956,0,4,200,2910,1,2,old,both,weak,both
+oven,unseen,200,6590,0,5,200,3102,1,2,new,old,old,none

@@ -1,0 +1,278 @@
+[
+  {
+    "id": "bridge",
+    "group": "open",
+    "prompt": "以前过桥要先刷卡。今天桥已经免费了，走到原来刷卡的地方，我还是停了一下。我在等什么？",
+    "synthesis": {
+      "meaningVersion": 1,
+      "rootInput": "收费取消了，身体也许仍在等刷卡放行。停下的地方恰好是从前必须做出动作的地方。\n\n看到熟悉的位置也会让人停步。这一停不能证明他找了卡，或还在等谁允许他过去。",
+      "sources": [
+        {
+          "id": "bridge-a",
+          "text": "收费取消了，身体也许仍在等刷卡放行。停下的地方恰好是从前必须做出动作的地方。",
+          "summary": "收费取消了，身体也许仍在等刷卡放行",
+          "stance": "正",
+          "label": "旧动作"
+        },
+        {
+          "id": "bridge-b",
+          "text": "看到熟悉的位置也会让人停步。这一停不能证明他找了卡，或还在等谁允许他过去。",
+          "summary": "看到熟悉的位置也会让人停步",
+          "stance": "反",
+          "label": "旧位置"
+        }
+      ],
+      "contextMessages": [
+        {
+          "role": "user",
+          "content": "以前过桥要先刷卡。今天桥已经免费了，走到原来刷卡的地方，我还是停了一下。我在等什么？"
+        },
+        {
+          "role": "assistant",
+          "content": "收费取消了，身体也许仍在等刷卡放行。停下的地方恰好是从前必须做出动作的地方。"
+        },
+        {
+          "role": "assistant",
+          "content": "看到熟悉的位置也会让人停步。这一停不能证明他找了卡，或还在等谁允许他过去。"
+        }
+      ],
+      "perspective": {
+        "version": 1,
+        "axes": [
+          {
+            "id": "scale",
+            "label": "尺度",
+            "negative": "细节",
+            "positive": "整体",
+            "placement": "x",
+            "evidence": "content"
+          },
+          {
+            "id": "concern",
+            "label": "关切",
+            "negative": "个体",
+            "positive": "群体",
+            "placement": "y",
+            "evidence": "content"
+          },
+          {
+            "id": "horizon",
+            "label": "时间",
+            "negative": "当下",
+            "positive": "长远",
+            "placement": "z",
+            "evidence": "content"
+          }
+        ],
+        "focus": {}
+      }
+    }
+  },
+  {
+    "id": "name",
+    "group": "open",
+    "prompt": "她以前总叫我小北。昨天她叫了我的全名，我愣了一下。是我们远了吗？",
+    "synthesis": {
+      "meaningVersion": 1,
+      "rootInput": "习惯昵称的人听到全名也许会感到距离，称呼变了让关系有了不同的听感。\n\n称呼也可能随场合而变。没有交代当时的场合或她的意图，不能把全名直接当作疏远。",
+      "sources": [
+        {
+          "id": "name-a",
+          "text": "习惯昵称的人听到全名也许会感到距离，称呼变了让关系有了不同的听感。",
+          "summary": "习惯昵称的人听到全名也许会感到距离，称呼变了让关系有了不同的听感",
+          "stance": "正",
+          "label": "称呼变了"
+        },
+        {
+          "id": "name-b",
+          "text": "称呼也可能随场合而变。没有交代当时的场合或她的意图，不能把全名直接当作疏远。",
+          "summary": "称呼也可能随场合而变",
+          "stance": "反",
+          "label": "语境未明"
+        }
+      ],
+      "contextMessages": [
+        {
+          "role": "user",
+          "content": "她以前总叫我小北。昨天她叫了我的全名，我愣了一下。是我们远了吗？"
+        },
+        {
+          "role": "assistant",
+          "content": "习惯昵称的人听到全名也许会感到距离，称呼变了让关系有了不同的听感。"
+        },
+        {
+          "role": "assistant",
+          "content": "称呼也可能随场合而变。没有交代当时的场合或她的意图，不能把全名直接当作疏远。"
+        }
+      ],
+      "perspective": {
+        "version": 1,
+        "axes": [
+          {
+            "id": "scale",
+            "label": "尺度",
+            "negative": "细节",
+            "positive": "整体",
+            "placement": "x",
+            "evidence": "content"
+          },
+          {
+            "id": "concern",
+            "label": "关切",
+            "negative": "个体",
+            "positive": "群体",
+            "placement": "y",
+            "evidence": "content"
+          },
+          {
+            "id": "horizon",
+            "label": "时间",
+            "negative": "当下",
+            "positive": "长远",
+            "placement": "z",
+            "evidence": "content"
+          }
+        ],
+        "focus": {}
+      }
+    }
+  },
+  {
+    "id": "subtitles",
+    "group": "open",
+    "prompt": "我翻译这段话时绕开了一个词。今天看别人的字幕，读到那个词我停了一下。是我终于懂它了吗？",
+    "synthesis": {
+      "meaningVersion": 1,
+      "rootInput": "那个词又出现，停下也许是终于找到了当初没有想到的意思。\n\n做翻译要决定怎样说，读到别人写出的词却不必作出同一个决定。能认出一个词还不等于能翻译它。",
+      "sources": [
+        {
+          "id": "subtitles-a",
+          "text": "那个词又出现，停下也许是终于找到了当初没有想到的意思。",
+          "summary": "那个词又出现，停下也许是终于找到了当初没有想到的意思",
+          "stance": "正",
+          "label": "重新看见"
+        },
+        {
+          "id": "subtitles-b",
+          "text": "做翻译要决定怎样说，读到别人写出的词却不必作出同一个决定。能认出一个词还不等于能翻译它。",
+          "summary": "做翻译要决定怎样说，读到别人写出的词却不必作出同一个决定",
+          "stance": "反",
+          "label": "两种任务"
+        }
+      ],
+      "contextMessages": [
+        {
+          "role": "user",
+          "content": "我翻译这段话时绕开了一个词。今天看别人的字幕，读到那个词我停了一下。是我终于懂它了吗？"
+        },
+        {
+          "role": "assistant",
+          "content": "那个词又出现，停下也许是终于找到了当初没有想到的意思。"
+        },
+        {
+          "role": "assistant",
+          "content": "做翻译要决定怎样说，读到别人写出的词却不必作出同一个决定。能认出一个词还不等于能翻译它。"
+        }
+      ],
+      "perspective": {
+        "version": 1,
+        "axes": [
+          {
+            "id": "scale",
+            "label": "尺度",
+            "negative": "细节",
+            "positive": "整体",
+            "placement": "x",
+            "evidence": "content"
+          },
+          {
+            "id": "concern",
+            "label": "关切",
+            "negative": "个体",
+            "positive": "群体",
+            "placement": "y",
+            "evidence": "content"
+          },
+          {
+            "id": "horizon",
+            "label": "时间",
+            "negative": "当下",
+            "positive": "长远",
+            "placement": "z",
+            "evidence": "content"
+          }
+        ],
+        "focus": {}
+      }
+    }
+  },
+  {
+    "id": "oven",
+    "group": "open",
+    "prompt": "过去面包出炉我总会数到十。今天朋友把切好的面包递给我，我也等了一下。以前的习惯还在吗？",
+    "synthesis": {
+      "meaningVersion": 1,
+      "rootInput": "过去的等待可能已成为接触面包的一部分，换了做面包的人也会出现。\n\n出炉和朋友递面包是不同的时刻。这次没说数过数，也没有说面包有多热。",
+      "sources": [
+        {
+          "id": "oven-a",
+          "text": "过去的等待可能已成为接触面包的一部分，换了做面包的人也会出现。",
+          "summary": "过去的等待可能已成为接触面包的一部分，换了做面包的人也会出现",
+          "stance": "正",
+          "label": "沿用"
+        },
+        {
+          "id": "oven-b",
+          "text": "出炉和朋友递面包是不同的时刻。这次没说数过数，也没有说面包有多热。",
+          "summary": "出炉和朋友递面包是不同的时刻",
+          "stance": "反",
+          "label": "新场合"
+        }
+      ],
+      "contextMessages": [
+        {
+          "role": "user",
+          "content": "过去面包出炉我总会数到十。今天朋友把切好的面包递给我，我也等了一下。以前的习惯还在吗？"
+        },
+        {
+          "role": "assistant",
+          "content": "过去的等待可能已成为接触面包的一部分，换了做面包的人也会出现。"
+        },
+        {
+          "role": "assistant",
+          "content": "出炉和朋友递面包是不同的时刻。这次没说数过数，也没有说面包有多热。"
+        }
+      ],
+      "perspective": {
+        "version": 1,
+        "axes": [
+          {
+            "id": "scale",
+            "label": "尺度",
+            "negative": "细节",
+            "positive": "整体",
+            "placement": "x",
+            "evidence": "content"
+          },
+          {
+            "id": "concern",
+            "label": "关切",
+            "negative": "个体",
+            "positive": "群体",
+            "placement": "y",
+            "evidence": "content"
+          },
+          {
+            "id": "horizon",
+            "label": "时间",
+            "negative": "当下",
+            "positive": "长远",
+            "placement": "z",
+            "evidence": "content"
+          }
+        ],
+        "focus": {}
+      }
+    }
+  }
+]
