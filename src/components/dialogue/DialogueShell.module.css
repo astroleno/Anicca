@@ -4092,8 +4092,13 @@
 }
 .stageNode[data-synthesis-tier]::before,
 .stageNode[data-synthesis-tier]::after { pointer-events: none; }
-.stageTrack[data-metaball-renderer="fallback"] .stageNode:is([data-synthesis-tier="focus"], [data-synthesis-tier="source"]) {
+.stageTrack[data-metaball-renderer="fallback"] .stageNode[data-synthesis-tier="focus"] {
   z-index: 2;
+}
+/* CSS paints each wash on its button. Keep the source markers in front
+   of the result's larger wash, as they are on the canvas renderer. */
+.stageTrack[data-metaball-renderer="fallback"] .stageNode[data-synthesis-tier="source"] {
+  z-index: 3;
 }
 .stageTrack[data-metaball-renderer="fallback"] .stageNode[data-synthesis-tier] {
   transition: width 240ms ease, height 240ms ease;
