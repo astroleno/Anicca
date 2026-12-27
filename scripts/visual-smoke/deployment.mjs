@@ -77,6 +77,16 @@ async function checkRendererSelection(browser, baseUrl, setActivePage) {
       const guide = page.getByRole("button", { name: "关闭提示", exact: true }); if (await guide.isVisible()) await guide.click();
       await page.getByRole("button", { name: "更多", exact: true }).click();
       assert.equal(await page.getByRole("link", { name: "视觉实验", exact: true }).getAttribute("href"), "/Anicca/labs");
+      const light = page.getByRole("radio", { name: "浅色", exact: true });
+      const dark = page.getByRole("radio", { name: "深色", exact: true });
+      if (spec.hasTouch) await light.tap(); else await light.click();
+      assert(await light.isChecked());
+      await light.press("ArrowRight");
+      assert(await dark.isChecked());
+      assert(await dark.evaluate(option => option === document.activeElement));
+      assert.equal(await page.evaluate(() => localStorage.getItem("anicca.dialogue.appearance.v1")), "dark");
+      await dark.press("ArrowLeft");
+      assert(await light.isChecked());
       for (const [label, mode, backend] of [["TSL WebGL2", "tsl-webgl", "webgl2"], ["原版", "original", "original"], ["TSL 自动", "tsl", undefined]]) {
         await page.getByRole("radio", { name: label, exact: true }).check();
         await ready(backend);
@@ -95,7 +105,7 @@ async function checkRendererSelection(browser, baseUrl, setActivePage) {
       assert.equal(new URL(page.url()).pathname, "/Anicca");
       assert.deepEqual(errors, []);
       results.push({ name: spec.name, selectedBackend, passed: true,
-        checks: ["manual-original", "manual-tsl-webgl2", "manual-tsl-auto", "selection-persists-after-refresh", "simulated-context-loss-falls-back-to-original", "prefixed-labs-link"] });
+        checks: ["theme-pointer-and-arrow-keys", "manual-original", "manual-tsl-webgl2", "manual-tsl-auto", "selection-persists-after-refresh", "simulated-context-loss-falls-back-to-original", "prefixed-labs-link"] });
     } finally { await context.close(); }
   }
   return results;

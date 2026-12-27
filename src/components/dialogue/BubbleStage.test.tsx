@@ -1,6 +1,7 @@
 import { johariThinkingSpace } from "@/features/perspectives/model";
 import { act, createEvent, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { BubbleStage } from "@/components/dialogue/BubbleStage";
+import { BranchGraphStore } from "@/store/branchGraph";
 import { useDialogueUiStore } from "@/features/dialectic/store";
 import { DialogueStageNode } from "@/features/dialectic/viewModel";
 import { spatialStagePoint, publishSpatialFrame } from "./liquid/space";
@@ -1572,6 +1573,25 @@ describe("BubbleStage", () => {
       seedX: 50, seedY: 50, sourceColors: [ordered[0].semanticColor!, ordered[1].semanticColor!]
     }]} focusNodeId="both" />);
     expect(screen.getByTestId("dialogue-stage-node-both")).toHaveAttribute("data-seed-source-colors", pending);
+  });
+
+  it("keeps both pigments in the graph's actual saved order when combining 反 before 正", () => {
+    const store = new BranchGraphStore();
+    const first = store.createIndependentAssistant({ branchType: "反", text: "先选冷色" });
+    const second = store.createIndependentAssistant({ branchType: "正", text: "再选暖色" });
+    const nodes: DialogueStageNode[] = [
+      { id: first, label: "先选冷色", kind: "assistant", branchType: "反", relation: "child", seedX: 75, seedY: 55, semanticColor: [.5, .7, .95] },
+      { id: second, label: "再选暖色", kind: "assistant", branchType: "正", relation: "child", seedX: 25, seedY: 55, semanticColor: [.95, .7, .5] }
+    ];
+    render(<BubbleStage layoutKey="reverse-merge" onSelect={vi.fn()} nodes={nodes} focusNodeId={first}
+      pendingPreview={{ kind: "synthesis", thesisId: first, antithesisId: second, label: "两段" }} />);
+    const pending = screen.getByTestId("dialogue-stage-pending-synthesis-node");
+    expect(pending).toHaveAttribute("data-liquid-origins", JSON.stringify([first, second]));
+    const saved = store.createSynthesisAssistant([first, second], { text: "共同处" });
+    const order = store.getGraph().nodes[saved].meta!.sourceNodeIds!;
+    expect(order).toEqual([second, first]);
+    expect(pending).toHaveAttribute("data-seed-source-colors",
+      order.map(id => nodes.find(node => node.id === id)!.semanticColor!.join(" ")).join(","));
   });
 
   it("does not pile sources that already sit close onto their forming 合", () => {

@@ -11,6 +11,7 @@ import { LIQUID_DWELL_MS } from "@/features/dialectic/liquidInteraction";
 import { useStageTouchNavigation } from "./useStageTouchNavigation";
 import { useCoarsePointer } from "./useCoarsePointer";
 import { seedTitle } from "@/features/dialectic/seedTitle";
+import { synthesisSourceRank } from "@/features/dialectic/meaning";
 import { stageGestureHint } from "@/features/dialectic/platform";
 import { placeSeeds, separateCompactSeeds } from "@/features/dialectic/seedPlacement";
 import { DialogueStageNode, DialogueSynthesisAction } from "@/features/dialectic/viewModel";
@@ -1161,9 +1162,10 @@ export function BubbleStage({
     const { thesis, antithesis } = pendingSynthesisMark;
     const color = ({ node }: typeof thesis) =>
       node.semanticColor ?? semanticSeedColor(stageSeedRole(node), node.generation, seedColorPolarity(node.perspective));
-    // The result slots, citations and saved source identities all use the
-    // request order. Crossing the two drops must not flip the new pearl.
-    pendingSourceColors = [color(thesis), color(antithesis)];
+    // The graph reorders unlike stances on save. Follow that order for
+    // pigment only, keeping the gesture, request and origin IDs untouched.
+    pendingSourceColors = synthesisSourceRank(thesis.node.branchType) > synthesisSourceRank(antithesis.node.branchType)
+      ? [color(antithesis), color(thesis)] : [color(thesis), color(antithesis)];
   }
   const pendingBranchOrigin = pendingAnchor?.node.id || (nodes.length === 0 ? "empty-root" : undefined);
   const spaceControls = nodes.length > 0 && metaballRendererState !== "fallback" ? (

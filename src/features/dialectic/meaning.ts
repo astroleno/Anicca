@@ -1,5 +1,10 @@
-import type { Graph } from "@/types/anicca";
+import type { BranchType, Graph } from "@/types/anicca";
 import { normalizeThinkingSpace, type ThinkingSpace } from "@/features/perspectives/model";
+
+/** Shared by the saved source slots and the forming pearl. Keep ties in selection order. */
+export function synthesisSourceRank(branch?: BranchType) {
+  return branch === "正" ? 0 : branch === "反" ? 1 : branch === "合" ? 2 : 3;
+}
 
 /** A model's account of this step, never a claim about what the user believes. */
 export function readUnderstandingChange(value: unknown): string | undefined {

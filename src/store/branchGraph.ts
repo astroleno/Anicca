@@ -2,7 +2,7 @@ import { AniccaNode, AniccaNodeMeta, BranchType, Edge, Graph, createEmptyGraph }
 import { normalizeSeedPerspective, normalizeThinkingSpace } from "@/features/perspectives/model";
 import { normalizePolarityOrigin, polarityFrame, type PolarityOrigin } from "@/features/perspectives/polarity";
 import type { ThinkingSpace } from "@/features/perspectives/model";
-import { readUnderstandingChange, readDeferredDraft, deferredSyntheses, type DeferredSynthesis } from "@/features/dialectic/meaning";
+import { readUnderstandingChange, readDeferredDraft, deferredSyntheses, synthesisSourceRank, type DeferredSynthesis } from "@/features/dialectic/meaning";
 import { readAnnotation, readInquiryOrigin, inquiryLabel, type InquiryOrigin, type AnnotationTarget } from "@/features/dialectic/inquiry";
 import { quoteExcerpt } from "@/features/dialectic/outputContract";
 import { readEvidence, type ReadingEvidence } from "@/features/dialectic/readingEvidence";
@@ -251,7 +251,7 @@ export class BranchGraphStore {
     }
 
     const normalizedSourceIds = [...sourceNodes]
-      .sort((left, right) => this.branchOrder(left.branchType) - this.branchOrder(right.branchType))
+      .sort((left, right) => synthesisSourceRank(left.branchType) - synthesisSourceRank(right.branchType))
       .map((node) => node.id);
 
     const evidence = readEvidence(opts?.readingEvidence);
@@ -404,13 +404,6 @@ export class BranchGraphStore {
     if (input.fissionFrame) meta.fissionFrame = normalizeThinkingSpace(input.fissionFrame);
     if (input.fissionGroupId) meta.fissionGroupId = input.fissionGroupId;
     return Object.keys(meta).length ? meta : undefined;
-  }
-
-  private branchOrder(branchType?: BranchType): number {
-    if (branchType === "正") return 0;
-    if (branchType === "反") return 1;
-    if (branchType === "合") return 2;
-    return 99;
   }
 
   private emit() {

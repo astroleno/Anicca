@@ -4530,18 +4530,24 @@
 }
 .shell[data-theme="dark"] .stageTrack:not([data-metaball-renderer="ready"]) .stageNode[data-metaball-role]::before { opacity: .29; }
 .shell[data-theme="dark"] .stageTrack:not([data-metaball-renderer="ready"]) .stageNode[data-metaball-role]::after { opacity: .43; }
-.stageTrack:not([data-metaball-renderer="ready"]) .stagePendingLayer[data-opening] .stagePendingGhost {
+.stagePendingLayer[data-opening] .stagePendingGhost {
   overflow: visible;
   background: transparent;
   border: 0;
   box-shadow: none;
 }
-.stageTrack:not([data-metaball-renderer="ready"]) .stagePendingLayer[data-opening] .stagePendingGhost::after {
+.stagePendingLayer[data-opening] .stagePendingGhost::after {
   inset: -67% -78%;
   opacity: .88;
   background: radial-gradient(ellipse, var(--pending-mist) 9%, transparent 70%);
   transform: none;
   animation: none;
+}
+/* The canvas and the stage track are siblings. Keep the wash underneath
+   the title until the first canvas frame finishes its opacity transition. */
+.stageTrack[data-metaball-renderer="ready"] .stagePendingLayer[data-opening] .stagePendingGhost::after {
+  opacity: 0;
+  transition: opacity 240ms ease;
 }
 .stagePendingLayer[data-opening] .stagePendingRoot { --pending-mist: #fa80a7dc; }
 .stagePendingLayer[data-opening] .stagePendingThesis { --pending-mist: #ff945bdc; }
@@ -4549,6 +4555,7 @@
 @media (prefers-reduced-motion: reduce) {
   .stagePendingLayer[data-opening] .stagePendingGhost,
   .stagePendingLayer[data-opening] .stagePendingGhost::after { display: grid; animation: none; }
+  .stageTrack[data-metaball-renderer="ready"] .stagePendingLayer[data-opening] .stagePendingGhost::after { transition: none; }
 }
 .themeControls { margin: 14px 0 0; padding: 0 12px; border: 0; min-width: 0; }
 .themeControls legend { padding: 4px 0; font: 500 13px/1.5 var(--anicca-font-interface); }
