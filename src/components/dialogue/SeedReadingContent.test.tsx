@@ -85,6 +85,9 @@ it("releases the stage immediately while keeping outgoing reading inaccessible u
   try {
     expect(stage.inert).toBe(true);
     view.rerender(<SeedReadingContent open={false} onDismiss={dismiss}><button>继续写</button></SeedReadingContent>);
+    expect(animate).toHaveBeenLastCalledWith([
+      expect.objectContaining({ opacity: 1 }), expect.objectContaining({ opacity: 0 })
+    ], expect.objectContaining({ duration: 120 }));
     expect(stage.inert).toBe(false);
     expect(document.getElementById("dialogue-reading-drawer")).toHaveAttribute("aria-hidden", "true");
     expect(screen.queryByRole("button", { name: "继续写" })).not.toBeInTheDocument();
@@ -135,7 +138,9 @@ it("presents keyboard and restored reading immediately while retaining a brief p
     view.rerender(<SeedReadingContent motion="instant" open={false} onDismiss={dismiss}>正文</SeedReadingContent>);
     expect(document.getElementById("dialogue-reading-drawer")).toBeNull();
     view.rerender(<SeedReadingContent motion="soft" onDismiss={dismiss}>正文</SeedReadingContent>);
-    expect(animate).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({ duration: 160 }));
+    expect(animate).toHaveBeenLastCalledWith([
+      { opacity: 0.88, translate: "0px 2px" }, { opacity: 1, translate: "0px 0px" }
+    ], expect.objectContaining({ duration: 160 }));
   } finally {
     view.unmount(); if (previous) Object.defineProperty(HTMLElement.prototype, "animate", previous); else Reflect.deleteProperty(HTMLElement.prototype, "animate");
   }

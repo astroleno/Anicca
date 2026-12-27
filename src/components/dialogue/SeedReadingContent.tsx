@@ -43,9 +43,12 @@ export function SeedReadingContent({ open = true, suspended = false, originNodeI
       }
     }
 
-    const away = { opacity: 0, translate: `${origin.current.x}px ${origin.current.y}px` };
+    // Start with readable ink even if the first frame is held while the stage settles.
+    const { x, y } = origin.current;
+    const arriving = { opacity: 0.88, translate: `${Math.round(x * 0.18)}px ${Math.round(y * 0.18)}px` };
+    const away = { opacity: 0, translate: `${x}px ${y}px` };
     const resting = { opacity: 1, translate: "0px 0px" };
-    const animation = element.animate(open ? [away, resting] : [resting, away], {
+    const animation = element.animate(open ? [arriving, resting] : [resting, away], {
       duration: open ? 160 : 120,
       easing: "cubic-bezier(0.22, 1, 0.36, 1)",
       fill: "both"
