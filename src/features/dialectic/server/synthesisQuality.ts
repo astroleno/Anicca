@@ -284,7 +284,9 @@ function readAuditMissingClauses(clauses: unknown[], checks: SynthesisAudit["che
 }
 
 export function parseSynthesisAudit(outputText: string, cards: DialecticPolicyCard[]): SynthesisAudit | null {
-  const parsed = outputText ? parseStrictJsonObject(outputText) : null;
+  const envelope = parseUniqueJsonObject(outputText);
+  if (!("data" in envelope)) return null;
+  const parsed = envelope.data;
   if (!hasExactKeys(parsed, ["audit"]) || !hasExactKeys(parsed.audit, [
     "route",
     "checks",

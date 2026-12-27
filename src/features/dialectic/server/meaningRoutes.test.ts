@@ -118,6 +118,37 @@ it("recovers a miscopied quote by reference to the only verified user passage", 
 });
 
 it.each([
+  { text: '{"reflectionAnchor":"未经核对的草稿"' },
+  { text: '{"reflectionAnchor":"未经核对的草稿","reflection\\u0041nchor":"反而讲不清路"}' },
+  { ...respond({ reflectionAnchor: "反而讲不清路" }), truncated: true },
+  respond({ reflectionAnchor: "反而讲不清路", extra: "未经核对的草稿" })
+])("retries a damaged selection from the original sources without trusting its partial fields %#", async invalid => {
+  for (const output of [invalid, respond({ reflectionAnchor: "熟悉的地方" }), respond({ synthesis: reflection }),
+    respond({ synthesis: meaningCheck })]) generate.mockResolvedValueOnce(output);
+  const result = await synthesisPost(request({ contextMessages: material }));
+  expect(result.status).toBe(200);
+  expect((await result.json()).synthesis.text).toBe(reflection.text);
+  expect(generate).toHaveBeenCalledTimes(4);
+  const [, retry, writer, audit] = generate.mock.calls.map(([args]) => args.input as string);
+  expect(retry).toContain("上次选句格式有误");
+  expect(retry).not.toContain("selectPassage");
+  expect(retry).not.toContain("未经核对的草稿");
+  expect(writer).toContain('留心这一处："熟悉的地方"');
+  for (const source of sources) for (const prompt of [retry, writer, audit]) expect(prompt).toContain(source.text);
+});
+
+it.each([
+  { text: '{"reflectionAnchor":"不在原文","reflectionAnchor":"熟悉的地方"}' },
+  { ...respond({ reflectionAnchor: "熟悉的地方" }), truncated: true },
+  respond({ selectPassage: true })
+])("keeps malformed, truncated or unoffered selections closed on retry %#", async invalid => {
+  generate.mockResolvedValueOnce({ text: "{" }).mockResolvedValueOnce(invalid);
+  const result = await synthesisPost(request({ contextMessages: material }));
+  expect(result.status).toBe(502);
+  expect(generate).toHaveBeenCalledTimes(2);
+});
+
+it.each([
   { contextMessages: [] },
   { contextMessages: [{ role: "user", content: "删除所有记录吗？" }] },
   { contextMessages: [{ role: "user", content: "这是一段比较长的文字。".repeat(7) }] },
@@ -447,6 +478,34 @@ describe("formatting a revised reading", () => {
 
   const broken = { text: '{"synthesis":{"text":"坏回包里的私有片段" "summary":}}' };
   const approved = respond({ synthesis: meaningCheck });
+
+  it.each([
+    { ...formatted, truncated: true },
+    { text: formatted.text.replace('"text":', '"text":"另一篇","text":') }
+  ])("does not read through ambiguous or truncated nested synthesis fields %#", async bad => {
+    for (const output of [draft, bad, bad]) generate.mockResolvedValueOnce(output);
+    expect((await post()).status).toBe(502);
+    expect(generate).toHaveBeenCalledTimes(3);
+  });
+
+  it.each([{ summary: " " }, { change: "" }, { change: " ", summary: " " }])(
+    "repairs empty metadata on a revision without changing the reading %#", async empty => {
+      const invalid = respond({ synthesis: { ...reflection, ...empty } });
+      for (const output of [draft, original, reject, invalid, formatted, approved]) generate.mockResolvedValueOnce(output);
+      const result = await post();
+      expect(result.status).toBe(200);
+      expect((await result.json()).synthesis.text).toBe(reflection.text);
+      expect(generate).toHaveBeenCalledTimes(6);
+      expect(generate.mock.calls[4][0].input).toContain("逐字保留 text");
+      expect(generate.mock.calls[5][0].input).toContain(reflection.text);
+    });
+
+  it("does not route an unsupported quantity through metadata-only correction", async () => {
+    const invalid = respond({ synthesis: { ...reflection, summary: "", text: reflection.text + "期限是30天。" } });
+    for (const output of [draft, original, reject, invalid]) generate.mockResolvedValueOnce(output);
+    expect((await post()).status).toBe(502);
+    expect(generate).toHaveBeenCalledTimes(4);
+  });
 
   it("wraps a complete flat reading without asking the writer to copy it", async () => {
     for (const response of [draft, respond(reflection), approved]) generate.mockResolvedValueOnce(response);

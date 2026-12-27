@@ -188,7 +188,8 @@ async function generateSynthesisStage(
 
   // Only the policy gate and the passage selector specify an alternate root
   // schema that must follow the optional lens example. Ordinary writing is unchanged.
-  const rootContract = stage === "draft" && (draftCandidates?.length || usesSelectionDraft(context));
+  const selector = stage === "draft" && !draftCandidates?.length && usesSelectionDraft(context);
+  const rootContract = stage === "draft" && (draftCandidates?.length || selector);
   const withLens = (stagePrompt: string) => (rootContract ? [lensPrompt, stagePrompt] : [stagePrompt, lensPrompt])
     .filter(Boolean).join("\n\n");
   const maxOutputTokens = context.perspective ? 1800 : 1400;
@@ -197,9 +198,12 @@ async function generateSynthesisStage(
     stage === "critic" && context.meaning && !context.cards.length && !reply.truncated
       ? wrapReading(reply.text) : reply.text;
   const firstText = normalize(first);
-  const analysis = analyze(firstText);
+  // Check the original envelope before the optional coordinates are extracted.
+  // JSON.parse alone would silently keep the last of two contradictory fields.
+  const intact = !first.truncated && "data" in parseUniqueJsonObject(firstText);
+  const analysis = analyze(intact ? firstText : "");
   const accepted = Boolean(analysis.selectionOnly || analysis.synthesis || analysis.deferred);
-  trace.check(stage, accepted, false, undefined, { contractIssues: analysis.contractIssues });
+  trace.check(stage, accepted, false, undefined, { contractIssues: first.truncated ? ["synthesis_truncated"] : analysis.contractIssues });
   if (accepted) {
     return { ...analysis, outputText: firstText, usedContractRepair: false };
   }
@@ -219,13 +223,17 @@ async function generateSynthesisStage(
   // A failed quote copy must not send an open question through the full
   // decision writer. Only offer a pointer on retry, and only for a unique,
   // eligible user passage. Preserve the normal selector and writer unchanged.
-  const selectionAttempt = stage === "draft" && !draftCandidates?.length && !first.truncated
+  const selectionAttempt = selector && intact
     ? parseStrictJsonObject(perspectiveEnvelope(first.text, context.perspective).content) : null;
   const passage = selectionAttempt && Object.keys(selectionAttempt).length === 1 &&
     typeof selectionAttempt.reflectionAnchor === "string" ? onlyReflectionPassage(context) : undefined;
+  // The selection reply contains no prose to expand. On a broken envelope
+  // replay the selector, without copying an ambiguous or partial value into it.
   const selectionRepair = passage
     ? withLens(prompt + '\n上次摘录不能在用户原话中逐字找到。仍须按上面的三种情况独立判断。仅在第一种情况下改为返回 {"selectPassage":true}，代表选取用户唯一一段亲笔原文，不重新抄写。')
-    : undefined;
+    : selector && (!selectionAttempt || !("synthesis" in selectionAttempt || "deferred" in selectionAttempt))
+      ? withLens(prompt + "\n上次选句格式有误。重新判断，只返回上面三种结构之一。摘录须逐字来自用户原话，保留标点，不能拼接或增补。")
+      : undefined;
   const expansion = analysis.contractIssues.length === 1 && analysis.contractIssues[0] === "synthesis_text_underlength"
     ? buildSynthesisExpansionPrompt(context, analysis.parsed, context.perspective, reading) : null;
   const repair = await trace.generate(stage, {
@@ -233,12 +241,16 @@ async function generateSynthesisStage(
     input: selectionRepair ?? expansion ?? withLens(buildSynthesisContractRepairPrompt(context, firstText, analysis.errors, draftCandidates)),
     maxOutputTokens
   }, true, undefined, "contract");
+  if (repair.truncated || !("data" in parseUniqueJsonObject(repair.text))) {
+    trace.check(stage, false, true, undefined, { contractIssues: [repair.truncated ? "synthesis_truncated" : "synthesis_json"] });
+    return { ...analyze(""), outputText: "", usedContractRepair: true };
+  }
   const outputText = expansion ? applySynthesisExpansion(firstText, repair.text) : normalize(repair);
   if (outputText === null) {
     trace.check(stage, false, true, undefined, { contractIssues: ["synthesis_expansion"] });
     return { ...analysis, outputText: "", usedContractRepair: true };
   }
-  const repaired = analyze(outputText, repair.truncated ? undefined : passage);
+  const repaired = analyze(outputText, passage);
   trace.check(stage, Boolean(repaired.selectionOnly || repaired.synthesis || repaired.deferred), true, undefined, { contractIssues: repaired.contractIssues });
   return { ...repaired, outputText, usedContractRepair: true };
 }
@@ -429,7 +441,10 @@ export async function POST(req: NextRequest) {
             if (result.deferred) return { deferred: result.deferred, outputText: retry.text };
             return null;
           }
-          if (repaired.contractIssues[0] !== "synthesis_keys") return null;
+          // A missing or empty metadata field can use the same exact-text
+          // formatter. Never give it license to repair a content defect.
+          if (!repaired.contractIssues.length || !repaired.contractIssues.every(code =>
+            ["synthesis_keys", "synthesis_change", "synthesis_summary", "synthesis_label"].includes(code))) return null;
           const reading = repaired.parsed?.synthesis;
           if (!reading || typeof reading !== "object" || !("text" in reading) ||
             typeof reading.text !== "string" || !reading.text.trim()) return null;
@@ -473,7 +488,7 @@ export async function POST(req: NextRequest) {
         input: buildSynthesisAuditPrompt(context, synthesis),
         maxOutputTokens: 1800
       });
-      const audit = parseSynthesisAudit(auditResponse.text, cards);
+      const audit = auditResponse.truncated ? null : parseSynthesisAudit(auditResponse.text, cards);
       trace.check("audit", Boolean(audit), false, undefined, { contractIssues: audit ? [] : ["synthesis_semantic_audit"] });
       if (!audit) {
         trace.finish("invalid_output");
