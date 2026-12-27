@@ -512,6 +512,12 @@ export function buildSynthesisDraftPrompt(context: SynthesisPromptContext, candi
   ].join("\n\n");
 }
 
+// A performance followed by listening or watching can invite a question
+// about expectation. An isolated pause provides no such premise.
+function revisitingPerformance(passage = "") {
+  return /(?:练|演|弹|唱|念|写|画|讲|说|朗读|翻译|录制).{0,48}(?:现在|如今|今天|这次|这回|后来|再|重|刚才|昨天|第二天|昨晚).{0,12}(?:听|看|读|重温)/u.test(passage);
+}
+
 /** Cue the exact distinction at risk without giving the writer a conclusion. */
 function reflectionLimits(passage = "") {
   const hints: string[] = [];
@@ -562,8 +568,12 @@ function reflectionWriterPrompt(context: SynthesisPromptContext, direct: boolean
       `回到用户的原话。留心这一处：${JSON.stringify(context.reflectionAnchor)}`,
       "辨认同一句里每个动词的主语。对叙述者称你，别把旁人的动作移给你。没写、没印象都不能证明没发生。说‘仍’要有前后两次的依据。第一次提到原因就写出成立条件。",
       ...reflectionLimits(context.reflectionAnchor),
-      "用一个细节检验两种解释。问自己：即便那件事反复发生，也可能没形成预期吗？若仍可能，就写清从做过到预期还缺什么。身体与感知可以同时参与，不能把两种解释写成非此即彼。",
-      "只借写法。‘排戏时我常说错一句。如今看演出，说对时我反倒愣了一下。’可答‘台词说对了，恰恰在这儿，你愣了一下。就算你每回都知道该怎么说，嘴上也可能总说错。若要说你在等旧说法，还得看它是否成了你听惯的那句。你指得出在哪儿愣住，却未必能凭这一愣，说出自己原本等着听什么。’",
+      ...(revisitingPerformance(context.reflectionAnchor) ? [
+        "用一个细节检验两种解释。问自己：即便那件事反复发生，也可能没形成预期吗？若仍可能，就写清从做过到预期还缺什么。身体与感知可以同时参与，不能把两种解释写成非此即彼。",
+        "只借写法。‘排戏时我常说错一句。如今看演出，说对时我反倒愣了一下。’可答‘台词说对了，恰恰在这儿，你愣了一下。就算你每回都知道该怎么说，嘴上也可能总说错。若要说你在等旧说法，还得看它是否成了你听惯的那句。你指得出在哪儿愣住，却未必能凭这一愣，说出自己原本等着听什么。’",
+      ] : [
+        "找准能区分两种解释的一处原词。把它换成另一边的说法，会多承诺什么，又会丢掉什么？让这个差别回答原来的问句。保留动作的先后或同时关系。原话若没提供过去的参照，就不能断言延续或改变。"
+      ]),
       "直接回信，写成一小段。落在换种解释仍能成立的发现上。不补感受之前、之后或心里发生的事。正文约 120 字，摘要只留原句支持的关系，保留原主语，不写推测的成因。只交一个 JSON。"
     ].join("\n\n");
   }
@@ -604,7 +614,9 @@ function reflectionWriterPrompt(context: SynthesisPromptContext, direct: boolean
     deferred,
     REFLECTION_LENGTH_RULE,
     ...(!direct && !context.rereading && reportedPause(context.reflectionAnchor ?? "") ? [
-      "保留原话的停顿和主语。反复做过不等于已经形成预期。让两种解释都能说明的部分落在原句上，不给感受补时长或对象。摘要也只写这一层。"
+      revisitingPerformance(context.reflectionAnchor)
+        ? "保留原话的停顿和主语。反复做过不等于已经形成预期。让两种解释都能说明的部分落在原句上，不给感受补时长或对象。摘要也只写这一层。"
+        : "保留原话中动作的主语和先后。不要给停顿补时长、对象或来历。摘要也只写有依据的部分。"
     ] : []),
     "直接写出词和动作，别统计人数、字数、次数或读法的数量。原有数量仍只修饰原来的事。",
     context.rereading

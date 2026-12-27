@@ -858,6 +858,9 @@ describe("independently evidenced changes for short pairs", () => {
     expect(writer).toContain("停了一下");
     expect(writer).toContain("别换算成拍数");
     expect(writer).toContain("照用‘停了一下’");
+    expect(writer).not.toContain("听惯");
+    expect(writer).not.toContain("从做过到预期");
+    expect(correction).not.toContain("已经形成预期");
     expect(writer).toContain("不补感受之前、之后或心里发生的事");
     expect(correction).toContain("没有量出");
     expect(audit).toContain(short.text);
