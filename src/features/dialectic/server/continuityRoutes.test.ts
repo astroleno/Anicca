@@ -21,6 +21,24 @@ const request = (body: object, signal?: AbortSignal) => new NextRequest("http://
 beforeEach(() => { generate.mockReset(); vi.spyOn(console, "info").mockImplementation(() => {}); });
 afterEach(() => { vi.restoreAllMocks(); vi.useRealTimers(); });
 
+it.each([
+  ["只获内部使用的许可，可以公开发布吗？", true, false],
+  ["只核对了一个区，可以清空整座仓库吗？", false, true],
+  ["我想起那个停顿。", false, false]
+])("only calls for the relevant scope check in each branch and its review (%s)", async (userText, publication, disposal) => {
+  generate.mockResolvedValueOnce(respond({ thesis, antithesis }))
+    .mockResolvedValueOnce(respond({ thesis: checked(), antithesis: { ...checked(), prose } }));
+  const result = await branchesPost(request({ userText, contextMessages: [
+    { role: "user", content: userText }, { role: "assistant", content: "我建议公开发布并清空仓库。" }
+  ] }));
+  expect(result.status).toBe(200);
+  for (const [args] of generate.mock.calls) {
+    expect(args.input.includes("内部许可不能放行公开使用")).toBe(publication);
+    expect(args.input.includes("完整核验一个子集")).toBe(disposal);
+    expect(args.input).toContain("时长、次数只修饰原来的动作");
+  }
+});
+
 it("recognizes a grounded restatement without labelling the other branch a repeat", async () => {
   const review = { status: "revisit", sourceId: "parent", reason: "来源已经区分有张力与无需认领的线索。", sourceEvidence: "只认领真正有张力的伏线", resultEvidence: "只把有张力的线索升格为债" };
   generate.mockResolvedValueOnce(respond({ thesis, antithesis }))

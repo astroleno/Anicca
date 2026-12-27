@@ -10,7 +10,7 @@ import { normalizeDialecticLabel, normalizeDialecticSummary } from "@/features/d
 import { readUnderstandingChange, UNDERSTANDING_CHANGE_PROMPT } from "@/features/dialectic/meaning";
 import { readComparisonSeeds } from "@/features/dialectic/novelty";
 import type { ComparisonSeed } from "@/features/dialectic/novelty";
-import { BRANCH_PROSE_RULE, CONDITION_DIRECTION_RULE, OPEN_REFLECTION_PROSE_RULE, ReviewerProtocolError, finalizeMeaning, userReportedMaterial } from "@/features/dialectic/server/meaningReview";
+import { BRANCH_PROSE_RULE, CONDITION_DIRECTION_RULE, OPEN_REFLECTION_PROSE_RULE, ReviewerProtocolError, disposalScopeReminder, finalizeMeaning, publicationScopeReminder, userReportedMaterial } from "@/features/dialectic/server/meaningReview";
 
 type ContextMessage = {
   role?: string;
@@ -164,6 +164,12 @@ function continuationPrompt(current: string, history: string, comparisons: Compa
   ].filter(Boolean).join("\n");
 }
 
+function branchScope(userText: string, messages: unknown) {
+  const user = userReportedMaterial(messages) || (hasAssistantContext(messages) ? "" : userText);
+  const rules = [...publicationScopeReminder(user), ...disposalScopeReminder(user)];
+  return rules.length ? [...rules, "这两段会被分开阅读。各自把当前能做和须暂缓的部分写完整。两条路都必须符合已知条件，张力可以来自边界内不同的取舍。"] : [];
+}
+
 function buildBranchesPrompt(userText: string, contextMessages: unknown, perspective?: ThinkingSpace, meaning = false, comparisons: ComparisonSeed[] = []): string {
   const serializedContext = serializeContextMessages(contextMessages);
   const sections = [
@@ -174,6 +180,7 @@ function buildBranchesPrompt(userText: string, contextMessages: unknown, perspec
     meaning ? BRANCH_PROSE_RULE : "",
     meaning ? OPEN_REFLECTION_PROSE_RULE : "",
     meaning ? CONDITION_DIRECTION_RULE : "",
+    ...(meaning ? branchScope(userText, contextMessages) : []),
     "thesis.text 与 antithesis.text 必须分别是 120–220 个中文字符，建议各写 150–180 字，给长度上限留余量。summary 必须是单行摘要，label 必须是 8 个字符以内的中文短标签；不要在 label 中写解释、冒号、下划线或长短语。",
     "最高优先级是当前输入和历史实际写出的事实、拒绝、禁止与资源上限。不得为了正反对称绕过它们，也不得凭空添加题设没有的禁令。已被排除的一侧可说明吸引力与成立条件，但必须明确当前不可采用，不能先建议执行再把越界写成可接受代价。",
     consentBoundaryFor(userText, serializedContext, hasAssistantContext(contextMessages)),
@@ -221,6 +228,7 @@ function buildBranchesRepairPrompt(
     meaning ? BRANCH_PROSE_RULE : "",
     meaning ? OPEN_REFLECTION_PROSE_RULE : "",
     meaning ? CONDITION_DIRECTION_RULE : "",
+    ...(meaning ? branchScope(userText, contextMessages) : []),
     "每个 text 含标点必须为 120–220 个字符，目标各 160–190 字。过长删次要情节、旁支解释和重复结论，但不能缩到 120 字以下；过短则展开已有理由与关键边界。每侧留一个主张、一段理由和一个边界，决策还保留关键代价与失效条件。感受和创意不改成执行方案，不添加新事实。",
     "summary 必须单行；label 必须是 1–8 个字符的中文短标签；stance 分别严格为‘正’与‘反’。",
     "压缩时保留假设和不确定性标记；不把假设改成事实，不添加未给定的时间门槛。感受题讨论解释的前提，不评判当事人品格或推断隐藏动机。创作必须保留题设的‘只能、不能、先于’等边界，不能扩展被排除的能力。",

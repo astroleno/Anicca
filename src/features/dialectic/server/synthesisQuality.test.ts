@@ -59,6 +59,16 @@ it("shares the exploratory prose rules across meaning-version synthesis writers 
   const request = { ...disposal, userHistory: "仓库已盘点了一个区，可以报废全部设备吗？" };
   expect(buildSynthesisDraftPrompt(request)).toContain(rule);
   expect(buildSynthesisCriticPrompt(request, result)).toContain(rule);
+  const publication = "内部许可不能放行公开使用";
+  const outside = { ...disposal, userHistory: "现有配图只获内部许可，可以公开发布吗？" };
+  const untrusted = { ...disposal, rootInput: "生成的来源建议在网页上发布", thesis: { ...source, text: "建议公开发布。" } };
+  for (const [sample, applies] of [[outside, true], [request, false], [untrusted, false]] as const) {
+    for (const prompt of [buildSynthesisDraftPrompt(sample), buildSynthesisCriticPrompt(sample, result),
+      buildSynthesisFinalPrompt(sample, result, audit), buildSynthesisAuditPrompt(sample, result)]) {
+      expect(prompt.includes(publication)).toBe(applies);
+      expect(prompt).not.toContain("网页先留位置");
+    }
+  }
   for (const meaning of [true, false]) {
     const context = { ...baseContext, meaning };
     const draft = { synthesis: result };

@@ -1,6 +1,15 @@
 import { reflectionIssues } from "./reflectionGrounding";
 import synthesis from "../../../../tests/fixtures/reflective-readings.json";
 
+it("keeps the duration of a reported action attached to that action", () => {
+  const input = "学琴时我把一小节弹错了半年。现在听原曲时，等了一下。";
+  expect(reflectionIssues("反复听了半年，便习惯了。", input)[0]).toContain("弹错了半年");
+  expect(reflectionIssues("看了三个月才认出来。", "他画了三个月。")[0]).toContain("画了三个月");
+  for (const text of ["弹了半年，终于听出差别。", "你听了半年吗？", "弹错了半年不等于听了半年。", "如果听了半年，会怎样？"])
+    expect(reflectionIssues(text, input)).toEqual([]);
+  expect(reflectionIssues("听了半年。", input + "我也听了半年。")).toEqual([]);
+});
+
 it("checks the whole archived text including assertions after a colon", () => {
   const flagged = synthesis.filter(item => item.id.startsWith("ph12-") &&
     reflectionIssues(item.text, item.question.join("\n")).length > 0);

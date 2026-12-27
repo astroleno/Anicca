@@ -7,6 +7,28 @@ const directQuote = /(?:你|您|原文|原句)(?:在文中)?(?:写下|写道|写
 const actor = /(?:你们?|我们?|您|她们?|他们?|孩子|朋友|同伴|家人|同事|父亲|母亲|爸爸|妈妈)(?:此刻|当时|已经|正好|还在|正在|又|还|也|便|才|就|曾|先|开始|一直|突然|终于|慢慢地?){0,3}(?:在[^，。！？；、\n]{1,8}?)?(站着|坐着|躺着|蹲着|跪着|站在|坐在|躺在|蹲在|跪在|站起|坐下|蹲下|起身|停下|停住|停步|驻足|回头|转身|转过身|转过头|抬头|低头|仰头|点头|摇头|伸手|挥手|招手|推开|关上|走进|走出|跑向|跑到|抱住|拉住|握住|放开)/gu;
 const notAnAssertion = /(?:假如|如果|假设|例如|若是|倘若|也许|可能|仿佛|好像|比方|想象|设想|不一定|没有|并非|不曾|未必|并未|未写|没写)/u;
 
+// Only flag an explicit duration that moves between performing an action
+// and perceiving it. Paraphrases, questions and deductions stay with the reviewer.
+const timedAction = /(听|看|演奏|弹|唱|写|画|讲|说)(?:错|对)?了((?:半|[零一二三四五六七八九十百两\d]{1,5})个?(?:小时|分钟|年|月|周|天|秒))(?![前后])/gu;
+const perception = (verb: string) => verb === "听" || verb === "看";
+
+export function durationIssues(text: string, userMaterial: string): string[] {
+  const stated = [...userMaterial.matchAll(timedAction)];
+  if (!stated.length) return [];
+  const issues = new Set<string>();
+  for (const clause of text.split(/[。；！\n]/u)) {
+    if (/[?？]/u.test(clause)) continue;
+    for (const match of clause.matchAll(timedAction)) {
+      const prefix = clause.slice(0, match.index);
+      if (notAnAssertion.test(prefix) || /若|假使|未说|并不|不等于|不代表|不能|推不出|不足以/u.test(prefix)) continue;
+      const same = stated.filter(entry => entry[2] === match[2]);
+      if (!same.length || same.some(entry => perception(entry[1]) === perception(match[1]))) continue;
+      issues.add("原话写的是“" + same[0][0] + "”，不能据此写成“" + match[0] + "”。保留时长原来修饰的动作。");
+    }
+  }
+  return [...issues];
+}
+
 function containsMotion(material: string, action: string) {
   if (material.includes(action)) return true;
   // Aspect and posture complement are not new actions by themselves.
@@ -16,7 +38,7 @@ function containsMotion(material: string, action: string) {
 }
 
 export function reflectionIssues(text: string, userMaterial: string): string[] {
-  const issues = new Set<string>();
+  const issues = new Set(durationIssues(text, userMaterial));
   for (const [, quote] of text.matchAll(directQuote)) {
     if (!userMaterial.includes(quote)) issues.add(`“${quote}”没有出现在用户原话中。直接引语逐字照录，转述不能冒充原话。`);
   }
