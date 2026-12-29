@@ -105,7 +105,11 @@ export async function runSeedViewport(browser, viewport, { baseUrl, outputDir, s
     await select(a);
     await page.getByRole("button", { name: "组合", exact: true }).click();
     const snapshot = await graph();
-    await page.getByTestId("dialogue-panel").getByRole("button", { name: `${snapshot.nodes[b].branchType || "想法"} ${snapshot.nodes[b].meta?.label || snapshot.nodes[b].text.slice(0, 14)}`, exact: true }).click();
+    // A matching passage adds both excerpts to the option's accessible name.
+    const target = snapshot.nodes[b];
+    const label = `${target.branchType || "想法"} ${target.meta?.label || target.text.slice(0, 14)}`;
+    const choices = page.getByRole("group", { name: "选择组合对象", exact: true });
+    await choices.getByRole("button", { name: label }).click();
   };
   let completed = false;
   try {

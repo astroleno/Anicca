@@ -1054,19 +1054,22 @@ async function ensureMetaballWebglFallback(browser) {
   const root = page.getByTestId("dialogue-stage-node-user_root_1");
   const fallbackMetrics = await root.evaluate((element) => {
     const rect = element.getBoundingClientRect();
-    const style = getComputedStyle(element);
+    // The interactive button stays transparent. Check the actual painted
+    // surface and the softer light beyond its hit area independently.
+    const hasPaint = pseudo => {
+      const layer = getComputedStyle(element, pseudo);
+      return layer.content !== "none" && layer.display !== "none" && layer.visibility === "visible" &&
+        Number(layer.opacity) > 0 && parseFloat(layer.width) > 0 && parseFloat(layer.height) > 0 &&
+        layer.backgroundImage !== "none";
+    };
     return {
       width: rect.width,
       height: rect.height,
-      backgroundImage: style.backgroundImage,
-      backgroundColor: style.backgroundColor
+      surface: hasPaint("::before"),
+      mist: hasPaint("::after")
     };
   });
-  if (
-    fallbackMetrics.width < 44 ||
-    fallbackMetrics.height < 44 ||
-    (fallbackMetrics.backgroundImage === "none" && fallbackMetrics.backgroundColor === "rgba(0, 0, 0, 0)")
-  ) {
+  if (fallbackMetrics.width < 44 || fallbackMetrics.height < 44 || !fallbackMetrics.surface || !fallbackMetrics.mist) {
     throw new Error(`CSS fallback blob is not visible: ${JSON.stringify(fallbackMetrics)}`);
   }
 
