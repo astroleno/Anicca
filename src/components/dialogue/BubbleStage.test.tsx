@@ -1475,12 +1475,17 @@ describe("BubbleStage", () => {
     const pending = { kind: "branches" as const, anchorNodeId: null, prompt: "一个想法" };
     const { rerender } = render(<BubbleStage {...props} />);
     const track = screen.getByTestId("dialogue-stage-track");
+    const wash = screen.getByTestId("dialogue-opening-wash");
+    expect(wash).toHaveAttribute("aria-hidden", "true");
     expect(screen.queryByTestId("dialogue-metaball-canvas")).not.toBeInTheDocument();
     rerender(<BubbleStage {...props} emptyDraftLength={8} rendererMode="tsl" />);
     expect(screen.getByTestId("dialogue-empty-stage-hint")).toHaveAttribute("data-forming", "true");
     expect(screen.queryByTestId("dialogue-metaball-canvas")).not.toBeInTheDocument();
 
     rerender(<BubbleStage {...props} pendingPreview={pending} rendererMode="tsl" rendererPreferenceReady={false} />);
+    expect(screen.getByTestId("dialogue-opening-wash")).toBe(wash);
+    expect(wash).toHaveAttribute("data-pending", "true");
+    expect(wash.style.getPropertyValue("--draft")).toBe("0.083");
     expect(screen.getByTestId("dialogue-stage-pending-thesis")).toBeInTheDocument();
     expect(screen.getByTestId("dialogue-stage-pending-antithesis")).toBeInTheDocument();
     expect(screen.queryByTestId("dialogue-metaball-canvas")).not.toBeInTheDocument();
@@ -1490,6 +1495,8 @@ describe("BubbleStage", () => {
     rerender(<BubbleStage {...props} emptyDraftLength={8} rendererMode="original" />);
     expect(screen.getByTestId("dialogue-empty-stage-hint")).toBeInTheDocument();
     expect(screen.queryByTestId("dialogue-metaball-canvas")).not.toBeInTheDocument();
+    expect(screen.getByTestId("dialogue-opening-wash")).toBe(wash);
+    expect(wash).not.toHaveAttribute("data-pending");
     metaballLayerMock.state = "loading";
 
     rerender(<BubbleStage {...props} pendingPreview={pending} rendererMode="original" />);
@@ -1499,6 +1506,7 @@ describe("BubbleStage", () => {
 
     const root: DialogueStageNode = { id: "root", label: "一个想法", kind: "user", relation: "focus", seedX: 50, seedY: 42 };
     rerender(<BubbleStage {...props} nodes={[root]} focusNodeId="root" rendererMode="original" />);
+    expect(wash).not.toBeInTheDocument();
     expect(screen.getByTestId("dialogue-metaball-canvas")).toBe(retryCanvas);
     expect(screen.getByTestId("dialogue-stage-node-root")).toBeInTheDocument();
   });

@@ -1379,10 +1379,7 @@ export function BubbleStage({
                 <button type="button" className={styles.emptySeed}
                   aria-label="写下第一句，点此输入一个想法" data-testid="dialogue-empty-stage-hint"
                   data-forming={emptyDraftLength > 0 ? "true" : undefined}
-                  style={{ "--draft": Math.min(1, emptyDraftLength / 48).toFixed(3) } as CSSProperties}
                   onClick={() => onPrimaryAction?.(null)}>
-                  <span className={styles.emptySeedBody} aria-hidden="true" />
-                  <span className={styles.emptySeedPearl} aria-hidden="true" />
                   <span className={styles.emptySeedCue} aria-hidden="true"><StageIcon name="write" />写下第一句</span>
                   {quiet && emptyDraftTitle && <span className={styles.openingTitle} aria-hidden="true">{emptyDraftTitle}</span>}
                   <span className={styles.screenReaderOnly}>{emptyStageHint}</span>
@@ -1398,6 +1395,13 @@ export function BubbleStage({
                 ) : null}
               </>
             ) : null}
+            {opening && (
+              <span className={styles.openingWash} data-testid="dialogue-opening-wash" aria-hidden="true"
+                data-pending={pendingBranchNodes ? "true" : undefined}
+                style={{ "--draft": Math.min(1, (pendingBranchNodes?.prompt.length ?? emptyDraftLength) / 48).toFixed(3) } as CSSProperties}>
+                <span className={styles.emptySeedBody} />
+              </span>
+            )}
             {invitations.map(invitation => {
               const chosen = thinkingSpace?.focus["johari-self"] === invitation.self && thinkingSpace.focus["johari-others"] === invitation.others;
               return <button key={invitation.label} type="button" className={styles.readingInvitation}

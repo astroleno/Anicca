@@ -3840,122 +3840,133 @@
 .screenReaderOnly { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; pointer-events: none; }
 .emptyStagePrompt { position: absolute; z-index: 2; left: 50%; top: 38%; transform: translate(-50%, -50%); width: max-content; max-width: calc(100% - 48px); min-height: 44px; padding: 8px 0; border: 0; border-radius: 0; background: transparent; color: var(--text); font: 14px/1.8 var(--anicca-font-literary); letter-spacing: .12em; text-align: center; cursor: text; }
 .emptyStagePrompt:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 6px; }
-/* The first seed's colour spreads independently of the button's hit area. */
-.emptySeed {
-  --draft: 0;
+/* The first seed is DOM-only. A pair of warm and cool reflections emerge
+   with the draft without starting another canvas or animation loop. */
+.emptySeed, .openingWash {
   position: absolute;
-  z-index: 2;
   top: 40%;
   left: 50%;
   width: clamp(130px, 25vmin, 220px);
   aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+}
+.openingWash {
+  pointer-events: none;
+  transition: opacity 240ms ease;
+}
+.stageTrack:is([data-metaball-renderer="ready"], [data-metaball-renderer="fallback"]) .openingWash[data-pending] {
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 240ms ease, visibility 0s 240ms;
+}
+.emptySeed {
+  z-index: 2;
   padding: 0;
   border: 0;
   border-radius: 50%;
   color: var(--muted);
   background: transparent;
-  transform: translate(-50%, -50%);
   cursor: text;
   -webkit-tap-highlight-color: transparent;
 }
 .emptySeedBody {
-  --rose-mist: #ff819b;
-  --warm-mist: #ffa06c;
-  --cool-mist: #61bdec;
   position: absolute;
-  inset: -48% -61%;
-  pointer-events: none;
+  inset: 5%;
+  border-radius: 49% 51% 47% 53% / 54% 48% 52% 46%;
   background:
-    radial-gradient(ellipse 39% 44% at 47% 47%, var(--rose-mist) 8%, transparent 96%),
-    radial-gradient(ellipse 28% 37% at 61% 62%, #ed89ba, transparent 97%);
-  opacity: calc(.90 + var(--draft) * .10);
-  transform: scale(calc(.96 + var(--draft) * .14));
-  transition: transform 640ms cubic-bezier(.22, 1, .36, 1), opacity 360ms ease;
+    radial-gradient(ellipse 46% 22% at 48% 89%, #fff7f2ba, transparent 98%),
+    radial-gradient(ellipse 49% 60% at 72% 33%, #d7f3ffda, transparent 93%),
+    radial-gradient(ellipse 53% 51% at 24% 65%, #ffe2ceb8, transparent 96%),
+    radial-gradient(ellipse at 57% 71%, #9984bf, #c8bada 49%, #e9e5f6 75%);
+  box-shadow:
+    inset 2px 3px 5px #ffffffab,
+    inset -4px -6px 14px #9687b952,
+    inset 2px -9px 7px #fff4f496,
+    0 3px 14px #796c9a16,
+    0 12px 54px #b2a0cf28;
+  opacity: calc(.86 + var(--draft) * .14);
+  transform: scale(calc(.96 + var(--draft) * .16));
+  transition: transform 680ms cubic-bezier(.22, 1, .36, 1), opacity 280ms ease, border-radius 600ms ease;
   animation: emptySeedBreath 7.2s ease-in-out infinite;
 }
 .emptySeedBody::before, .emptySeedBody::after {
   content: "";
   position: absolute;
   inset: 0;
-  opacity: calc(.87 + var(--draft) * .13);
-  transition: transform 720ms cubic-bezier(.22, 1, .36, 1), opacity 440ms ease;
-  animation: mistDrift 10s ease-in-out alternate infinite;
+  border-radius: inherit;
 }
 .emptySeedBody::before {
   background:
-    radial-gradient(ellipse 31% 32% at 34% 67%, var(--warm-mist) 3%, transparent 98%),
-    radial-gradient(ellipse 26% 34% at 31% 43%, #ff997f99, transparent 96%);
-  transform: translateX(calc(var(--draft) * -9%)) rotate(calc(var(--draft) * -8deg));
+    radial-gradient(ellipse 9% 4% at 39% 12%, #fff9, transparent),
+    radial-gradient(ellipse 31% 18% at 43% 16%, #fffc, transparent),
+    radial-gradient(ellipse 49% 39% at 43% 24%, #fff8, transparent),
+    radial-gradient(ellipse 14% 36% at 86% 60%, #fff7, transparent);
+  transform: rotate(-26deg);
 }
 .emptySeedBody::after {
-  background: radial-gradient(ellipse 32% 35% at 68% 38%, var(--cool-mist) 4%, transparent 98%);
-  transform: translateX(calc(var(--draft) * 9%)) rotate(calc(var(--draft) * 12deg));
-  animation-delay: -6s;
-  animation-direction: alternate-reverse;
-}
-.emptySeedPearl {
-  position: absolute;
-  inset: 4%;
-  pointer-events: none;
-  border-radius: 48% 52% 54% 46% / 55% 44% 56% 45%;
   background:
-    radial-gradient(ellipse 26% 15% at 36% 16%, #fffc, transparent),
-    radial-gradient(ellipse 31% 17% at 69% 86%, #fff5dd7d, transparent),
-    radial-gradient(ellipse at 50% 45%, #fff3f54a 40%, #ffedf57a 67%, transparent 72%);
-  box-shadow: inset 5px 7px 20px #fff6, inset -6px -5px 17px #ad6a9647;
-  filter: blur(1.8px);
-  opacity: .79;
-  transform: rotate(-19deg) scale(calc(1 - var(--draft) * .12));
-  transition: transform 520ms ease, opacity 420ms ease;
+    radial-gradient(ellipse 34% 38% at 28% 57%, #eea67c, transparent),
+    radial-gradient(ellipse 42% 39% at 72% 45%, #73b0d5, transparent);
+  opacity: calc(.08 + var(--draft) * .6);
+  transition: opacity 600ms ease;
 }
-.emptySeedCue, .openingTitle {
-  display: inline-flex;
-  justify-content: center;
-  align-items: center;
-  gap: 7px;
+.openingTitle {
   position: absolute;
-  left: 50%;
   top: 50%;
-  min-height: 44px;
-  width: max-content;
+  left: 50%;
   transform: translate(-50%, -50%);
+  width: max-content;
+  pointer-events: none;
   color: var(--caption-ink);
   font: 500 clamp(16px, 2.3vmin, 20px)/1.5 var(--anicca-font-literary);
   letter-spacing: .065em;
   white-space: nowrap;
+}
+.stagePendingLayer[data-opening] { z-index: 1; }
+.stagePendingLayer[data-opening] .stagePendingRoot { overflow: visible; opacity: 1; }
+.emptySeedCue {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 12px);
+  min-height: 44px;
+  transform: translateX(-50%);
+  font: 15px/1.5 var(--anicca-font-literary);
+  letter-spacing: .09em;
+  white-space: nowrap;
   transition: opacity 220ms ease;
 }
-.openingTitle { pointer-events: none; z-index: 1; }
-.stagePendingLayer[data-opening] .stagePendingRoot { overflow: visible; opacity: 1; }
-.emptySeedCue svg { width: 15px; height: 15px; }
+.emptySeedCue svg { width: 16px; height: 16px; }
 .emptySeed:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 6px; }
-.emptySeed:is(:hover, :focus-visible) .emptySeedBody { opacity: 1; }
-.emptySeed:is(:hover, :focus-visible) .emptySeedPearl { opacity: .85; transform: rotate(-12deg) scale(1.05); }
-.emptySeed:active :is(.emptySeedBody, .emptySeedPearl) { transform: scale(.92); transition-duration: 100ms; }
+.emptySeed:is(:hover, :focus-visible) { color: var(--text); }
+.emptySeed:is(:hover, :focus-visible) ~ .openingWash .emptySeedBody { opacity: 1; border-radius: 53% 47% 54% 46% / 46% 55% 45% 54%; }
+.emptySeed:active ~ .openingWash .emptySeedBody { transform: scale(.92); transition-duration: 100ms; }
 .shell:has(.composer textarea:focus) .emptySeedCue,
 .emptySeed[data-forming] .emptySeedCue { opacity: 0; pointer-events: none; }
 .shell[data-theme="dark"] .emptySeedBody {
-  --rose-mist: #ef678bb8;
-  --warm-mist: #f49569cc;
-  --cool-mist: #55b4e5cc;
-  opacity: .72;
-}
-.shell[data-theme="dark"] .emptySeedPearl { opacity: .32; }
-@keyframes mistDrift {
-  from { translate: -2% 2%; rotate: -5deg; }
-  to { translate: 2% -3%; rotate: 6deg; }
+  background:
+    radial-gradient(ellipse 53% 56% at 71% 38%, #81bad7ac, transparent),
+    radial-gradient(ellipse 52% 60% at 29% 69%, #e7a28887, transparent),
+    radial-gradient(ellipse at 53% 70%, #514271, #8274a6 57%, #aca2c8);
+  box-shadow: inset 1px 2px 6px #ece5ff96, inset -4px -8px 12px #53416f7a,
+    inset 0 -4px 6px #f8e8f4ac, 0 4px 68px #9785dc34;
 }
 @keyframes emptySeedBreath {
   0%, 100% { translate: 0 0; scale: 1; }
   50% { translate: 0 -4px; scale: 1.03; }
 }
 @media (max-height: 520px) {
-  .emptySeed { width: min(108px, 26vh); }
-  .emptySeedCue, .openingTitle { font-size: 14px; }
+  .emptySeed, .openingWash { width: min(108px, 26vh); }
+  .emptySeedCue { top: 98%; }
+  .openingTitle { font-size: 14px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .emptySeedBody, .emptySeedBody::before, .emptySeedBody::after, .emptySeedCue, .emptySeedPearl { animation: none; transition: none; }
-  .emptySeed:is(:hover, :focus-visible, :active) :is(.emptySeedBody, .emptySeedPearl) { transform: none; }
+  .openingWash, .stageTrack[data-metaball-renderer] .openingWash[data-pending],
+  .emptySeedBody, .emptySeedBody::after, .emptySeedCue { animation: none; transition: none; }
+  .emptySeed:active ~ .openingWash .emptySeedBody { transform: none; }
 }
 .stageNodeInner strong, .stageNodeInner small {
   color: #302a42; background: transparent; border-radius: 0;
@@ -4492,7 +4503,7 @@
    The extra paint is outside the button but never expands its hit area. */
 .shell .stageTrack:not([data-metaball-renderer="ready"]) .stageNode[data-metaball-role] {
   --seed-fill: rgb(var(--seed-semantic-color));
-  --seed-wash: color-mix(in srgb, var(--seed-fill) 20%, rgb(var(--seed-mist-color)));
+  --seed-wash: color-mix(in srgb, var(--seed-fill) 78%, rgb(var(--seed-mist-color)));
   border-color: transparent;
   background: transparent;
   box-shadow: none;
@@ -4504,20 +4515,20 @@
   background:
     radial-gradient(ellipse 30% 17% at 38% 15%, #fff, transparent),
     radial-gradient(ellipse at 65% 85%, #fff5d970, transparent 38%),
-    radial-gradient(ellipse at 50% 50%, #ffffff26 43%, #e1d0e269 65%, transparent 72%);
+    radial-gradient(ellipse at 52% 58%, var(--seed-wash), #e9e5f6 75%);
   border-radius: 48% 52% 54% 46% / 55% 47% 53% 45%;
   box-shadow: inset 4px 7px 12px #fff8, inset -3px -6px 12px #88445c54;
   filter: blur(1.4px);
   opacity: .74;
 }
 .shell .stageTrack:not([data-metaball-renderer="ready"]) .stageNode[data-metaball-role]::after {
-  inset: -74% -80%;
+  inset: -54% -60%;
   border-radius: 0;
   mask-image: radial-gradient(ellipse closest-side, #000 50%, transparent 100%);
   z-index: -1;
   background: radial-gradient(ellipse at 49% 51%, var(--seed-wash) 5%, transparent 68%);
   filter: none;
-  opacity: .79;
+  opacity: .22;
 }
 .shell .stageTrack:not([data-metaball-renderer="ready"]) .stageNode[data-seed-source-colors]::after,
 .shell .stageTrack:not([data-metaball-renderer="ready"]) .stagePendingSynthesis[data-seed-source-colors]::after {
@@ -4533,11 +4544,11 @@
   overflow: visible;
 }
 .shell .stageTrack:not([data-metaball-renderer="ready"]) .stagePendingSynthesis[data-seed-source-colors]::after {
-  inset: -60%; transform: none; opacity: .84;
+  inset: -45%; transform: none; opacity: .36;
   mask-image: radial-gradient(ellipse closest-side, #000 48%, transparent 100%);
 }
-.shell[data-theme="dark"] .stageTrack:not([data-metaball-renderer="ready"]) .stageNode[data-metaball-role]::before { opacity: .29; }
-.shell[data-theme="dark"] .stageTrack:not([data-metaball-renderer="ready"]) .stageNode[data-metaball-role]::after { opacity: .43; }
+.shell[data-theme="dark"] .stageTrack:not([data-metaball-renderer="ready"]) .stageNode[data-metaball-role]::before { opacity: .44; }
+.shell[data-theme="dark"] .stageTrack:not([data-metaball-renderer="ready"]) .stageNode[data-metaball-role]::after { opacity: .16; }
 .stagePendingLayer[data-opening] .stagePendingGhost {
   overflow: visible;
   background: transparent;
@@ -4551,19 +4562,15 @@
   transform: none;
   animation: none;
 }
-/* The canvas and the stage track are siblings. Keep the wash underneath
-   the title until the first canvas frame finishes its opacity transition. */
-.stageTrack[data-metaball-renderer="ready"] .stagePendingLayer[data-opening] .stagePendingGhost::after {
-  opacity: 0;
-  transition: opacity 240ms ease;
-}
+/* The original seed stays in place until the first frame. Only the
+   flat renderer needs the three separate placeholder surfaces. */
+.stageTrack:not([data-metaball-renderer="fallback"]) .stagePendingLayer[data-opening] .stagePendingGhost::after { opacity: 0; }
 .stagePendingLayer[data-opening] .stagePendingRoot { --pending-mist: #fa80a7dc; }
 .stagePendingLayer[data-opening] .stagePendingThesis { --pending-mist: #ff945bdc; }
 .stagePendingLayer[data-opening] .stagePendingAntithesis { --pending-mist: #50b4f3dc; }
 @media (prefers-reduced-motion: reduce) {
   .stagePendingLayer[data-opening] .stagePendingGhost,
   .stagePendingLayer[data-opening] .stagePendingGhost::after { display: grid; animation: none; }
-  .stageTrack[data-metaball-renderer="ready"] .stagePendingLayer[data-opening] .stagePendingGhost::after { transition: none; }
 }
 .themeControls { margin: 14px 0 0; padding: 0 12px; border: 0; min-width: 0; }
 .themeControls legend { padding: 4px 0; font: 500 13px/1.5 var(--anicca-font-interface); }

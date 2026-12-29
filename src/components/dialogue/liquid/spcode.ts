@@ -74,7 +74,7 @@ export function buildLiquidFlowSource(slots = LIQUID_SEED_SLOTS): string {
         vec2 halo = uv-strain*(1.0-smoothstep(.72,2.38,relative));
         vec2 haze = vec2(halo.x*.92-.13*halo.y,halo.y+.08*drift*halo.x);
         float feather = length(haze-vec2(.12*drift,.07))+.06*uv.x*uv.y;
-        float mist = (1.0-smoothstep(.12,mix(2.32,2.52,s${i}g),feather))*.81*s${i}p;
+        float mist = (1.0-smoothstep(.12,mix(1.96,2.32,s${i}g),feather))*mix(.17,.31,s${i}g)*s${i}p;
         float side = halo.x+.25*halo.y;
         vec3 source = mix(vec3(s${i}lr,s${i}lg,s${i}lb),vec3(s${i}rr,s${i}rg,s${i}rb),smoothstep(-.54,.54,side));
         vec3 tint = mix(vec3(s${i}cr,s${i}cg,s${i}cb),source,smoothstep(.02,.87,abs(side)));
@@ -184,7 +184,7 @@ export function buildLiquidMaterialSource(slots = LIQUID_SEED_SLOTS): string {
       vec3 source=mix(left,right,smoothstep(-.24,.24,position));
       vec3 tintColor=mix(vec3(s${i}cr,s${i}cg,s${i}cb),source,smoothstep(.02,.61,abs(position))*.98);
       vec3 identity=pow(tintColor,vec3(2.2));
-      vec3 pearl=mix(texture,identity,.79)*(.44+luma*.78);
+      vec3 pearl=mix(texture,identity,.72)*(.40+luma*.88);
       if(incoming > 0.0) folds=mix(folds,aniccaFolds(uv,s${i}f,s${i}w,luma),incoming);
       neck=mix(neck,s${i}b,incoming);
       tint=mix(tint,pearl,incoming);
@@ -195,7 +195,6 @@ export function buildLiquidMaterialSource(slots = LIQUID_SEED_SLOTS): string {
     }`).join("\n");
   return `${sourceTints}
   float seedAttention=1.0;
-  float pearlReflection=0.0;
   // Blend the visible folds, not the local coordinates. Opposing currents
   // otherwise cancel into a flat patch on either side of the neck.
   vec3 aniccaFolds(vec2 uv,float phase,float age,float luma) {
@@ -216,17 +215,16 @@ export function buildLiquidMaterialSource(slots = LIQUID_SEED_SLOTS): string {
     vec3 folds=vec3(0.0);
     ${layers}
     float wave=folds.x, vein=folds.y;
-    float energy=.037+.083*generating+.065*neck;
+    float energy=.055+.13*generating+.09*neck;
     tint*=1.0+energy*(wave+.54*vein);
     tint+=vec3(.09,.18,.22)*energy*pow(.5+.5*vein,4.0);
-    // Broad, low-contrast light leaves room for the two source colours.
-    vec2 glint=(normal.xy-vec2(-.36,.59))*vec2(1.85,3.4);
+    // A soft studio reflection and a narrower band of transmitted light.
+    vec2 glint=(normal.xy-vec2(-.36,.59))*vec2(2.8,5.7);
     glint.y-=glint.x*.84;
     float shine=exp(-dot(glint,glint))*max(0.0,-normal.z);
     float crescent=pow(max(0.0,dot(normal,vec3(.46,-.72,-.52))),12.0);
-    pearlReflection=clamp(1.16*shine+.43*crescent,0.0,1.0);
-    tint+=vec3(.72,.81,.96)*shine+vec3(.26,.18,.12)*crescent;
-    tint+=vec3(.15,.20,.23)*folds.z;
+    tint+=vec3(.80,.89,1.0)*shine+vec3(.17,.12,.10)*crescent;
+    tint+=vec3(.34,.41,.47)*folds.z;
     return mix(tint,n,fieldMix);
   }
   ShadedMaterial shade(vec3 p, vec3 normal) {

@@ -2,7 +2,7 @@ import { MAX_DIALOGUE_METABALLS, type DialogueMetaballNode } from "../metaball/m
 import { LIQUID_SEED_SLOTS } from "./spcode";
 import { liquidBlendTargets, RESTING_LIQUID_BLEND } from "./fusion";
 import { formingGroup, stretchAxis, SurfaceDynamics } from "./dynamics";
-import { mistPigment } from "./color";
+import { mistPigment, mixRgb } from "./color";
 import type { LiquidRenderInteraction } from "./renderer";
 
 /** Shared CPU state keeps both renderers on the same projected scene and fusion pair. */
@@ -138,8 +138,9 @@ export class LiquidFrame {
           set1f(`${prefix}x`, node.center[0] * 1.75 * perspective);
           set1f(`${prefix}y`, node.center[1] * 1.75 * perspective);
           set1f(`${prefix}z`, z);
-          // Unlabelled render inputs supply display colors directly.
-          const tint = (rgb: typeof node.color) => node.role ? mistPigment(rgb) : rgb;
+          // Keep the original translucent palette, including both sides of a union.
+          // Only role-bearing nodes need a small hint of the surrounding pigment.
+          const tint = (rgb: typeof node.color) => node.role ? mixRgb(rgb, mistPigment(rgb), .12) : rgb;
           const center = tint(node.color);
           const left = node.sourceColors ? tint(node.sourceColors[0]) : center;
           const right = node.sourceColors ? tint(node.sourceColors[1]) : center;
