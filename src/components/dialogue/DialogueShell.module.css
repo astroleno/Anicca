@@ -3852,17 +3852,7 @@
 }
 .openingWash {
   pointer-events: none;
-  /* Feather only the paint. The text and the input target stay sharp. */
-  filter: blur(clamp(2.5px, .45vmin, 4px));
   transition: opacity 240ms ease;
-}
-.openingWash::before {
-  content: "";
-  position: absolute;
-  inset: -26%;
-  background:
-    radial-gradient(ellipse 45% 41% at 59% 44%, #9dcaf33d 19%, transparent 98%),
-    radial-gradient(ellipse 43% 43% at 44% 59%, #e3a3ba33 25%, transparent 99%);
 }
 .stageTrack:is([data-metaball-renderer="ready"], [data-metaball-renderer="fallback"]) .openingWash[data-pending] {
   opacity: 0;
@@ -3881,44 +3871,27 @@
 }
 .emptySeedBody {
   position: absolute;
-  /* Allow for the fading edge without shrinking the visible pearl. */
-  inset: -2%;
-  mask-image: radial-gradient(ellipse closest-side, #000 67%, #000a 81%, #0003 94%, transparent 100%);
-  border-radius: 49% 51% 47% 53% / 54% 48% 52% 46%;
+  /* Two transparent samples of the live shader. The seed radius is .174
+     of the texture width, leaving enough room for the outer falloff. */
+  inset: -94%;
+  /* Paint a faint core on the first frame, even during a cold image load. */
   background:
-    radial-gradient(ellipse 38% 17% at 48% 78%, #fff7f2a6, transparent 98%),
-    radial-gradient(ellipse 49% 60% at 72% 33%, #d7f3ffda, transparent 93%),
-    radial-gradient(ellipse 53% 51% at 24% 65%, #ffe2ceb8, transparent 96%),
-    radial-gradient(ellipse at 57% 71%, #9984bf, #c8bada 49%, #e9e5f6 75%);
-  box-shadow:
-    inset 2px 3px 5px #ffffffab,
-    inset -4px -6px 14px #9687b952,
-    inset 2px -9px 7px #fff4f496;
-  opacity: calc(.86 + var(--draft) * .14);
-  transform: scale(calc(.96 + var(--draft) * .16));
-  transition: transform 680ms cubic-bezier(.22, 1, .36, 1), opacity 280ms ease, border-radius 600ms ease;
+    center / contain no-repeat url("./liquid/opening.webp"),
+    radial-gradient(ellipse 17% 18% at 49% 52%, #aa8dbc66 12%, #ba9aba30 67%, transparent 100%),
+    radial-gradient(ellipse 18% 19% at 58% 41%, #99d5ee50, transparent 100%),
+    radial-gradient(ellipse 17% 18% at 42% 55%, #edb39247, transparent 100%);
+  opacity: calc(.92 + var(--draft) * .08);
+  transform: scale(calc(1 + var(--draft) * .12));
+  transition: transform 680ms cubic-bezier(.22, 1, .36, 1), opacity 280ms ease;
   animation: emptySeedBreath 7.2s ease-in-out infinite;
 }
-.emptySeedBody::before, .emptySeedBody::after {
+.emptySeedBody::after {
   content: "";
   position: absolute;
   inset: 0;
-  border-radius: inherit;
-}
-.emptySeedBody::before {
-  background:
-    radial-gradient(ellipse 9% 4% at 39% 12%, #fff9, transparent),
-    radial-gradient(ellipse 31% 18% at 43% 16%, #fffc, transparent),
-    radial-gradient(ellipse 49% 39% at 43% 24%, #fff8, transparent),
-    radial-gradient(ellipse 14% 36% at 86% 60%, #fff7, transparent);
-  transform: rotate(-26deg);
-}
-.emptySeedBody::after {
-  background:
-    radial-gradient(ellipse 34% 38% at 28% 57%, #eea67c, transparent),
-    radial-gradient(ellipse 42% 39% at 72% 45%, #73b0d5, transparent);
-  opacity: calc(.08 + var(--draft) * .6);
-  transition: opacity 600ms ease;
+  background: center / contain no-repeat url("./liquid/writing.webp");
+  opacity: min(1, calc(var(--draft) * 2.8));
+  transition: opacity 820ms ease;
 }
 .openingTitle {
   position: absolute;
@@ -3952,17 +3925,12 @@
 .emptySeedCue svg { width: 16px; height: 16px; }
 .emptySeed:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 6px; }
 .emptySeed:is(:hover, :focus-visible) { color: var(--text); }
-.emptySeed:is(:hover, :focus-visible) ~ .openingWash .emptySeedBody { opacity: 1; border-radius: 53% 47% 54% 46% / 46% 55% 45% 54%; }
-.emptySeed:active ~ .openingWash .emptySeedBody { transform: scale(.92); transition-duration: 100ms; }
+.emptySeed:not([data-forming], :active):is(:hover, :focus-visible) ~ .openingWash .emptySeedBody { opacity: 1; transform: scale(1.035, .98); }
+.emptySeed:active ~ .openingWash .emptySeedBody { transform: scale(1.04, .91); transition-duration: 100ms; }
 .shell:has(.composer textarea:focus) .emptySeedCue,
 .emptySeed[data-forming] .emptySeedCue { opacity: 0; pointer-events: none; }
-.shell[data-theme="dark"] .emptySeedBody {
-  background:
-    radial-gradient(ellipse 53% 56% at 71% 38%, #81bad7ac, transparent),
-    radial-gradient(ellipse 52% 60% at 29% 69%, #e7a28887, transparent),
-    radial-gradient(ellipse at 53% 70%, #514271, #8274a6 57%, #aca2c8);
-  box-shadow: inset 1px 2px 6px #ece5ff96, inset -4px -8px 12px #53416f7a,
-    inset 0 -4px 6px #f8e8f4ac;
+.shell[data-theme="dark"] .openingWash {
+  filter: brightness(.84) saturate(1.18);
 }
 @keyframes emptySeedBreath {
   0%, 100% { translate: 0 0; scale: 1; }

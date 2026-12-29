@@ -72,14 +72,12 @@ export function buildLiquidFlowSource(slots = LIQUID_SEED_SLOTS): string {
         // The inner wash travels with the spring. The outer vapour stays loose.
         vec2 strain = vec2(s${i}a*uv.x+s${i}d*uv.y,s${i}d*uv.x-s${i}a*uv.y);
         vec2 halo = uv-strain*(1.0-smoothstep(.72,2.38,relative));
-        vec2 haze = vec2(halo.x*.92-.13*halo.y,halo.y+.08*drift*halo.x);
-        float feather = length(haze-vec2(.12*drift,.07))+.06*uv.x*uv.y;
-        float mist = (1.0-smoothstep(.12,mix(1.96,2.32,s${i}g),feather))*mix(.23,.31,s${i}g)*s${i}p;
-        float side = halo.x+.25*halo.y;
-        vec3 source = mix(vec3(s${i}lr,s${i}lg,s${i}lb),vec3(s${i}rr,s${i}rg,s${i}rb),smoothstep(-.54,.54,side));
-        vec3 tint = mix(vec3(s${i}cr,s${i}cg,s${i}cb),source,smoothstep(.02,.87,abs(side)));
-        tint += vec3(-.02,-.06,.055)*clamp(uv.y-.36*uv.x,-1.0,1.0);
-        mistColor += clamp(tint,0.0,1.0)*mist;
+        vec2 haze = vec2(halo.x-.12*halo.y,halo.y+.09*drift*halo.x);
+        float feather = length(haze-vec2(.13*drift,.06));
+        float mist = (1.0-smoothstep(.24,mix(2.18,2.42,s${i}g),feather))*mix(.50,.54,s${i}g)*s${i}p;
+        vec3 tint = aniccaPigment(vec3(s${i}cr,s${i}cg,s${i}cb),
+          vec3(s${i}lr,s${i}lg,s${i}lb),vec3(s${i}rr,s${i}rg,s${i}rb),halo);
+        mistColor += tint*mist;
         mistWeight += mist;
         cloudCoverage = max(cloudCoverage,s${i}g*(1.0-smoothstep(.58,1.5,relative)));
       }
@@ -100,12 +98,18 @@ export function buildLiquidFlowSource(slots = LIQUID_SEED_SLOTS): string {
     ${weights}
     flowCoverage = fieldWeight;
     flowLayers = layers;
-    if(layers < .5 && atmosphere < .5) return vec3(.3);
+    if(layers < .5 && atmosphere < .5 && mistWeight < .0001) return vec3(.3);
     vec3 localRay = normalize(vec3(localPlane/max(fieldWeight,.0001),2.0));
     vec3 s = mix(ray,localRay,clamp(fieldWeight*4.0,0.0,1.0));
     vec3 q = s+vec3(0.0,0.0,-time*.025);
     vec3 n = sin(vec3(noise(q),noise(q+.1),noise(q+.2))*2.0)*.5+.75;
-    return pow(n,vec3(8.0));
+    n = pow(n,vec3(8.0));
+    // Use the very same sample to tint the air and the surface. Never
+    // divide by the local opacity until all overlapping colors are summed.
+    sketchLight = n/(n+vec3(1.0));
+    sketchLuma = dot(sketchLight,vec3(.2126,.7152,.0722));
+    if(mistWeight > .0001) mistColor = aniccaDye(mistColor/mistWeight)*mistWeight;
+    return n;
   }`;
 }
 
@@ -180,14 +184,11 @@ export function buildLiquidMaterialSource(slots = LIQUID_SEED_SLOTS): string {
       float incoming=clamp(.5+.5*(distance-body)/k,0.0,1.0);
       vec2 uv=(p.xy-vec2(s${i}x,s${i}y))/s${i}r;
       vec3 left=vec3(s${i}lr,s${i}lg,s${i}lb), right=vec3(s${i}rr,s${i}rg,s${i}rb);
-      float position=uv.x+.16*uv.y;
-      vec3 source=mix(left,right,smoothstep(-.24,.24,position));
-      vec3 tintColor=mix(vec3(s${i}cr,s${i}cg,s${i}cb),source,smoothstep(.02,.61,abs(position))*.98);
-      vec3 identity=pow(tintColor,vec3(2.2));
-      vec3 pearl=mix(texture,identity,.72)*(.40+luma*.88);
+      vec3 base=aniccaPigment(vec3(s${i}cr,s${i}cg,s${i}cb),left,right,uv);
+      vec3 pigment=pow(aniccaDye(base),vec3(2.2))*(.51+luma*1.30);
       if(incoming > 0.0) folds=mix(folds,aniccaFolds(uv,s${i}f,s${i}w,luma),incoming);
       neck=mix(neck,s${i}b,incoming);
-      tint=mix(tint,pearl,incoming);
+      tint=mix(tint,pigment,incoming);
       seedAttention=mix(seedAttention,s${i}p,incoming);
       generating=mix(generating,s${i}g,incoming);
       if(incoming > .5) primarySeed=${i};
@@ -195,6 +196,16 @@ export function buildLiquidMaterialSource(slots = LIQUID_SEED_SLOTS): string {
     }`).join("\n");
   return `${sourceTints}
   float seedAttention=1.0;
+  vec3 sketchLight=vec3(0.0);
+  float sketchLuma=0.0;
+  vec3 aniccaPigment(vec3 center, vec3 left, vec3 right, vec2 uv) {
+    float side=uv.x+.22*uv.y;
+    return mix(center,mix(left,right,smoothstep(-.35,.35,side)),smoothstep(.02,.78,abs(side)));
+  }
+  vec3 aniccaDye(vec3 base) {
+    vec3 iridescence=sketchLight-vec3(sketchLuma);
+    return clamp(base + .36*iridescence + .22*(sketchLuma-.46),.16,1.0);
+  }
   // Blend the visible folds, not the local coordinates. Opposing currents
   // otherwise cancel into a flat patch on either side of the neck.
   vec3 aniccaFolds(vec2 uv,float phase,float age,float luma) {
@@ -208,22 +219,18 @@ export function buildLiquidMaterialSource(slots = LIQUID_SEED_SLOTS): string {
   vec3 aniccaAlbedo(vec3 p,vec3 normal) {
     primarySeed=-1;
     seedAttention=1.0;
-    vec3 n=vec3(materialR,materialG,materialB), compressed=n/(vec3(1.0)+n);
-    float luma=dot(compressed,vec3(.2126,.7152,.0722));
-    vec3 texture=mix(vec3(luma),compressed,.36), tint=vec3(.6);
+    vec3 n=vec3(materialR,materialG,materialB), tint=vec3(.6);
+    float luma=sketchLuma;
     float distance=100.0, generating=0.0, neck=0.0;
     vec3 folds=vec3(0.0);
     ${layers}
     float wave=folds.x, vein=folds.y;
-    float energy=.055+.13*generating+.09*neck;
+    float energy=.016+.065*generating+.06*neck;
     tint*=1.0+energy*(wave+.54*vein);
     tint+=vec3(.09,.18,.22)*energy*pow(.5+.5*vein,4.0);
-    // A soft studio reflection and a narrower band of transmitted light.
-    vec2 glint=(normal.xy-vec2(-.31,.51))*vec2(2.8,5.7);
-    glint.y-=glint.x*.84;
-    float shine=exp(-dot(glint,glint))*max(0.0,-normal.z);
-    float crescent=pow(max(0.0,dot(normal,vec3(.46,-.72,-.52))),12.0);
-    tint+=vec3(.80,.89,1.0)*shine+vec3(.17,.12,.10)*crescent;
+    // Broad transmitted light follows the moving surface.
+    float light=max(0.,dot(normal,vec3(-.38,.58,-.72)));
+    tint+=vec3(.27,.31,.35)*pow(light,6.0);
     tint+=vec3(.34,.41,.47)*folds.z;
     return mix(tint,n,fieldMix);
   }

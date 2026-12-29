@@ -14,17 +14,16 @@ export const DIALOGUE_METABALL_SMOOTHNESS = 0.055;
 let cachedFragmentSource: string | null = null;
 
 const finishColorSource = `float aniccaCoverage(float residual, vec3 normal, vec3 ray) {
-  // Facing squared falls linearly with projected radius squared on a sphere.
-  // Fade before the silhouette, including the soft neck and the rear surface.
+  // A denser shadow retains its contour. The lit side thins earlier.
   float facing=max(0.0,dot(normal,-ray));
-  return (1.0-smoothstep(edgeSoftness*.08,edgeSoftness,residual))
-      *smoothstep(0.0,.72,facing*facing);
+  float fade=smoothstep(.025,.60+.37*sketchLuma,facing*sqrt(facing));
+  return (1.0-smoothstep(edgeSoftness*.08,edgeSoftness,residual))*fade;
 }
 
 vec3 aniccaFinishColor(vec3 outputColor, float presence) {
   float luma=dot(outputColor,vec3(.2126,.7152,.0722));
-  vec3 tint=clamp(mix(vec3(luma),outputColor,1.65),0.0,1.0);
-  vec3 pearl=mix(tint,vec3(.94,.93,.96),.12);
+  vec3 tint=clamp(mix(vec3(luma),outputColor,1.32),0.0,1.0);
+  vec3 pearl=mix(tint,vec3(.94,.93,.96),.065);
   outputColor=mix(outputColor,pearl,presence*(1.0-darkMode));
   vec3 darkBody=mix(pow(tint,vec3(.82)),vec3(.48,.42,.58),.12);
   darkBody*=1.0-.51*smoothstep(.25,.8,min(outputColor.r,min(outputColor.g,outputColor.b)));
@@ -45,9 +44,8 @@ function replaceShaderFunction(source: string, signature: string, replacement: s
 }
 
 export function buildLiquidFragmentSource(): string {
-  // Keep a converged hit for spatial layers and the sketch's eight-step sample
-  // for its continuous color field. Grazing coverage softens the actual surface,
-  // including torus holes and necks, without a projected circle or a CSS blur.
+  // Resolve occlusion with full precision. Shade the original eight-step sample
+  // only when it belongs to the same depth as the resolved surface.
   let material = sculptToFullGLSLSource(buildLiquidSpCode(LIQUID_SEED_SLOTS));
   for (const name of ["materialR", "materialG", "materialB", "fieldMix"]) {
     if (!material.includes(`uniform float ${name};`)) throw new Error("liquid_flow_input_missing");
@@ -94,11 +92,16 @@ export function buildLiquidFragmentSource(): string {
         t=aniccaRefineSolidHit(rayOrigin,rayDirection,t);
       }
     }
-    float residual=max(0.0,surfaceDistance(rayOrigin+rayDirection*t));
+    float separation=abs(t-sketchTravel);
+    // At a shared silhouette the eighth step can still be on the near
+    // surface while the ray actually reaches the one behind it.
+    float resolve=max(smoothstep(.60,.76,flowCoverage),smoothstep(edgeSoftness*.36,edgeSoftness*1.45,separation));
+    float opticalT=mix(sketchTravel,t,resolve);
+    float residual=max(0.0,surfaceDistance(rayOrigin+rayDirection*opticalT));
     float presence=0.0;
     int frontSeed=-1;`)
     .replace(hit, "if(t < max_dist || atmosphere > .5) {")
-    .replace(point, "vec3 p = rayOrigin + rayDirection*(t < max_dist ? t : min(sketchTravel, max_dist));")
+    .replace(point, "vec3 p = rayOrigin + rayDirection*(t < max_dist ? opticalT : min(sketchTravel, max_dist));")
     .replace(normal, `${normal}
         presence=aniccaCoverage(residual,normal,rayDirection);
         if(atmosphere > .5) {
@@ -145,7 +148,7 @@ export function buildLiquidFragmentSource(): string {
       premultiplied=mix(outputColor,behindColor,behindPresence*(1.0-presence)); visibility=1.0;
     }
     // Let the original translucent material dominate as the forming mist recedes.
-    float density=mix(mix(.93,.79,cloudCoverage),1.0,atmosphere);
+    float density=mix(mix(.86,.76,cloudCoverage),1.0,atmosphere);
     visibility*=density;
     premultiplied*=density;
     float mistAlpha=min(.89,mistWeight)*mix(1.0,.51,darkMode)*(1.0-visibility);

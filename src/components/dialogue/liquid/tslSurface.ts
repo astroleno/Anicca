@@ -216,9 +216,18 @@ export function createLiquidSurface() {
     { name: "age", type: "float" }, { name: "luma", type: "float" }
   ] });
 
+  // The body and the diffused pigment share the sketch's single noise sample.
+  const pigment = (index: number, xy: Node) => {
+    const side = xy.x.add(xy.y.mul(.22));
+    const source = mix(leftTints.element(int(index)), rightTints.element(int(index)), smoothstep(-.35, .35, side));
+    return mix(tints.element(int(index)), source, smoothstep(.02, .78, abs(side)));
+  };
+  const dye = (base: Node, compressed: Node, luma: Node) =>
+    clamp(base.add(compressed.sub(luma).mul(.36)).add(luma.sub(.46).mul(.22)), .16, 1);
+
   const shade = Fn(([p, normal, ray, tone, mask, presence, fieldMix]: [Node, Node, Node, Node, Node, Node, Node]) => {
     const compressed = tone.div(tone.add(1)), luma = dot(compressed, vec3(.2126, .7152, .0722));
-    const texture = mix(vec3(luma), compressed, .36), tint = vec3(.6).toVar();
+    const tint = vec3(.6).toVar();
     const folds = vec3(0).toVar(), neck = float(0).toVar();
     const distance = float(100).toVar(), attention = float(1).toVar(), primary = float(-1).toVar(), generating = float(0).toVar();
     for (let index = 0; index < LIQUID_SEED_SLOTS; index++) {
@@ -227,37 +236,31 @@ export function createLiquidSurface() {
         const surface = body(p, int(index), tone).toVar(), k = max(state.y.mul(seed.w).mul(2), .000001).toVar();
         const incoming = clamp(float(.5).add(distance.sub(surface).mul(.5).div(k)), 0, 1).toVar();
         const movement = motion.element(int(index)), xy = p.xy.sub(seed.xy).div(seed.w);
-        const position = xy.x.add(xy.y.mul(.16));
-        const source = mix(leftTints.element(int(index)), rightTints.element(int(index)), smoothstep(-.24, .24, position));
-        const tintColor = mix(tints.element(int(index)), source, smoothstep(.02, .61, abs(position)).mul(.98));
-        const pearl = mix(texture, pow(tintColor, 2.2), .72).mul(luma.mul(.88).add(.40));
+        const color = pow(dye(pigment(index, xy), compressed, luma), 2.2).mul(luma.mul(1.30).add(.51));
         If(incoming.greaterThan(0), () => {
           folds.assign(mix(folds, localFolds(xy, movement.z, movement.w, luma), incoming));
         });
         neck.assign(mix(neck, state.y, incoming));
-        tint.assign(mix(tint, pearl, incoming));
+        tint.assign(mix(tint, color, incoming));
         attention.assign(mix(attention, state.z, incoming));
         generating.assign(mix(generating, state.w, incoming));
         If(incoming.greaterThan(.5), () => { primary.assign(index); });
         distance.assign(smoothUnion(surface, distance, k));
       });
     }
-    // Keep the folds, directional reflection and birth ripple in step with aniccaAlbedo.
+    // Keep the folds, transmitted light and birth ripple in step with aniccaAlbedo.
     const wave = folds.x, vein = folds.y;
-    const energy = generating.mul(.13).add(neck.mul(.09)).add(.055);
+    const energy = generating.mul(.065).add(neck.mul(.06)).add(.016);
     tint.mulAssign(energy.mul(wave.add(vein.mul(.54))).add(1));
     tint.addAssign(vec3(.09, .18, .22).mul(energy).mul(pow(vein.mul(.5).add(.5), 4)));
-    const glint = normal.xy.sub(vec2(-.31, .51)).mul(vec2(2.8, 5.7)).toVar();
-    glint.y.subAssign(glint.x.mul(.84));
-    const shine = exp(dot(glint, glint).negate()).mul(max(0, normal.z.negate()));
-    const crescent = pow(max(0, dot(normal, vec3(.46, -.72, -.52))), 12);
-    tint.addAssign(vec3(.80, .89, 1).mul(shine).add(vec3(.17, .12, .10).mul(crescent)));
+    const transmitted = max(0, dot(normal, vec3(-.38, .58, -.72)));
+    tint.addAssign(vec3(.27, .31, .35).mul(pow(transmitted, 6)));
     tint.addAssign(vec3(.34, .41, .47).mul(folds.z));
     const linear = light(mix(tint, tone, fieldMix), normal, ray).toVar();
     const output = pow(linear.div(linear.add(1)), 1 / 2.2).toVar();
     const outputLuma = dot(output, vec3(.2126, .7152, .0722));
-    const bodyTint = clamp(mix(vec3(outputLuma), output, 1.65), 0, 1);
-    const pearl = mix(bodyTint, vec3(.94, .93, .96), .12);
+    const bodyTint = clamp(mix(vec3(outputLuma), output, 1.32), 0, 1);
+    const pearl = mix(bodyTint, vec3(.94, .93, .96), .065);
     output.assign(mix(output, pearl, presence.mul(dark.oneMinus())));
     const darkBody = mix(pow(bodyTint, .82), vec3(.48, .42, .58), .12)
       .mul(float(1).sub(smoothstep(.25, .8, min(output.r, min(output.g, output.b))).mul(.51)));
@@ -270,10 +273,10 @@ export function createLiquidSurface() {
   ] });
 
   // Match aniccaCoverage at both the front and the occluded surface.
-  const coverage = (p: Node, normal: Node, ray: Node, tone: Node, mask: Node) => {
+  const coverage = (p: Node, normal: Node, ray: Node, tone: Node, mask: Node, luma: Node) => {
     const facing = max(0, dot(normal, ray.negate())).toVar();
     return smoothstep(edge.mul(.08), edge, max(0, field(p, tone, mask))).oneMinus()
-      .mul(smoothstep(0, .72, facing.mul(facing)));
+      .mul(smoothstep(.025, luma.mul(.37).add(.60), facing.mul(sqrt(facing))));
   };
 
   const fragmentNode = Fn(() => {
@@ -296,14 +299,10 @@ export function createLiquidSurface() {
         If(relative.lessThan(3.2), () => {
           const xy = delta.div(radius).toVar(), drift = sin(motion.element(int(index)).z);
           const halo = mix(strain(xy, motion.element(int(index))), xy, smoothstep(.72, 2.38, relative)).toVar();
-          const haze = vec2(halo.x.mul(.92).sub(halo.y.mul(.13)), halo.y.add(drift.mul(.08).mul(halo.x)));
-          const feather = length(haze.sub(vec2(drift.mul(.12), .07))).add(xy.x.mul(xy.y).mul(.06));
-          const mist = smoothstep(.12, mix(1.96, 2.32, state.w), feather).oneMinus().mul(mix(.23, .31, state.w)).mul(state.z).toVar();
-          const side = halo.x.add(halo.y.mul(.25));
-          const source = mix(leftTints.element(int(index)), rightTints.element(int(index)), smoothstep(-.54, .54, side));
-          const tint = mix(tints.element(int(index)), source, smoothstep(.02, .87, abs(side)))
-            .add(vec3(-.02, -.06, .055).mul(clamp(xy.y.sub(xy.x.mul(.36)), -1, 1)));
-          mistColor.addAssign(clamp(tint, 0, 1).mul(mist));
+          const haze = vec2(halo.x.sub(halo.y.mul(.12)), halo.y.add(drift.mul(.09).mul(halo.x)));
+          const feather = length(haze.sub(vec2(drift.mul(.13), .06)));
+          const mist = smoothstep(.24, mix(2.18, 2.42, state.w), feather).oneMinus().mul(mix(.50, .54, state.w)).mul(state.z).toVar();
+          mistColor.addAssign(pigment(index, halo).mul(mist));
           mistWeight.addAssign(mist);
           cloudCoverage.assign(max(cloudCoverage, state.w.mul(smoothstep(.58, 1.5, relative).oneMinus())));
         });
@@ -311,10 +310,18 @@ export function createLiquidSurface() {
         weightSum.addAssign(weight);
       });
     }
-    If(layers.greaterThan(.5).or(atmosphere.greaterThan(.5)), () => {
+    const tone = vec3(.3).toVar(), luma = float(0).toVar();
+    If(layers.greaterThan(.5).or(atmosphere.greaterThan(.5)).or(mistWeight.greaterThan(.0001)), () => {
       const localRay = normalize(vec3(localPlane.div(max(weightSum, .0001)), 2));
       const q = mix(ray, localRay, clamp(weightSum.mul(4), 0, 1)).add(vec3(0, 0, time.mul(-.025))).toVar();
-      const tone = pow(sin(vec3(noise(q), noise(q.add(.1)), noise(q.add(.2))).mul(2)).mul(.5).add(.75), 8).toVar();
+      tone.assign(pow(sin(vec3(noise(q), noise(q.add(.1)), noise(q.add(.2))).mul(2)).mul(.5).add(.75), 8));
+      const compressed = tone.div(tone.add(1)).toVar();
+      luma.assign(dot(compressed, vec3(.2126, .7152, .0722)));
+      If(mistWeight.greaterThan(.0001), () => {
+        mistColor.assign(dye(mistColor.div(mistWeight), compressed, luma).mul(mistWeight));
+      });
+    });
+    If(layers.greaterThan(.5).or(atmosphere.greaterThan(.5)), () => {
       const traced = march(ray, tone, int(0), int(16)).toVar(), travel = traced.x.toVar();
       If(layers.greaterThan(1.5), () => {
         const exact = restingHit(ray, tone, int(0)).toVar();
@@ -331,9 +338,12 @@ export function createLiquidSurface() {
         });
       });
       If(travel.lessThan(100).or(atmosphere.greaterThan(.5)), () => {
-        const point = origin.add(ray.mul(travel.lessThan(100).select(travel, min(traced.y, 100)))).toVar();
+        const separation = abs(travel.sub(traced.y));
+        const resolve = max(smoothstep(.60, .76, weightSum), smoothstep(edge.mul(.36), edge.mul(1.45), separation));
+        const opticalT = mix(traced.y, travel, resolve);
+        const point = origin.add(ray.mul(travel.lessThan(100).select(opticalT, min(traced.y, 100)))).toVar();
         const normal = normalAt(point, tone, int(0)).toVar();
-        const presence = coverage(point, normal, ray, tone, int(0)).toVar();
+        const presence = coverage(point, normal, ray, tone, int(0), luma).toVar();
         If(atmosphere.greaterThan(.5), () => {
           normal.assign(normalize(mix(normalAt(origin.add(ray.mul(min(traced.y, 100))), tone, int(0)), normal, presence)));
         });
@@ -351,7 +361,7 @@ export function createLiquidSurface() {
           });
           If(behindT.lessThan(100), () => {
             const p = origin.add(ray.mul(behindT)).toVar(), n = normalAt(p, tone, mask).toVar();
-            behindPresence.assign(coverage(p, n, ray, tone, mask));
+            behindPresence.assign(coverage(p, n, ray, tone, mask, luma));
             behindColor.assign(shade(p, n, ray, tone, mask, behindPresence, fieldMix).xyz);
           });
         });
@@ -363,7 +373,7 @@ export function createLiquidSurface() {
         output.assign(vec4(premultiplied, visibility));
       });
     });
-    output.mulAssign(mix(mix(.93, .79, cloudCoverage), 1, atmosphere));
+    output.mulAssign(mix(mix(.86, .76, cloudCoverage), 1, atmosphere));
     const mistAlpha = min(.89, mistWeight).mul(mix(1, .51, dark)).mul(output.w.oneMinus()).toVar();
     output.xyz.addAssign(mistColor.div(max(.0001, mistWeight)).mul(mistAlpha));
     output.w.addAssign(mistAlpha);
