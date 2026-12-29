@@ -74,7 +74,7 @@ export function buildLiquidFlowSource(slots = LIQUID_SEED_SLOTS): string {
         vec2 halo = uv-strain*(1.0-smoothstep(.72,2.38,relative));
         vec2 haze = vec2(halo.x*.92-.13*halo.y,halo.y+.08*drift*halo.x);
         float feather = length(haze-vec2(.12*drift,.07))+.06*uv.x*uv.y;
-        float mist = (1.0-smoothstep(.12,mix(1.96,2.32,s${i}g),feather))*mix(.17,.31,s${i}g)*s${i}p;
+        float mist = (1.0-smoothstep(.12,mix(1.96,2.32,s${i}g),feather))*mix(.23,.31,s${i}g)*s${i}p;
         float side = halo.x+.25*halo.y;
         vec3 source = mix(vec3(s${i}lr,s${i}lg,s${i}lb),vec3(s${i}rr,s${i}rg,s${i}rb),smoothstep(-.54,.54,side));
         vec3 tint = mix(vec3(s${i}cr,s${i}cg,s${i}cb),source,smoothstep(.02,.87,abs(side)));
@@ -219,7 +219,7 @@ export function buildLiquidMaterialSource(slots = LIQUID_SEED_SLOTS): string {
     tint*=1.0+energy*(wave+.54*vein);
     tint+=vec3(.09,.18,.22)*energy*pow(.5+.5*vein,4.0);
     // A soft studio reflection and a narrower band of transmitted light.
-    vec2 glint=(normal.xy-vec2(-.36,.59))*vec2(2.8,5.7);
+    vec2 glint=(normal.xy-vec2(-.31,.51))*vec2(2.8,5.7);
     glint.y-=glint.x*.84;
     float shine=exp(-dot(glint,glint))*max(0.0,-normal.z);
     float crescent=pow(max(0.0,dot(normal,vec3(.46,-.72,-.52))),12.0);

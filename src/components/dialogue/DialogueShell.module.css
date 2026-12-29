@@ -3852,7 +3852,17 @@
 }
 .openingWash {
   pointer-events: none;
+  /* Feather only the paint. The text and the input target stay sharp. */
+  filter: blur(clamp(2.5px, .45vmin, 4px));
   transition: opacity 240ms ease;
+}
+.openingWash::before {
+  content: "";
+  position: absolute;
+  inset: -26%;
+  background:
+    radial-gradient(ellipse 45% 41% at 59% 44%, #9dcaf33d 19%, transparent 98%),
+    radial-gradient(ellipse 43% 43% at 44% 59%, #e3a3ba33 25%, transparent 99%);
 }
 .stageTrack:is([data-metaball-renderer="ready"], [data-metaball-renderer="fallback"]) .openingWash[data-pending] {
   opacity: 0;
@@ -3871,19 +3881,19 @@
 }
 .emptySeedBody {
   position: absolute;
-  inset: 5%;
+  /* Allow for the fading edge without shrinking the visible pearl. */
+  inset: -2%;
+  mask-image: radial-gradient(ellipse closest-side, #000 67%, #000a 81%, #0003 94%, transparent 100%);
   border-radius: 49% 51% 47% 53% / 54% 48% 52% 46%;
   background:
-    radial-gradient(ellipse 46% 22% at 48% 89%, #fff7f2ba, transparent 98%),
+    radial-gradient(ellipse 38% 17% at 48% 78%, #fff7f2a6, transparent 98%),
     radial-gradient(ellipse 49% 60% at 72% 33%, #d7f3ffda, transparent 93%),
     radial-gradient(ellipse 53% 51% at 24% 65%, #ffe2ceb8, transparent 96%),
     radial-gradient(ellipse at 57% 71%, #9984bf, #c8bada 49%, #e9e5f6 75%);
   box-shadow:
     inset 2px 3px 5px #ffffffab,
     inset -4px -6px 14px #9687b952,
-    inset 2px -9px 7px #fff4f496,
-    0 3px 14px #796c9a16,
-    0 12px 54px #b2a0cf28;
+    inset 2px -9px 7px #fff4f496;
   opacity: calc(.86 + var(--draft) * .14);
   transform: scale(calc(.96 + var(--draft) * .16));
   transition: transform 680ms cubic-bezier(.22, 1, .36, 1), opacity 280ms ease, border-radius 600ms ease;
@@ -3952,7 +3962,7 @@
     radial-gradient(ellipse 52% 60% at 29% 69%, #e7a28887, transparent),
     radial-gradient(ellipse at 53% 70%, #514271, #8274a6 57%, #aca2c8);
   box-shadow: inset 1px 2px 6px #ece5ff96, inset -4px -8px 12px #53416f7a,
-    inset 0 -4px 6px #f8e8f4ac, 0 4px 68px #9785dc34;
+    inset 0 -4px 6px #f8e8f4ac;
 }
 @keyframes emptySeedBreath {
   0%, 100% { translate: 0 0; scale: 1; }
@@ -4518,7 +4528,8 @@
     radial-gradient(ellipse at 52% 58%, var(--seed-wash), #e9e5f6 75%);
   border-radius: 48% 52% 54% 46% / 55% 47% 53% 45%;
   box-shadow: inset 4px 7px 12px #fff8, inset -3px -6px 12px #88445c54;
-  filter: blur(1.4px);
+  filter: blur(clamp(2.8px, .55vmin, 5px));
+  mask-image: radial-gradient(ellipse closest-side, #000 55%, #000b 78%, transparent 100%);
   opacity: .74;
 }
 .shell .stageTrack:not([data-metaball-renderer="ready"]) .stageNode[data-metaball-role]::after {

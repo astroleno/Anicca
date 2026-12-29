@@ -247,7 +247,7 @@ export function createLiquidSurface() {
     const energy = generating.mul(.13).add(neck.mul(.09)).add(.055);
     tint.mulAssign(energy.mul(wave.add(vein.mul(.54))).add(1));
     tint.addAssign(vec3(.09, .18, .22).mul(energy).mul(pow(vein.mul(.5).add(.5), 4)));
-    const glint = normal.xy.sub(vec2(-.36, .59)).mul(vec2(2.8, 5.7)).toVar();
+    const glint = normal.xy.sub(vec2(-.31, .51)).mul(vec2(2.8, 5.7)).toVar();
     glint.y.subAssign(glint.x.mul(.84));
     const shine = exp(dot(glint, glint).negate()).mul(max(0, normal.z.negate()));
     const crescent = pow(max(0, dot(normal, vec3(.46, -.72, -.52))), 12);
@@ -269,9 +269,12 @@ export function createLiquidSurface() {
     { name: "presence", type: "float" }, { name: "fieldMix", type: "float" }
   ] });
 
-  const coverage = (p: Node, normal: Node, ray: Node, tone: Node, mask: Node) =>
-    smoothstep(edge.mul(.08), edge, max(0, field(p, tone, mask))).oneMinus()
-      .mul(smoothstep(0, .7, max(0, dot(normal, ray.negate()))));
+  // Match aniccaCoverage at both the front and the occluded surface.
+  const coverage = (p: Node, normal: Node, ray: Node, tone: Node, mask: Node) => {
+    const facing = max(0, dot(normal, ray.negate())).toVar();
+    return smoothstep(edge.mul(.08), edge, max(0, field(p, tone, mask))).oneMinus()
+      .mul(smoothstep(0, .72, facing.mul(facing)));
+  };
 
   const fragmentNode = Fn(() => {
     // Quad UVs use the same top origin on both backends; invert only once for
@@ -295,7 +298,7 @@ export function createLiquidSurface() {
           const halo = mix(strain(xy, motion.element(int(index))), xy, smoothstep(.72, 2.38, relative)).toVar();
           const haze = vec2(halo.x.mul(.92).sub(halo.y.mul(.13)), halo.y.add(drift.mul(.08).mul(halo.x)));
           const feather = length(haze.sub(vec2(drift.mul(.12), .07))).add(xy.x.mul(xy.y).mul(.06));
-          const mist = smoothstep(.12, mix(1.96, 2.32, state.w), feather).oneMinus().mul(mix(.17, .31, state.w)).mul(state.z).toVar();
+          const mist = smoothstep(.12, mix(1.96, 2.32, state.w), feather).oneMinus().mul(mix(.23, .31, state.w)).mul(state.z).toVar();
           const side = halo.x.add(halo.y.mul(.25));
           const source = mix(leftTints.element(int(index)), rightTints.element(int(index)), smoothstep(-.54, .54, side));
           const tint = mix(tints.element(int(index)), source, smoothstep(.02, .87, abs(side)))

@@ -13,7 +13,15 @@ import type { SeedOrbit } from "./space";
 export const DIALOGUE_METABALL_SMOOTHNESS = 0.055;
 let cachedFragmentSource: string | null = null;
 
-const finishColorSource = `vec3 aniccaFinishColor(vec3 outputColor, float presence) {
+const finishColorSource = `float aniccaCoverage(float residual, vec3 normal, vec3 ray) {
+  // Facing squared falls linearly with projected radius squared on a sphere.
+  // Fade before the silhouette, including the soft neck and the rear surface.
+  float facing=max(0.0,dot(normal,-ray));
+  return (1.0-smoothstep(edgeSoftness*.08,edgeSoftness,residual))
+      *smoothstep(0.0,.72,facing*facing);
+}
+
+vec3 aniccaFinishColor(vec3 outputColor, float presence) {
   float luma=dot(outputColor,vec3(.2126,.7152,.0722));
   vec3 tint=clamp(mix(vec3(luma),outputColor,1.65),0.0,1.0);
   vec3 pearl=mix(tint,vec3(.94,.93,.96),.12);
@@ -92,9 +100,7 @@ export function buildLiquidFragmentSource(): string {
     .replace(hit, "if(t < max_dist || atmosphere > .5) {")
     .replace(point, "vec3 p = rayOrigin + rayDirection*(t < max_dist ? t : min(sketchTravel, max_dist));")
     .replace(normal, `${normal}
-        float contourFacing = max(0.0, dot(normal, -rayDirection));
-        presence = (1.0-smoothstep(edgeSoftness*.08, edgeSoftness, residual))
-            * smoothstep(0.0, .7, contourFacing);
+        presence=aniccaCoverage(residual,normal,rayDirection);
         if(atmosphere > .5) {
             vec3 fieldNormal = calcNormal(rayOrigin + rayDirection*min(sketchTravel, max_dist));
             normal = normalize(mix(fieldNormal, normal, presence));
@@ -128,8 +134,7 @@ export function buildLiquidFragmentSource(): string {
         vec3 behindPoint=rayOrigin+rayDirection*behindT;
         vec3 behindNormal=calcNormal(behindPoint);
         float behindResidual=max(0.0,surfaceDistance(behindPoint));
-        behindPresence=(1.0-smoothstep(edgeSoftness*.08,edgeSoftness,behindResidual))
-          *smoothstep(0.0,.7,max(0.0,dot(behindNormal,-rayDirection)));
+        behindPresence=aniccaCoverage(behindResidual,behindNormal,rayDirection);
         vec3 linear=shade(behindPoint,behindNormal).color;
         behindColor=aniccaFinishColor(pow(linear/(linear+vec3(1.0)),vec3(1.0/2.2)),behindPresence);
       }

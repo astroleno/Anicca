@@ -15,8 +15,9 @@ it("hoists the sketch flow out of geometry while retaining converged hits, soft 
   expect(distance).toContain("if(s0h > .0001)");
   expect(source.match(/aniccaFlow\(rayDirection\)/g)).toHaveLength(1);
   expect(source).toContain("if(i < 8) sketchTravel = t");
-  expect(source).toContain("smoothstep(0.0, .7, contourFacing)");
-  expect(source).toContain("smoothstep(0.0,.7,max(0.0,dot(behindNormal,-rayDirection)))");
+  expect(source).toContain("smoothstep(0.0,.72,facing*facing)");
+  expect(source).toContain("presence=aniccaCoverage(residual,normal,rayDirection)");
+  expect(source).toContain("behindPresence=aniccaCoverage(behindResidual,behindNormal,rayDirection)");
   expect(source).toContain("mix(texture,identity,.72)*(.40+luma*.88)");
   expect(source).toContain("vec2 halo = uv-strain*");
   expect(source).toContain("float side = halo.x");
