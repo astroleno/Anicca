@@ -2,7 +2,7 @@ import { NodeFrame, Vector2, Vector3, Vector4, type Node } from "three/webgpu";
 import { Fn, If, Loop, Break, float, int, vec2, vec3, vec4, uniform, uniformArray, uv,
   sin, cos, pow, abs, exp, floor, fract, step, dot, length, normalize, mix, clamp, max, min,
   sqrt, smoothstep } from "three/tsl";
-import { LIQUID_SEED_SLOTS } from "./spcode";
+import { LIQUID_SEED_SLOTS, WASH_FADE_START, WASH_FADE_END } from "./spcode";
 
 // The sketch's flow, surface and light are expressed in portable TSL. No raw
 // GLSL/WGSL or volumetric integration is used by either Three backend.
@@ -27,9 +27,13 @@ const noise = Fn(([p]: [Node]) => {
 const rotate = (p: Node, angle: Node) => vec2(p.x.mul(cos(angle)).add(p.y.mul(sin(angle))),
   p.y.mul(cos(angle)).sub(p.x.mul(sin(angle))));
 
-const smoothUnion = (a: Node, b: Node, k: Node) => {
-  const h = clamp(float(.5).add(b.sub(a).mul(.5).div(max(k, .000001))), 0, 1);
-  return mix(b, a, h).sub(k.mul(h).mul(h.oneMinus()));
+// As in aniccaUnion, only an active pair shares normals and pigment.
+const liquidUnion = (body: Node, distance: Node, blend: Node, radius: Node) => {
+  const k = max(blend.mul(radius).mul(2), .000001);
+  const h = blend.greaterThan(.0002).select(
+    clamp(float(.5).add(distance.sub(body).mul(.5).div(k)), 0, 1), step(body, distance)
+  );
+  return vec2(mix(distance, body, h).sub(k.mul(h).mul(h.oneMinus())), h);
 };
 
 /** RGBA contains display-space premultiplied color, matching the original canvas. */
@@ -72,7 +76,7 @@ export function createLiquidSurface() {
     for (let index = 0; index < LIQUID_SEED_SLOTS; index++) {
       const seed = seeds.element(int(index)), state = states.element(int(index));
       If(seed.w.greaterThan(.0015).and(int(mask).bitAnd(1 << index).equal(0)), () => {
-        distance.assign(smoothUnion(body(p, int(index), tone), distance, state.y.mul(seed.w).mul(2)));
+        distance.assign(liquidUnion(body(p, int(index), tone), distance, state.y, seed.w).x);
       });
     }
     return distance;
@@ -108,10 +112,10 @@ export function createLiquidSurface() {
     for (let index = 0; index < LIQUID_SEED_SLOTS; index++) {
       const seed = seeds.element(int(index)), state = states.element(int(index));
       If(seed.w.greaterThan(.0015).and(int(mask).bitAnd(1 << index).equal(0)), () => {
-        const surface = body(p, int(index), tone).toVar(), k = max(state.y.mul(seed.w).mul(2), .000001).toVar();
-        const incoming = clamp(float(.5).add(distance.sub(surface).mul(.5).div(k)), 0, 1).toVar();
+        const joined = liquidUnion(body(p, int(index), tone), distance, state.y, seed.w).toVar();
+        const incoming = joined.y;
         If(incoming.greaterThan(0), () => { gradient.assign(mix(gradient, bodyGradient(p, int(index), tone), incoming)); });
-        distance.assign(smoothUnion(surface, distance, k));
+        distance.assign(joined.x);
       });
     }
     return normalize(gradient);
@@ -233,8 +237,8 @@ export function createLiquidSurface() {
     for (let index = 0; index < LIQUID_SEED_SLOTS; index++) {
       const seed = seeds.element(int(index)), state = states.element(int(index));
       If(seed.w.greaterThan(.0015).and(int(mask).bitAnd(1 << index).equal(0)), () => {
-        const surface = body(p, int(index), tone).toVar(), k = max(state.y.mul(seed.w).mul(2), .000001).toVar();
-        const incoming = clamp(float(.5).add(distance.sub(surface).mul(.5).div(k)), 0, 1).toVar();
+        const joined = liquidUnion(body(p, int(index), tone), distance, state.y, seed.w).toVar();
+        const incoming = joined.y;
         const movement = motion.element(int(index)), xy = p.xy.sub(seed.xy).div(seed.w);
         const color = pow(dye(pigment(index, xy), compressed, luma), 2.2).mul(luma.mul(1.30).add(.51));
         If(incoming.greaterThan(0), () => {
@@ -245,7 +249,7 @@ export function createLiquidSurface() {
         attention.assign(mix(attention, state.z, incoming));
         generating.assign(mix(generating, state.w, incoming));
         If(incoming.greaterThan(.5), () => { primary.assign(index); });
-        distance.assign(smoothUnion(surface, distance, k));
+        distance.assign(joined.x);
       });
     }
     // Keep the folds, transmitted light and birth ripple in step with aniccaAlbedo.
@@ -294,14 +298,12 @@ export function createLiquidSurface() {
         const delta = projection.sub(seed.xy.div(perspective)).toVar();
         const relative = length(delta).div(radius).toVar();
         const weight = pow(clamp(relative.div(3.2).oneMinus(), 0, 1), 2).toVar();
-        If(relative.lessThan(2.05), () => { layers.addAssign(1); });
-        const state = states.element(int(index));
-        If(relative.lessThan(3.2), () => {
-          const xy = delta.div(radius).toVar(), drift = sin(motion.element(int(index)).z);
-          const halo = mix(strain(xy, motion.element(int(index))), xy, smoothstep(.72, 2.38, relative)).toVar();
-          const haze = vec2(halo.x.sub(halo.y.mul(.12)), halo.y.add(drift.mul(.09).mul(halo.x)));
-          const feather = length(haze.sub(vec2(drift.mul(.13), .06)));
-          const mist = smoothstep(.24, mix(2.18, 2.42, state.w), feather).oneMinus().mul(mix(.50, .54, state.w)).mul(state.z).toVar();
+        If(relative.lessThan(2.05), () => {
+          layers.addAssign(1);
+          const state = states.element(int(index));
+          const halo = strain(delta.div(radius), motion.element(int(index))).toVar();
+          const mist = smoothstep(WASH_FADE_START, WASH_FADE_END, length(halo)).oneMinus()
+            .mul(mix(.36, .40, state.w)).mul(state.z).toVar();
           mistColor.addAssign(pigment(index, halo).mul(mist));
           mistWeight.addAssign(mist);
           cloudCoverage.assign(max(cloudCoverage, state.w.mul(smoothstep(.58, 1.5, relative).oneMinus())));
@@ -311,7 +313,7 @@ export function createLiquidSurface() {
       });
     }
     const tone = vec3(.3).toVar(), luma = float(0).toVar();
-    If(layers.greaterThan(.5).or(atmosphere.greaterThan(.5)).or(mistWeight.greaterThan(.0001)), () => {
+    If(layers.greaterThan(.5).or(atmosphere.greaterThan(.5)), () => {
       const localRay = normalize(vec3(localPlane.div(max(weightSum, .0001)), 2));
       const q = mix(ray, localRay, clamp(weightSum.mul(4), 0, 1)).add(vec3(0, 0, time.mul(-.025))).toVar();
       tone.assign(pow(sin(vec3(noise(q), noise(q.add(.1)), noise(q.add(.2))).mul(2)).mul(.5).add(.75), 8));
@@ -320,8 +322,6 @@ export function createLiquidSurface() {
       If(mistWeight.greaterThan(.0001), () => {
         mistColor.assign(dye(mistColor.div(mistWeight), compressed, luma).mul(mistWeight));
       });
-    });
-    If(layers.greaterThan(.5).or(atmosphere.greaterThan(.5)), () => {
       const traced = march(ray, tone, int(0), int(16)).toVar(), travel = traced.x.toVar();
       If(layers.greaterThan(1.5), () => {
         const exact = restingHit(ray, tone, int(0)).toVar();

@@ -3877,9 +3877,9 @@
   /* Paint a faint core on the first frame, even during a cold image load. */
   background:
     center / contain no-repeat url("./liquid/opening.webp"),
-    radial-gradient(ellipse 17% 18% at 49% 52%, #aa8dbc66 12%, #ba9aba30 67%, transparent 100%),
-    radial-gradient(ellipse 18% 19% at 58% 41%, #99d5ee50, transparent 100%),
-    radial-gradient(ellipse 17% 18% at 42% 55%, #edb39247, transparent 100%);
+    radial-gradient(ellipse 17% 17% at 50% 51%, #aa8dbc66 12%, #ba9aba30 67%, transparent 100%),
+    radial-gradient(ellipse 12% 13% at 54% 46%, #99d5ee50, transparent 100%),
+    radial-gradient(ellipse 13% 13% at 46% 53%, #edb39247, transparent 100%);
   opacity: calc(.92 + var(--draft) * .08);
   transform: scale(calc(1 + var(--draft) * .12));
   transition: transform 680ms cubic-bezier(.22, 1, .36, 1), opacity 280ms ease;
@@ -4501,7 +4501,7 @@
   opacity: .74;
 }
 .shell .stageTrack:not([data-metaball-renderer="ready"]) .stageNode[data-metaball-role]::after {
-  inset: -54% -60%;
+  inset: -5%;
   border-radius: 0;
   mask-image: radial-gradient(ellipse closest-side, #000 50%, transparent 100%);
   z-index: -1;
@@ -4523,7 +4523,7 @@
   overflow: visible;
 }
 .shell .stageTrack:not([data-metaball-renderer="ready"]) .stagePendingSynthesis[data-seed-source-colors]::after {
-  inset: -45%; transform: none; opacity: .36;
+  inset: -5%; transform: none; opacity: .36;
   mask-image: radial-gradient(ellipse closest-side, #000 48%, transparent 100%);
 }
 .shell[data-theme="dark"] .stageTrack:not([data-metaball-renderer="ready"]) .stageNode[data-metaball-role]::before { opacity: .44; }
@@ -4535,7 +4535,7 @@
   box-shadow: none;
 }
 .stagePendingLayer[data-opening] .stagePendingGhost::after {
-  inset: -67% -78%;
+  inset: -5%;
   opacity: .88;
   background: radial-gradient(ellipse, var(--pending-mist) 9%, transparent 70%);
   transform: none;

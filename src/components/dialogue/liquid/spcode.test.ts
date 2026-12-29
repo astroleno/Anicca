@@ -23,11 +23,12 @@ it("hoists the sketch flow out of geometry while retaining converged hits, soft 
   expect(source).toContain("behindPresence=aniccaCoverage(behindResidual,behindNormal,rayDirection)");
   expect(source).toContain("pow(aniccaDye(base),vec3(2.2))");
   expect(source).toContain("mistColor = aniccaDye(mistColor/mistWeight)*mistWeight");
-  expect(source).toContain("vec2 halo = uv-strain*");
+  expect(source).toContain("vec2 halo = aniccaStrain(delta/radius,s0a,s0d)");
+  expect(source).toContain("smoothstep(0.48,1.1,length(halo))");
   expect(source).toContain("vec3 base=aniccaPigment(");
   expect(source).toContain("vec3 tint = aniccaPigment(");
   expect(source).toContain("uniform float s0cr;");
   expect(source).toContain("fieldMix = atmosphere*(1.0-smoothstep(.02,.3,flowCoverage))");
-  expect(source).toContain("float incoming=clamp(.5+.5*(distance-body)/k,0.0,1.0)");
+  expect(source).toContain("blend>.0002 ? clamp(.5+.5*(distance-body)/k,0.0,1.0) : step(body,distance)");
   expect(source).toContain("presence+behindPresence*(1.0-presence)");
 });

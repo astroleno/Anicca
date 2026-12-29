@@ -4,6 +4,11 @@
  */
 export const LIQUID_SEED_SLOTS = 8;
 
+// Projected seed radii. Let the wash taper through the surface, with only
+// a narrow tail outside it, even while the two sources are taking shape.
+export const WASH_FADE_START = 0.48;
+export const WASH_FADE_END = 1.10;
+
 export function buildLiquidSpCode(slots: number = LIQUID_SEED_SLOTS): string {
   const declarations: string[] = [];
   const lines: string[] = [];
@@ -65,16 +70,10 @@ export function buildLiquidFlowSource(slots = LIQUID_SEED_SLOTS): string {
       vec2 delta = projectionPlane-vec2(s${i}x,s${i}y)/perspective;
       float relative = length(delta)/radius;
       float weight = clamp(1.0-relative/3.2,0.0,1.0);
-      if(relative < 2.05) layers += 1.0;
-      if(relative < 3.2) {
-        vec2 uv = delta/radius;
-        float drift = sin(s${i}f);
-        // The inner wash travels with the spring. The outer vapour stays loose.
-        vec2 strain = vec2(s${i}a*uv.x+s${i}d*uv.y,s${i}d*uv.x-s${i}a*uv.y);
-        vec2 halo = uv-strain*(1.0-smoothstep(.72,2.38,relative));
-        vec2 haze = vec2(halo.x-.12*halo.y,halo.y+.09*drift*halo.x);
-        float feather = length(haze-vec2(.13*drift,.06));
-        float mist = (1.0-smoothstep(.24,mix(2.18,2.42,s${i}g),feather))*mix(.50,.54,s${i}g)*s${i}p;
+      if(relative < 2.05) {
+        layers += 1.0;
+        vec2 halo = aniccaStrain(delta/radius,s${i}a,s${i}d);
+        float mist = (1.0-smoothstep(${WASH_FADE_START},${WASH_FADE_END},length(halo)))*mix(.36,.40,s${i}g)*s${i}p;
         vec3 tint = aniccaPigment(vec3(s${i}cr,s${i}cg,s${i}cb),
           vec3(s${i}lr,s${i}lg,s${i}lb),vec3(s${i}rr,s${i}rg,s${i}rb),halo);
         mistColor += tint*mist;
@@ -98,7 +97,7 @@ export function buildLiquidFlowSource(slots = LIQUID_SEED_SLOTS): string {
     ${weights}
     flowCoverage = fieldWeight;
     flowLayers = layers;
-    if(layers < .5 && atmosphere < .5 && mistWeight < .0001) return vec3(.3);
+    if(layers < .5 && atmosphere < .5) return vec3(.3);
     vec3 localRay = normalize(vec3(localPlane/max(fieldWeight,.0001),2.0));
     vec3 s = mix(ray,localRay,clamp(fieldWeight*4.0,0.0,1.0));
     vec3 q = s+vec3(0.0,0.0,-time*.025);
@@ -130,7 +129,7 @@ export function buildLiquidDistanceSource(slots = LIQUID_SEED_SLOTS): string {
       }
       return body;
     }`).join("\n");
-  const bodies = Array.from({ length: slots }, (_, i) => `if(s${i}r > .0015 && (liquidLayerMask & ${1 << i}) == 0) d=smoothAdd(aniccaBody${i}(p),d,s${i}b*s${i}r*2.0);`).join("\n");
+  const bodies = Array.from({ length: slots }, (_, i) => `if(s${i}r > .0015 && (liquidLayerMask & ${1 << i}) == 0) d=aniccaUnion(aniccaBody${i}(p),d,s${i}b,s${i}r).x;`).join("\n");
   const restingHits = Array.from({ length: slots }, (_, i) => `
     if(s${i}r > .0015 && (liquidLayerMask & ${1 << i}) == 0) {
       if(s${i}h > .0001 || s${i}b > .0002 || abs(s${i}a)+abs(s${i}d) > .00001) resting=false;
@@ -149,6 +148,13 @@ export function buildLiquidDistanceSource(slots = LIQUID_SEED_SLOTS): string {
   return `${strain}
   vec2 aniccaStrain(vec2 v,float a,float d) {
     return v-vec2(a*v.x+d*v.y,d*v.x-a*v.y);
+  }
+  // A resting third seed occludes the joining pair. Interpolating unrelated
+  // normals even across a subpixel seam can briefly expose the background.
+  vec2 aniccaUnion(float body, float distance, float blend, float radius) {
+    float k=max(.000001,blend*radius*2.0);
+    float incoming=blend>.0002 ? clamp(.5+.5*(distance-body)/k,0.0,1.0) : step(body,distance);
+    return vec2(mix(distance,body,incoming)-k*incoming*(1.0-incoming),incoming);
   }
   float aniccaPress(float h,float b) { return h*(1.0-.83*smoothstep(.05,.48,b)); }
   int liquidLayerMask=0;\nint primarySeed=-1;\n${primitives}\nfloat surfaceDistance(vec3 p) { float d=100.0; ${bodies}\nreturn d; }
@@ -180,8 +186,8 @@ export function buildLiquidMaterialSource(slots = LIQUID_SEED_SLOTS): string {
     `uniform float s${i}lr, s${i}lg, s${i}lb, s${i}rr, s${i}rg, s${i}rb;`).join("\n");
   const layers = Array.from({ length: slots }, (_, i) => `
     if(s${i}r > .0015 && (liquidLayerMask & ${1 << i}) == 0) {
-      float body=aniccaBody${i}(p), k=max(.000001,s${i}b*s${i}r*2.0);
-      float incoming=clamp(.5+.5*(distance-body)/k,0.0,1.0);
+      vec2 joined=aniccaUnion(aniccaBody${i}(p),distance,s${i}b,s${i}r);
+      float incoming=joined.y;
       vec2 uv=(p.xy-vec2(s${i}x,s${i}y))/s${i}r;
       vec3 left=vec3(s${i}lr,s${i}lg,s${i}lb), right=vec3(s${i}rr,s${i}rg,s${i}rb);
       vec3 base=aniccaPigment(vec3(s${i}cr,s${i}cg,s${i}cb),left,right,uv);
@@ -192,7 +198,7 @@ export function buildLiquidMaterialSource(slots = LIQUID_SEED_SLOTS): string {
       seedAttention=mix(seedAttention,s${i}p,incoming);
       generating=mix(generating,s${i}g,incoming);
       if(incoming > .5) primarySeed=${i};
-      distance=smoothAdd(body,distance,k);
+      distance=joined.x;
     }`).join("\n");
   return `${sourceTints}
   float seedAttention=1.0;
@@ -244,10 +250,10 @@ export function buildLiquidMaterialSource(slots = LIQUID_SEED_SLOTS): string {
 /** Differentiate each primitive before the union, avoiding crease sampling across layers. */
 export function buildLiquidNormalSource(slots = LIQUID_SEED_SLOTS): string {
   const layers = Array.from({ length: slots }, (_, i) => `if(s${i}r > .0015 && (liquidLayerMask & ${1 << i}) == 0) {
-    float body=aniccaBody${i}(p), k=max(.000001,s${i}b*s${i}r*2.0);
-    float incoming=clamp(.5+.5*(distance-body)/k,0.0,1.0);
+    vec2 joined=aniccaUnion(aniccaBody${i}(p),distance,s${i}b,s${i}r);
+    float incoming=joined.y;
     if(incoming > 0.0) gradient=mix(gradient,aniccaGradient(p-vec3(s${i}x,s${i}y,s${i}z),s${i}r*(1.0+materialR*.055),aniccaPress(s${i}h,s${i}b),s${i}a,s${i}d),incoming);
-    distance=smoothAdd(body,distance,k);
+    distance=joined.x;
   }`).join("\n");
   return `vec3 aniccaGradient(vec3 local, float radius, float deformation,float a,float d) {
     local.xy=aniccaStrain(local.xy,a,d);

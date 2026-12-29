@@ -55,6 +55,20 @@ window.draw=(nodes,t,interaction)=>renderer.render(nodes,t,{ground:[248,247,249]
           }
           throw error;
         }
+        // The sketch can swell beyond the nominal radius. Beyond 1.4 radii
+        // there should only be the stage, even during generation.
+        const seed = node("wash", [0, 0], .15, [.95, .54, .42], 0);
+        for (const generating of [false, true]) {
+          await page.evaluate(seed => window.draw([seed], 0, {}), { ...seed, generating });
+          const rgb = await sharp(await page.screenshot()).removeAlpha().raw().toBuffer();
+          const delta = (pixel) => Math.max(...[0, 1, 2].map(c => Math.abs(rgb[3 * pixel + c] - rgb[c])));
+          assert(delta(300 * 800 + 400) > 20, `${mode} seed is missing`);
+          for (let i = 0; i < 32; i++) {
+            const angle = i * Math.PI / 16, radius = 1.4 * seed.radius * 600;
+            const x = Math.round(400 + radius * Math.cos(angle)), y = Math.round(300 + radius * Math.sin(angle));
+            assert(delta(y * 800 + x) <= 2, `${mode} wash extends past the soft edge at ${x},${y}`);
+          }
+        }
         for (const scenario of ["pair", "third", "release"]) for (let index = 0; index < 12; index++) {
           const nodes = [node("a", [-.065 + (index - 5.5) * .006, -.04], .145, [.42, .51, .52], -.05),
             node("b", [.10, .07], .135, [.61, .56, .52], .03)];
